@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://Skills/_scripts/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"cold_snap"
+display_name = "Cold Snap"
+description = "An attack (pick it with < > or the mouse wheel): shots that chill (slow) what they hit and hit harder. Each costs 4 energy."
+tab = &"frost"
+tier = 1
+sort_order = 0
+stat = &"chill_slow"
+stat_label = "% slow on hit"
+per_level = 5.0
+percent = false
+stat_2 = &"cold_snap_damage"
+stat_label_2 = "Cold Snap damage"
+per_level_2 = 0.1
+percent_2 = true

@@ -1,0 +1,124 @@
+[gd_resource type="Resource" script_class="LootTable" format=3 uid="uid://bqoost4d5p2m2"]
+
+[ext_resource type="Script" uid="uid://btt0mltt2wuvc" path="res://Items/_scripts/loot_table.gd" id="1_table"]
+[ext_resource type="Script" uid="uid://cxgld6ull7xeu" path="res://Items/_scripts/loot_entry.gd" id="2_entry"]
+[ext_resource type="Resource" uid="uid://3tju0pm8heqp" path="res://Items/data/coin_bronze.tres" id="3_bronze"]
+[ext_resource type="Resource" uid="uid://b21blgcik43c4" path="res://Items/data/coin_silver.tres" id="4_silver"]
+[ext_resource type="Resource" uid="uid://c2vm5t8uiv2ma" path="res://Items/data/coin_gold.tres" id="5_gold"]
+[ext_resource type="Resource" uid="uid://32m2na5bdljn" path="res://Items/data/potion_red.tres" id="6_potion"]
+[ext_resource type="Resource" uid="uid://ddm7tw88cb5qx" path="res://Items/data/coin_crown.tres" id="7_crown"]
+[ext_resource type="Resource" uid="uid://bqeekimh2tr4u" path="res://Items/data/gem_citrine.tres" id="10_citrine"]
+[ext_resource type="Resource" uid="uid://cj055jcgqtm8x" path="res://Items/data/gem_topaz.tres" id="11_topaz"]
+[ext_resource type="Resource" uid="uid://b5s1vqfx0i3gp" path="res://Items/data/gem_emerald.tres" id="12_emerald"]
+[ext_resource type="Resource" uid="uid://dtofqkrdt71x3" path="res://Items/data/gem_sapphire.tres" id="13_sapphire"]
+[ext_resource type="Resource" uid="uid://cgjuq7cax4ik1" path="res://Items/data/gem_ruby.tres" id="14_ruby"]
+[ext_resource type="Resource" uid="uid://cf0m0gjbpja6w" path="res://Items/data/gem_diamond.tres" id="15_diamond"]
+[ext_resource type="Resource" uid="uid://7l7syv1n8n8u" path="res://Items/data/home_widget.tres" id="20_widget"]
+[ext_resource type="Resource" uid="uid://dpsyyg12vy1ou" path="res://Items/data/potion_blue.tres" id="21_blue"]
+[ext_resource type="Resource" uid="uid://g1ocpb6qf0l" path="res://Items/data/reset_token.tres" id="22_token"]
+[ext_resource type="Resource" path="res://Items/data/potion_blue_medium.tres" id="30_potion_blue_medium"]
+[ext_resource type="Resource" path="res://Items/data/potion_blue_mega.tres" id="30_potion_blue_mega"]
+[ext_resource type="Resource" path="res://Items/data/potion_red_medium.tres" id="30_potion_red_medium"]
+[ext_resource type="Resource" path="res://Items/data/potion_red_mega.tres" id="30_potion_red_mega"]
+[ext_resource type="Resource" path="res://Items/data/key.tres" id="40_key"]
+
+[sub_resource type="Resource" id="Entry_bronze"]
+script = ExtResource("2_entry")
+item = ExtResource("3_bronze")
+min_amount = 2
+max_amount = 5
+
+[sub_resource type="Resource" id="Entry_silver"]
+script = ExtResource("2_entry")
+item = ExtResource("4_silver")
+chance = 0.35
+max_amount = 2
+
+[sub_resource type="Resource" id="Entry_gold"]
+script = ExtResource("2_entry")
+item = ExtResource("5_gold")
+chance = 0.08
+
+[sub_resource type="Resource" id="Entry_crown"]
+script = ExtResource("2_entry")
+item = ExtResource("7_crown")
+chance = 0.02
+
+[sub_resource type="Resource" id="Entry_potion"]
+script = ExtResource("2_entry")
+item = ExtResource("6_potion")
+chance = 0.4
+
+[sub_resource type="Resource" id="Entry_citrine"]
+script = ExtResource("2_entry")
+item = ExtResource("10_citrine")
+chance = 0.06
+
+[sub_resource type="Resource" id="Entry_topaz"]
+script = ExtResource("2_entry")
+item = ExtResource("11_topaz")
+chance = 0.05
+
+[sub_resource type="Resource" id="Entry_emerald"]
+script = ExtResource("2_entry")
+item = ExtResource("12_emerald")
+chance = 0.04
+
+[sub_resource type="Resource" id="Entry_sapphire"]
+script = ExtResource("2_entry")
+item = ExtResource("13_sapphire")
+chance = 0.03
+
+[sub_resource type="Resource" id="Entry_ruby"]
+script = ExtResource("2_entry")
+item = ExtResource("14_ruby")
+chance = 0.025
+
+[sub_resource type="Resource" id="Entry_diamond"]
+script = ExtResource("2_entry")
+item = ExtResource("15_diamond")
+chance = 0.01
+
+[sub_resource type="Resource" id="Entry_widget"]
+script = ExtResource("2_entry")
+item = ExtResource("20_widget")
+chance = 0.1
+
+[sub_resource type="Resource" id="Entry_blue"]
+script = ExtResource("2_entry")
+item = ExtResource("21_blue")
+chance = 0.3
+
+[sub_resource type="Resource" id="Entry_token"]
+script = ExtResource("2_entry")
+item = ExtResource("22_token")
+chance = 0.015
+
+[sub_resource type="Resource" id="Entry_potion_red_medium"]
+script = ExtResource("2_entry")
+item = ExtResource("30_potion_red_medium")
+chance = 0.15
+
+[sub_resource type="Resource" id="Entry_potion_blue_medium"]
+script = ExtResource("2_entry")
+item = ExtResource("30_potion_blue_medium")
+chance = 0.1
+
+[sub_resource type="Resource" id="Entry_potion_red_mega"]
+script = ExtResource("2_entry")
+item = ExtResource("30_potion_red_mega")
+chance = 0.04
+
+[sub_resource type="Resource" id="Entry_potion_blue_mega"]
+script = ExtResource("2_entry")
+item = ExtResource("30_potion_blue_mega")
+chance = 0.03
+
+[sub_resource type="Resource" id="Entry_key"]
+script = ExtResource("2_entry")
+item = ExtResource("40_key")
+chance = 0.05
+
+[resource]
+script = ExtResource("1_table")
+entries = Array[ExtResource("2_entry")]([SubResource("Entry_bronze"), SubResource("Entry_silver"), SubResource("Entry_gold"), SubResource("Entry_crown"), SubResource("Entry_potion"), SubResource("Entry_citrine"), SubResource("Entry_topaz"), SubResource("Entry_emerald"), SubResource("Entry_sapphire"), SubResource("Entry_ruby"), SubResource("Entry_diamond"), SubResource("Entry_widget"), SubResource("Entry_blue"), SubResource("Entry_token"), SubResource("Entry_potion_red_medium"), SubResource("Entry_potion_blue_medium"), SubResource("Entry_potion_red_mega"), SubResource("Entry_potion_blue_mega"), SubResource("Entry_key")])

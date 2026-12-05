@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://Skills/_scripts/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"resist_ice"
+display_name = "Ice Resistance"
+description = "Take less ice damage."
+tab = &"core"
+tier = 1
+sort_order = 7
+stat = &"resist_ice"
+stat_label = "% ice resistance"
+per_level = 5.0
+percent = false

@@ -1,0 +1,329 @@
+extends Node
+## Menu -> world at the saved depth. White waypoints go a depth down, blue ones back up; dying
+## (or Esc) returns to the menu and Play picks up at the same depth. Life carries between worlds;
+## each depth down adds spiders.
+## A Home Widget takes the player home (the home chest); the world they left is kept, frozen,
+## and the home portal brings them back to it exactly as it was. Esc returns to the menu (or closes the
+## skill window). K opens the skill window. Keys 1-9 use the items in the slot bar.
+## Right click fires the selected attack (the plain Shot, or a learned one like Cold Snap); the mouse
+## wheel or the arrows beside it switch attacks. E casts Frost Aegis once learned. Attacks and
+## abilities may cost energy, which refills over time. XP comes from kills, chests and new depths.
+
+@onready var away = $World      # the world being explored
+@onready var home_world = $Home  # the home room; its own world so `away` can be kept
+@onready var world = away        # whichever of the two the player is in
+@onready var ui = $UI/UI
+
+const BITE_DAMAGE := 25
+# How the spiders grow with depth (depth 1 = the first values)
+const FIRST_SPIDERS := 6
+const SPIDERS_PER_DEPTH := 3
+const MAX_SPIDERS := 45
+const FIRST_SPIDER_HEALTH := 3.0  # one shot at depth 1
+const SPIDER_HEALTH_PER_DEPTH := 1.5
+const SPIDER_KINDS_DIR := "res://Character/spider_kinds/"
+# Tanks: from FIRST_TANK_DEPTH, TANK_WORLD_CHANCE of worlds have one guarding the waypoint down;
+# TANK_HEALTH spiders' worth of health
+const FIRST_TANK_DEPTH := 10
+const TANK_WORLD_CHANCE := 0.125
+const TANK_HEALTH := 5.0
+
+# Weapons (Stats.weapons) are fired with the attack button; buffs (Stats.buffs) are cast with their key.
+
+var life := 0.0
+var energy := 0.0
+var _attack := 0             # index into Stats.weapons, follows Stats.attack (saved)
+var _next_shot_ms := 0
+var _ability_ready_ms := {}  # ability id -> when it can be cast again
+var _potion_ready_ms := {}   # &"life" / &"energy" -> when that kind of potion works again
+var coins_this_world := 0
+var at_home := false
+var _busy := false  # a screen fade is running: no input, no travel, no damage
+
+func _ready() -> void:
+	ui.play_pressed.connect(_start)
+	ui.item_used.connect(use_item)
+	for w in [away, home_world]:
+		w.item_collected.connect(_on_item_collected)
+		w.player_bitten.connect(_on_player_bitten)
+		w.portal_entered.connect(_on_portal_entered)
+		w.stash_opened.connect(ui.show_stash)
+		w.stash_closed.connect(ui.hide_stash)
+		w.spider_killed.connect(func(spider): _gain_xp(Stats.XP_SPIDER * spider.xp_multiplier, spider.position))
+		w.chest_opened.connect(func(chest): _gain_xp(Stats.XP_CHEST, chest.position))
+		w.attack_requested.connect(attack)
+	Stats.leveled_up.connect(_on_leveled_up)
+	Stats.changed.connect(_show_life)  # Vitality changes max life
+	Stats.changed.connect(_check_attack)  # a reset can take away the selected attack
+	ui.skills_closed.connect(_close_skills)
+	ui.ability_pressed.connect(func(i): cast(Stats.buffs[i]))
+	ui.attack_cycled.connect(cycle_attack)
+	ui.stash_close_pressed.connect(func(): world.close_stash())
+	ui.set_abilities(Stats.buffs.map(func(b): return "%s  %s" % [OS.get_keycode_string(b.key), b.display_name]))
+	ui.reset_skills_pressed.connect(_reset_skills)
+	_show_menu("Press Play Game to explore depth %d." % Stats.depth)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _busy or not world.visible:
+		return
+	if ui.skills_open():
+		if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and event.keycode == KEY_K):
+			_close_skills()
+		return
+	if event is InputEventKey and event.pressed and event.keycode == KEY_K:
+		_open_skills()
+	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		cycle_attack(1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
+	elif event is InputEventKey and event.pressed and not event.echo and Stats.buffs.any(func(b): return b.key == event.keycode):
+		cast(Stats.buffs.filter(func(b): return b.key == event.keycode)[0])
+	elif event.is_action_pressed("ui_cancel"):
+		_leave("You left depth %d with %d coins found. Play to return there." % [Stats.depth, coins_this_world])
+	elif event is InputEventKey and event.pressed and not event.echo:
+		var slot: int = event.keycode - KEY_1
+		if slot >= 0 and slot < 9:
+			var item: ItemData = ui.slot_item(slot)
+			if item:
+				use_item(item)
+
+func _show_menu(message: String) -> void:
+	away.set_active(false)
+	home_world.set_active(false)
+	ui.show_menu(message)
+
+# Show and run one world; the other is hidden and frozen as it is
+func _switch_to(target: Node2D) -> void:
+	for w in [away, home_world]:
+		if w != target:
+			w.set_active(false)
+	world = target
+	world.set_active(true)
+
+# Out of the world to the menu through black; after a death, the death screen first
+func _leave(menu_message: String, death_text := "") -> void:
+	_busy = true
+	world.process_mode = Node.PROCESS_MODE_DISABLED  # freeze it while the screen goes dark
+	await ui.fade_out(1.0 if death_text else ui.FADE_SECONDS)
+	if death_text:
+		await ui.show_death(death_text)
+	_show_menu(menu_message)
+	await ui.fade_in()
+	_busy = false
+
+func _start(world_seed: int) -> void:
+	if _busy:
+		return
+	_busy = true
+	await ui.fade_out()
+	coins_this_world = 0
+	life = _max_life()
+	energy = Stats.value(&"max_energy")
+	_check_attack()
+	at_home = false
+	_build(world_seed)
+	_switch_to(away)
+	_show_life()
+	await ui.fade_in()
+	_busy = false
+
+# step: +1 down, -1 up, 0 out of home (back into the kept world)
+func _on_portal_entered(step: int) -> void:
+	_through_black(_travel.bind(step))
+
+# From one world to another (or a new one) while the screen is black
+func _through_black(change: Callable) -> void:
+	if _busy:
+		return
+	_busy = true
+	world.process_mode = Node.PROCESS_MODE_DISABLED  # freeze it while the screen goes dark
+	await ui.fade_out()
+	change.call()
+	world.set_active(true)
+	await ui.fade_in()
+	_busy = false
+
+func _travel(step: int) -> void:
+	if at_home:
+		at_home = false
+		_switch_to(away)
+		ui.show_hud("Depth: %d  -  %s" % [Stats.depth, away.theme.display_name])
+		ui.minimap.show_world(away, false)
+		return
+	Stats.change_depth(step)
+	_build(randi())
+
+func _build(world_seed: int) -> void:
+	var depth := Stats.depth
+	var spiders := {
+		count = mini(FIRST_SPIDERS + SPIDERS_PER_DEPTH * (depth - 1), MAX_SPIDERS),
+		health = FIRST_SPIDER_HEALTH + SPIDER_HEALTH_PER_DEPTH * (depth - 1),
+		kinds = _spider_kinds_at(depth),
+	}
+	var tanks := {
+		count = 1 if depth >= FIRST_TANK_DEPTH and _has_tanks(world_seed) else 0,
+		health = spiders.health * TANK_HEALTH,
+	}
+	var world_theme: WorldTheme = away.theme_for_depth(depth)
+	away.generate(world_seed, spiders, tanks, depth > 1, world_theme)
+	ui.show_hud("Depth: %d  -  %s" % [depth, world_theme.display_name])
+	ui.minimap.show_world(away)
+
+# Whether this world has tanks (the same answer every time for the same world)
+func _has_tanks(world_seed: int) -> bool:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = world_seed
+	return rng.randf() < TANK_WORLD_CHANCE
+
+# Each kind of spider and its chance at this depth
+func _spider_kinds_at(depth: int) -> Dictionary:
+	var kinds := {}
+	for kind in Stats.load_all(SPIDER_KINDS_DIR):
+		kinds[kind] = kind.chance_at(depth)
+	return kinds
+
+func _go_home() -> void:
+	at_home = true
+	home_world.build_home()
+	_switch_to(home_world)
+	ui.show_hud("Home")
+	ui.minimap.show_world(home_world)
+
+func _on_item_collected(item: ItemData) -> void:
+	Inventory.add(item)
+	if item.currency:
+		coins_this_world += 1
+
+# Potions only when they would help (life or energy not full), so none are wasted; the Home Widget only away from home
+func use_item(item: ItemData) -> void:
+	if item.life > 0 and life < _max_life() and _potion_ready(&"life") and Inventory.remove(item):
+		_start_potion_cooldown(&"life")
+		life = minf(life + item.life, _max_life())
+		_show_life()
+	elif item.energy > 0 and energy < Stats.value(&"max_energy") and _potion_ready(&"energy") and Inventory.remove(item):
+		_start_potion_cooldown(&"energy")
+		energy = minf(energy + item.energy, Stats.value(&"max_energy"))
+	elif item.teleports_home and not at_home and Inventory.remove(item):
+		_through_black(_go_home)
+	elif item.opens_locks:  # spent by clicking a locked chest, not here
+		world.float_text(world.player.position, "Click a locked chest to use a key")
+		return
+	else:
+		return
+	world.play_sound(item.sound, world.player.position)  # the potion's bottle sound
+
+func _potion_ready(kind: StringName) -> bool:
+	return Time.get_ticks_msec() >= _potion_ready_ms.get(kind, 0)
+
+func _start_potion_cooldown(kind: StringName) -> void:
+	_potion_ready_ms[kind] = Time.get_ticks_msec() + int(Stats.value(&"potion_cooldown") * 1000)
+
+# Bites are physical damage. Frost Aegis blocks them completely (no knockback either).
+func _on_player_bitten(from: Vector2) -> void:
+	if life <= 0 or _busy:
+		return
+	if world.player.is_shielded():
+		world.float_text(world.player.position, "Blocked")
+		return
+	if not world.player.hurt(from):
+		return
+	life -= BITE_DAMAGE * Stats.damage_taken(&"physical")
+	_show_life()
+	if life <= 0:
+		_leave.call_deferred("Play to return to depth %d." % Stats.depth,
+			"Depth %d  -  %d coins found" % [Stats.depth, coins_this_world])
+
+func _gain_xp(amount: int, where: Vector2) -> void:
+	Stats.add_xp(amount)
+	world.float_text(where, "+%d XP" % amount)
+
+func _max_life() -> float:
+	return Stats.value(&"max_life")
+
+func _show_life() -> void:
+	ui.set_life(life / _max_life())
+
+func _on_leveled_up(_level: int) -> void:
+	if world.visible:
+		world.player.level_up_flash()
+
+# The skill window pauses the world
+func _open_skills() -> void:
+	world.process_mode = Node.PROCESS_MODE_DISABLED
+	ui.show_skills()
+
+func _close_skills() -> void:
+	ui.hide_skills()
+	world.process_mode = Node.PROCESS_MODE_INHERIT
+
+func _process(delta: float) -> void:
+	if not (world.visible and world.can_process()):
+		return
+	energy = minf(energy + Stats.value(&"energy_regen") * delta, Stats.value(&"max_energy"))
+	if life > 0 and life < _max_life() and Stats.value(&"life_regen") > 0:  # Recoup
+		life = minf(life + Stats.value(&"life_regen") * delta, _max_life())
+		ui.set_life_now(life / _max_life())
+	var now := Time.get_ticks_msec()
+	ui.set_energy(energy / Stats.value(&"max_energy"))
+	var states := []
+	for b in Stats.buffs:
+		states.append({learned = Stats.knows(b.id), ready_in_ms = _ability_ready_ms.get(b.id, 0) - now,
+			enough_energy = energy >= Stats.cost(b)})
+	ui.update_abilities(states)
+
+# True (and takes it) if there is enough energy
+func _spend_energy(cost: float) -> bool:
+	if energy < cost:
+		return false
+	energy -= cost
+	return true
+
+# ------------------------------------------------------------------ attacks and abilities
+
+func _learned_attacks() -> Array:
+	return range(Stats.weapons.size()).filter(func(i): return Stats.weapons[i].id == &"" or Stats.knows(Stats.weapons[i].id))
+
+# Next / previous learned attack (saved, so it is still selected next time)
+func cycle_attack(step: int) -> void:
+	var learned := _learned_attacks()
+	var at := learned.find(_attack)
+	Stats.select_attack(Stats.weapons[learned[posmod(at + step, learned.size())]].id)  # -> _check_attack
+
+# The saved attack, or the plain Shot if it is no longer learned (after a reset)
+func _check_attack() -> void:
+	var saved := Stats.weapons.find_custom(func(w): return w.id == Stats.attack)
+	_attack = saved if saved in _learned_attacks() else 0
+	if Stats.weapons[_attack].id != Stats.attack:
+		Stats.select_attack(Stats.weapons[_attack].id)  # calls back here once, then matches
+		return
+	ui.show_attack(Stats.weapons[_attack].display_name, _learned_attacks().size() > 1)
+
+# Fires the selected attack toward `target`, if the shot interval has passed and its energy is there
+func attack(target: Vector2) -> void:
+	var now := Time.get_ticks_msec()
+	if now < _next_shot_ms:
+		return
+	var w := Stats.weapons[_attack]
+	var n := Stats.attack_numbers(w)
+	if not _spend_energy(n.energy):
+		world.float_text(world.player.position, "No energy")
+		_next_shot_ms = now + 500  # don't repeat the message on every click
+		return
+	_next_shot_ms = now + int(n.cooldown * 1000)
+	match w.kind:
+		WeaponSettings.Kind.RING:  # around the player: the target doesn't matter
+			world.frost_wave(n.radius, n.damage, n.slow, n.chill)
+		_:
+			world.shoot(target, n.damage, n.slow, n.chill)
+
+func cast(buff: BuffSettings) -> void:
+	var now := Time.get_ticks_msec()
+	if not Stats.knows(buff.id) or now < _ability_ready_ms.get(buff.id, 0) or not _spend_energy(Stats.cost(buff)):
+		return
+	_ability_ready_ms[buff.id] = now + int(Stats.value(buff.stat(&"cooldown")) * 1000)
+	match buff.id:
+		&"frost_aegis":
+			world.player.shield(Stats.value(buff.stat(&"seconds")) * Stats.power(buff))
+
+# Spends one Reset Token to get every skill point back
+func _reset_skills() -> void:
+	if Stats.spent() > 0 and Inventory.remove(Inventory.get_item(&"reset_token")):
+		Stats.reset_skills()

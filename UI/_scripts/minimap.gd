@@ -1,0 +1,81 @@
+extends Control
+## Map of the cells the player has seen, drawn as a diamond to match the isometric view.
+## One image pixel per cell; cells within REVEAL_CELLS of the player get filled in as they walk.
+
+const REVEAL_CELLS := 8
+const FLOOR_COLOR := Color("8e755c")   # Antique Brass
+const WALL_COLOR := Color("523924")    # Dark Copper
+const WATER_COLOR := Color(0.2, 0.42, 0.65)
+const PLAYER_COLOR := Color("cfbda8")  # Soft Sand
+const PORTAL_COLOR := Color(1.0, 1.0, 1.0)
+const UP_PORTAL_COLOR := Color(0.3, 0.5, 1.0)
+
+var world: Node2D
+var _image: Image
+var _texture: ImageTexture
+var _seen := {}
+var _kept := {}  # world -> [image, seen], so a world's map survives a trip home
+var _last_cell := Vector2i(-1, -1)
+
+# fresh = false brings back what was already seen of new_world (e.g. coming back from home)
+func show_world(new_world: Node2D, fresh := true) -> void:
+	if world:
+		_kept[world] = [_image, _seen]
+	world = new_world
+	if not fresh and _kept.has(world):
+		_image = _kept[world][0]
+		_seen = _kept[world][1]
+	else:
+		_image = Image.create(world.map_size.x, world.map_size.y, false, Image.FORMAT_RGBA8)
+		_seen = {}
+	_texture = ImageTexture.create_from_image(_image)
+	_last_cell = Vector2i(-1, -1)
+
+func _process(_delta: float) -> void:
+	if not world or not is_visible_in_tree():
+		return
+	var cell: Vector2i = world.ground.local_to_map(world.player.position)
+	if cell != _last_cell:
+		_last_cell = cell
+		_reveal(cell)
+	queue_redraw()
+
+func _reveal(center: Vector2i) -> void:
+	for dx in range(-REVEAL_CELLS, REVEAL_CELLS + 1):
+		for dy in range(-REVEAL_CELLS, REVEAL_CELLS + 1):
+			var cell := center + Vector2i(dx, dy)
+			if _seen.has(cell) or Vector2(dx, dy).length() > REVEAL_CELLS:
+				continue
+			if cell.x < 0 or cell.y < 0 or cell.x >= world.map_size.x or cell.y >= world.map_size.y:
+				continue
+			_seen[cell] = true
+			_image.set_pixelv(cell, _cell_color(cell))
+	_texture.update(_image)
+
+func _cell_color(cell: Vector2i) -> Color:
+	if world.walls.get_cell_source_id(cell) != -1:
+		return WALL_COLOR
+	if world.ground.get_cell_atlas_coords(cell) == world.WATER:
+		return WATER_COLOR
+	return FLOOR_COLOR
+
+# Cell coordinates -> position in this control (cell (0,0) at the top corner of the diamond)
+func _cell_transform() -> Transform2D:
+	var across: float = size.x / 2.0 / world.map_size.x
+	var down: float = size.y / 2.0 / world.map_size.y
+	return Transform2D(Vector2(across, down), Vector2(-across, down), Vector2(size.x / 2.0, 0))
+
+func _draw() -> void:
+	if not world:
+		return
+	var t := _cell_transform()
+	draw_set_transform_matrix(t)
+	draw_texture(_texture, Vector2.ZERO)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+	var s := Vector2(world.map_size)
+	draw_polyline(PackedVector2Array([t * Vector2.ZERO, t * Vector2(s.x, 0), t * s, t * Vector2(0, s.y), t * Vector2.ZERO]), WALL_COLOR, 1.0, true)
+	if _seen.has(world.portal_cell):
+		draw_circle(t * (Vector2(world.portal_cell) + Vector2(0.5, 0.5)), 4.0, PORTAL_COLOR)
+	if _seen.has(world.up_portal_cell):
+		draw_circle(t * (Vector2(world.up_portal_cell) + Vector2(0.5, 0.5)), 4.0, UP_PORTAL_COLOR)
+	draw_circle(t * (Vector2(_last_cell) + Vector2(0.5, 0.5)), 4.0, PLAYER_COLOR)

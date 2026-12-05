@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WeaponSettings" format=3 uid="uid://2b6oh4gukohp"]
+
+[ext_resource type="Script" uid="uid://btmrsci6vxuof" path="res://Weapons/_scripts/weapon_settings.gd" id="1_weapon"]
+
+[resource]
+script = ExtResource("1_weapon")
+id = &"frozen_gale"
+display_name = "Frozen Gale"
+sort_order = 2
+element = &"frost"
+stat_prefix = &"wave"
+kind = 1
+damage = 5.0
+energy = 5.0
+radius = 260.0
+chills = true

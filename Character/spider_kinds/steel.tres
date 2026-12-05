@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpiderKind" format=3]
+
+[ext_resource type="Script" path="res://Character/_scripts/spider_kind.gd" id="1_kind"]
+[ext_resource type="Texture2D" path="res://Grapics/spritesheets/spider_steel.png" id="2_tex"]
+
+[resource]
+script = ExtResource("1_kind")
+texture = ExtResource("2_tex")
+health = 2.0
+speed = 0.9
+xp = 2
+first_depth = 3
+first_chance = 0.05
+chance_per_depth = 0.02
+max_chance = 0.2

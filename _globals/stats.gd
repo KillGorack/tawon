@@ -1,0 +1,249 @@
+extends Node
+## The robot's numbers, level and skills: the base everything else builds on.
+## Every stat is (base + PER_LEVEL growth + flat bonuses) * (1 + percent bonuses); skill points are the bonuses.
+## The base values are BASE plus the numbers in the weapon and buff files (WeaponSettings, BuffSettings).
+## XP from kills, chests and new deepest depths fills levels; each level gives one skill point and
+## ATTRIBUTE_POINTS_PER_LEVEL attribute points (spent in the "attributes" tab: Vitality, Energy, Strength, Agility).
+## The current depth is kept too, so a run picks up where it was (also after dying), and the selected attack.
+## Saved to save_path on every change.
+
+signal changed
+signal leveled_up(level: int)
+
+const BASE := {
+	&"max_life": 100.0,
+	&"speed": 250.0,
+	&"magnet_range": 110.0,  # px
+	&"carry_limit": 50.0,    # of each item, at level 1 (+PER_LEVEL)
+	&"max_energy": 100.0,
+	&"energy_regen": 8.0,    # per second
+	&"chill_slow": 15.0,     # % of speed taken away by weapons that chill; Cold Snap adds to it
+	&"chill_seconds": 2.0,
+	&"frost_power": 1.0,     # Frost Genius: multiplies every Frost skill's damage and durations
+	&"life_regen": 0.0,      # life per second (Recoup)
+	&"attack_speed": 1.0,    # 1.5 = 50% faster (Agility), for weapons with attack_speed_applies
+	&"damage": 1.0,          # multiplies every attack's damage (Strength)
+	&"resist_physical": 0.0, # % less damage of each type (capped at MAX_RESIST)
+	&"resist_ice": 0.0,
+	&"resist_fire": 0.0,
+	&"resist_lightning": 0.0,
+	&"potion_cooldown": 2.0,  # seconds before another potion of the same kind (life / energy) works
+}
+const PER_LEVEL := {&"carry_limit": 10.0}  # added to BASE for each level past 1
+const SKILLS_DIR := "res://Skills/data/"
+const WEAPONS_DIR := "res://Weapons/settings/"
+const BUFFS_DIR := "res://Buffs/settings/"
+const ATTRIBUTES := &"attributes"  # the tab whose points come from ATTRIBUTE_POINTS_PER_LEVEL
+const ATTRIBUTE_POINTS_PER_LEVEL := 5
+const TAB_UNLOCK_LEVEL := {ATTRIBUTES: 1, &"core": 2, &"frost": 5, &"fire": 5, &"lightning": 5}  # all elements open together: pick one
+const MAX_RESIST := 75.0  # %
+const TIER_LEVEL := {1: 1, 2: 10, 3: 20}  # level a tier of skills opens at (once its tab is open)
+const XP_FIRST_LEVEL := 100
+const XP_GROWTH := 1.25  # each level needs this much more XP than the last
+const XP_SPIDER := 10
+const XP_CHEST := 15
+const XP_DEPTH := 40     # times the depth, the first time it is reached
+
+var save_path := "user://progress.cfg"
+var level := 1
+var xp := 0
+var points := 0  # skill points; attribute points are attribute_points()
+var depth := 1
+var max_depth := 1
+var attack: StringName = &""  # id of the selected weapon; "" = the plain Shot
+var weapons: Array[WeaponSettings] = []  # by sort_order
+var buffs: Array[BuffSettings] = []
+
+var _skills := {}  # id -> SkillData
+var _levels := {}  # id -> int
+var _base := {}    # stat -> base value: BASE and the weapon and buff numbers
+var _values := {}  # stat -> current value
+
+func _ready() -> void:
+	for skill in load_all(SKILLS_DIR):
+		_skills[skill.id] = skill
+	weapons.assign(load_all(WEAPONS_DIR))
+	buffs.assign(load_all(BUFFS_DIR))
+	for list in [weapons, buffs]:
+		list.sort_custom(func(a, b): return a.sort_order < b.sort_order)
+	_base = BASE.duplicate()
+	for entry in weapons + buffs:
+		for field in entry.STATS:
+			_base[entry.stat(field)] = entry.get(field)
+	load_saved()
+
+# Every resource in a folder, by file name
+func load_all(dir: String) -> Array:
+	var list := []
+	for file in ResourceLoader.list_directory(dir):
+		if file.ends_with(".tres"):
+			list.append(load(dir + file))
+	return list
+
+func value(stat: StringName) -> float:
+	return _values[stat]
+
+# Share of damage of one type that gets through (1.0 = all of it): type is physical, ice, fire or lightning
+func damage_taken(type: StringName) -> float:
+	return 1.0 - minf(value(StringName("resist_" + type)), MAX_RESIST) / 100.0
+
+func xp_to_next() -> int:
+	return roundi(XP_FIRST_LEVEL * pow(XP_GROWTH, level - 1))
+
+func add_xp(amount: int) -> void:
+	xp += amount
+	while xp >= xp_to_next():
+		xp -= xp_to_next()
+		level += 1
+		points += 1
+		leveled_up.emit(level)
+	_changed()
+
+# Up (-1) or down (+1); XP only the first time a depth is reached
+func change_depth(step: int) -> void:
+	depth = maxi(1, depth + step)
+	if depth > max_depth:
+		max_depth = depth
+		add_xp(XP_DEPTH * depth)
+	else:
+		_changed()
+
+func tab_unlocked(tab: StringName) -> bool:
+	return level >= TAB_UNLOCK_LEVEL[tab]
+
+func skills_in(tab: StringName) -> Array[SkillData]:
+	var list: Array[SkillData] = []
+	list.assign(_skills.values().filter(func(s): return s.tab == tab))
+	list.sort_custom(func(a, b): return a.sort_order < b.sort_order)
+	return list
+
+func skill_level(skill: SkillData) -> int:
+	return _levels.get(skill.id, 0)
+
+# Abilities are learned with their first point
+func knows(id: StringName) -> bool:
+	return _levels.get(id, 0) > 0
+
+# Points spent in one tab
+func points_in(tab: StringName) -> int:
+	var total := 0
+	for id in _levels:
+		if _skills[id].tab == tab:
+			total += _levels[id]
+	return total
+
+func tier_open(skill: SkillData) -> bool:
+	return level >= TIER_LEVEL[skill.tier]
+
+# Unspent attribute points: earned by level, less those spent
+func attribute_points() -> int:
+	return ATTRIBUTE_POINTS_PER_LEVEL * (level - 1) - points_in(ATTRIBUTES)
+
+func spent() -> int:
+	var total := 0
+	for id in _levels:
+		total += _levels[id]
+	return total
+
+func can_spend(skill: SkillData) -> bool:
+	var unspent := attribute_points() if skill.tab == ATTRIBUTES else points
+	var capped := skill.max_level > 0 and skill_level(skill) >= skill.max_level
+	return unspent > 0 and tab_unlocked(skill.tab) and tier_open(skill) and not capped
+
+func spend(skill: SkillData) -> void:
+	if can_spend(skill):
+		_levels[skill.id] = skill_level(skill) + 1
+		if skill.tab != ATTRIBUTES:
+			points -= 1
+		_changed()
+
+# Energy a weapon or buff costs. Frost Genius divides the cost of Frost skills by its bonus.
+func cost(entry: Resource) -> float:
+	return value(entry.stat(&"energy")) / power(entry)
+
+# Frost Genius: multiplies every Frost skill's damage and durations
+func power(entry: Resource) -> float:
+	return value(&"frost_power") if entry.element == &"frost" else 1.0
+
+# What one use of a weapon does now, with every bonus: damage, cooldown (s), energy, radius (px),
+# slow (% of speed) and chill (s); the attack and the skill window both use this
+func attack_numbers(w: WeaponSettings) -> Dictionary:
+	var cooldown := value(w.stat(&"cooldown"))
+	if w.attack_speed_applies:
+		cooldown /= value(&"attack_speed")
+	return {
+		damage = value(w.stat(&"damage")) * power(w) * value(&"damage"),
+		cooldown = cooldown,
+		energy = cost(w),
+		radius = value(w.stat(&"radius")),
+		slow = value(&"chill_slow") if w.chills else 0.0,
+		chill = value(&"chill_seconds") * power(w) if w.chills else 0.0,
+	}
+
+# The selected weapon (the plain Shot if none is selected)
+func selected_weapon() -> WeaponSettings:
+	var at := weapons.find_custom(func(w): return w.id == attack)
+	return weapons[maxi(at, 0)]
+
+func select_attack(id: StringName) -> void:
+	attack = id
+	_changed()
+
+# Every spent point comes back (skill and attribute points)
+func reset_skills() -> void:
+	for id in _levels:
+		if _skills[id].tab != ATTRIBUTES:
+			points += _levels[id]
+	_levels.clear()
+	_changed()
+
+func load_saved() -> void:
+	level = 1
+	xp = 0
+	points = 0
+	depth = 1
+	max_depth = 1
+	attack = &""
+	_levels.clear()
+	var file := ConfigFile.new()
+	if file.load(save_path) == OK:
+		level = file.get_value("progress", "level", 1)
+		xp = file.get_value("progress", "xp", 0)
+		points = file.get_value("progress", "points", 0)
+		depth = file.get_value("progress", "depth", 1)
+		max_depth = file.get_value("progress", "max_depth", 1)
+		attack = StringName(file.get_value("progress", "attack", ""))
+		for id in file.get_section_keys("skills") if file.has_section("skills") else []:
+			if _skills.has(StringName(id)):
+				_levels[StringName(id)] = int(file.get_value("skills", id))
+			else:  # a skill that no longer exists (e.g. the old Vitality, Aether): its points come back
+				points += int(file.get_value("skills", id))
+	_recalculate()
+	changed.emit()
+
+func _recalculate() -> void:
+	for stat in _base:
+		var flat := 0.0
+		var pct := 0.0
+		for id in _levels:
+			for bonus in _skills[id].bonuses():  # [stat, per_level, percent]
+				if bonus[0] == stat:
+					if bonus[2]:
+						pct += bonus[1] * _levels[id]
+					else:
+						flat += bonus[1] * _levels[id]
+		_values[stat] = (_base[stat] + PER_LEVEL.get(stat, 0.0) * (level - 1) + flat) * (1.0 + pct)
+
+func _changed() -> void:
+	_recalculate()
+	var file := ConfigFile.new()
+	file.set_value("progress", "level", level)
+	file.set_value("progress", "xp", xp)
+	file.set_value("progress", "points", points)
+	file.set_value("progress", "depth", depth)
+	file.set_value("progress", "max_depth", max_depth)
+	file.set_value("progress", "attack", attack)
+	for id in _levels:
+		file.set_value("skills", id, _levels[id])
+	file.save(save_path)
+	changed.emit()

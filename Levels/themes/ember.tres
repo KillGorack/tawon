@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WorldTheme" format=3]
+
+[ext_resource type="Script" path="res://Levels/_scripts/world_theme.gd" id="1_theme"]
+
+[resource]
+script = ExtResource("1_theme")
+display_name = "Ember Depths"
+floor_tile = Vector2i(1, 4)
+shore_tile = Vector2i(1, 6)
+wall_tile = Vector2i(1, 1)
+high_wall_tile = Vector2i(1, 7)
+mist_color = Color(0.95, 0.45, 0.3, 1)
+tint = Color(1, 0.82, 0.7, 1)
+tree_chance = 0.0
+tree_frames = Vector2i(0, 0)
+cone_tile = Vector2i(22, 7)
+cone_chance = 0.03

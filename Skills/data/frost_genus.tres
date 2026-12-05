@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://Skills/_scripts/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"frost_genus"
+description = "Makes every Frost skill stronger: more damage, chills and shields that last longer, and a lower energy cost."
+display_name = "Frost Genius"
+tab = &"frost"
+sort_order = 2
+stat = &"frost_power"
+stat_label = "frost damage & duration"
+per_level = 0.08
+percent = true

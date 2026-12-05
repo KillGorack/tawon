@@ -1,0 +1,528 @@
+[gd_scene format=3 uid="uid://ucabdyrsn7bt"]
+
+[ext_resource type="Script" uid="uid://bvqr5p7y0rmua" path="res://UI/_scripts/ui.gd" id="1_ynxo7"]
+[ext_resource type="Texture2D" path="res://Grapics/menu_background.png" id="2_background"]
+[ext_resource type="PackedScene" path="res://UI/scenes/resource_orb.tscn" id="3_orb"]
+[ext_resource type="Script" path="res://UI/_scripts/minimap.gd" id="4_minimap"]
+
+[node name="UI" type="Control" unique_id=1094197472]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_ynxo7")
+
+[node name="Menu" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Background" type="TextureRect" parent="Menu"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_background")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Layout" type="HBoxContainer" parent="Menu"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
+
+[node name="Sidebar" type="PanelContainer" parent="Menu/Layout"]
+custom_minimum_size = Vector2(275, 0)
+layout_mode = 2
+theme_type_variation = &"Sidebar"
+
+[node name="Margin" type="MarginContainer" parent="Menu/Layout/Sidebar"]
+layout_mode = 2
+theme_override_constants/margin_left = 25
+theme_override_constants/margin_top = 25
+theme_override_constants/margin_right = 25
+theme_override_constants/margin_bottom = 25
+
+[node name="Buttons" type="VBoxContainer" parent="Menu/Layout/Sidebar/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 25
+
+[node name="Play" type="Button" parent="Menu/Layout/Sidebar/Margin/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(225, 65)
+layout_mode = 2
+text = "Play Game"
+
+[node name="Settings" type="Button" parent="Menu/Layout/Sidebar/Margin/Buttons"]
+custom_minimum_size = Vector2(225, 65)
+layout_mode = 2
+disabled = true
+text = "Settings"
+
+[node name="Quit" type="Button" parent="Menu/Layout/Sidebar/Margin/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(225, 65)
+layout_mode = 2
+size_flags_vertical = 10
+text = "Quit"
+
+[node name="Border" type="Panel" parent="Menu/Layout"]
+custom_minimum_size = Vector2(3, 0)
+layout_mode = 2
+theme_type_variation = &"Border"
+
+[node name="Main" type="VBoxContainer" parent="Menu/Layout"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="TitleMargin" type="MarginContainer" parent="Menu/Layout/Main"]
+layout_mode = 2
+theme_override_constants/margin_left = 25
+theme_override_constants/margin_top = 25
+theme_override_constants/margin_right = 25
+theme_override_constants/margin_bottom = 25
+
+[node name="Title" type="Label" parent="Menu/Layout/Main/TitleMargin"]
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+text = "The Absolute Wonder of Norkelp"
+
+[node name="Content" type="MarginContainer" parent="Menu/Layout/Main"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/margin_left = 25
+theme_override_constants/margin_top = 25
+theme_override_constants/margin_right = 25
+theme_override_constants/margin_bottom = 25
+
+[node name="FeedbackBar" type="PanelContainer" parent="Menu/Layout/Main"]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+theme_type_variation = &"FeedbackBar"
+
+[node name="Margin" type="MarginContainer" parent="Menu/Layout/Main/FeedbackBar"]
+layout_mode = 2
+theme_override_constants/margin_left = 25
+theme_override_constants/margin_right = 25
+
+[node name="Message" type="Label" parent="Menu/Layout/Main/FeedbackBar/Margin"]
+unique_name_in_owner = true
+layout_mode = 2
+vertical_alignment = 1
+
+[node name="HUD" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Stats" type="VBoxContainer" parent="HUD"]
+layout_mode = 1
+offset_left = 25.0
+offset_top = 25.0
+offset_right = 325.0
+offset_bottom = 175.0
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Wallet" type="HBoxContainer" parent="HUD/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Level" type="Label" parent="HUD/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudLabel"
+text = "Level 1"
+
+[node name="XpBar" type="ProgressBar" parent="HUD/Stats"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 8)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+show_percentage = false
+
+[node name="Depth" type="Label" parent="HUD/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudLabel"
+text = "Depth: 1"
+
+[node name="MinimapPanel" type="PanelContainer" parent="HUD"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -361.0
+offset_top = 25.0
+offset_right = -25.0
+offset_bottom = 225.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_type_variation = &"Sidebar"
+
+[node name="Margin" type="MarginContainer" parent="HUD/MinimapPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="Minimap" type="Control" parent="HUD/MinimapPanel/Margin"]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(320, 184)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("4_minimap")
+
+[node name="BottomBar" type="HBoxContainer" parent="HUD"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -97.0
+offset_bottom = -25.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 8
+
+[node name="AttackPrev" type="Button" parent="HUD/BottomBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 72)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Previous attack (mouse wheel)"
+text = "<"
+
+[node name="Attack" type="Button" parent="HUD/BottomBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(170, 72)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Selected attack (right click). Click or use the mouse wheel to switch."
+text = "Shot"
+
+[node name="AttackNext" type="Button" parent="HUD/BottomBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 72)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Next attack (mouse wheel)"
+text = ">"
+
+[node name="Abilities" type="HBoxContainer" parent="HUD/BottomBar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Slots" type="HBoxContainer" parent="HUD/BottomBar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Stash" type="CenterContainer" parent="HUD"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="HUD/Stash"]
+layout_mode = 2
+theme_type_variation = &"Sidebar"
+
+[node name="Margin" type="MarginContainer" parent="HUD/Stash/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 25
+theme_override_constants/margin_top = 25
+theme_override_constants/margin_right = 25
+theme_override_constants/margin_bottom = 25
+
+[node name="Rows" type="VBoxContainer" parent="HUD/Stash/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="HUD/Stash/Panel/Margin/Rows"]
+layout_mode = 2
+text = "Home Chest"
+
+[node name="Grids" type="HBoxContainer" parent="HUD/Stash/Panel/Margin/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 25
+
+[node name="Bag" type="VBoxContainer" parent="HUD/Stash/Panel/Margin/Rows/Grids"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="HUD/Stash/Panel/Margin/Rows/Grids/Bag"]
+layout_mode = 2
+text = "Carrying"
+
+[node name="BagGrid" type="GridContainer" parent="HUD/Stash/Panel/Margin/Rows/Grids/Bag"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 6
+
+[node name="Chest" type="VBoxContainer" parent="HUD/Stash/Panel/Margin/Rows/Grids"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="HUD/Stash/Panel/Margin/Rows/Grids/Chest"]
+layout_mode = 2
+text = "In the chest"
+
+[node name="ChestGrid" type="GridContainer" parent="HUD/Stash/Panel/Margin/Rows/Grids/Chest"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 6
+
+[node name="Footer" type="HBoxContainer" parent="HUD/Stash/Panel/Margin/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Hint" type="Label" parent="HUD/Stash/Panel/Margin/Rows/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Click: move one     Shift+click: move all"
+
+[node name="CloseStash" type="Button" parent="HUD/Stash/Panel/Margin/Rows/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 48)
+layout_mode = 2
+focus_mode = 0
+text = "Close"
+
+[node name="StoreAll" type="Button" parent="HUD/Stash/Panel/Margin/Rows/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 48)
+layout_mode = 2
+focus_mode = 0
+text = "Store all"
+
+[node name="Skills" type="CenterContainer" parent="HUD"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="HUD/Skills"]
+layout_mode = 2
+theme_type_variation = &"Sidebar"
+
+[node name="Margin" type="MarginContainer" parent="HUD/Skills/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 25
+theme_override_constants/margin_top = 25
+theme_override_constants/margin_right = 25
+theme_override_constants/margin_bottom = 25
+
+[node name="Rows" type="VBoxContainer" parent="HUD/Skills/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Header" type="HBoxContainer" parent="HUD/Skills/Panel/Margin/Rows"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="HUD/Skills/Panel/Margin/Rows/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Skills"
+
+[node name="SkillPoints" type="Label" parent="HUD/Skills/Panel/Margin/Rows/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Level 1"
+
+[node name="SkillTabs" type="TabContainer" parent="HUD/Skills/Panel/Margin/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(900, 560)
+layout_mode = 2
+current_tab = 0
+
+[node name="Attributes" type="ScrollContainer" parent="HUD/Skills/Panel/Margin/Rows/SkillTabs"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+metadata/_tab_index = 0
+
+[node name="List" type="VBoxContainer" parent="HUD/Skills/Panel/Margin/Rows/SkillTabs/Attributes"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Core" type="ScrollContainer" parent="HUD/Skills/Panel/Margin/Rows/SkillTabs"]
+visible = false
+layout_mode = 2
+horizontal_scroll_mode = 0
+metadata/_tab_index = 1
+
+[node name="List" type="VBoxContainer" parent="HUD/Skills/Panel/Margin/Rows/SkillTabs/Core"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Frost" type="ScrollContainer" parent="HUD/Skills/Panel/Margin/Rows/SkillTabs"]
+visible = false
+layout_mode = 2
+horizontal_scroll_mode = 0
+metadata/_tab_index = 2
+
+[node name="List" type="VBoxContainer" parent="HUD/Skills/Panel/Margin/Rows/SkillTabs/Frost"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Fire" type="ScrollContainer" parent="HUD/Skills/Panel/Margin/Rows/SkillTabs"]
+visible = false
+layout_mode = 2
+horizontal_scroll_mode = 0
+metadata/_tab_index = 3
+
+[node name="List" type="VBoxContainer" parent="HUD/Skills/Panel/Margin/Rows/SkillTabs/Fire"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Lightning" type="ScrollContainer" parent="HUD/Skills/Panel/Margin/Rows/SkillTabs"]
+visible = false
+layout_mode = 2
+horizontal_scroll_mode = 0
+metadata/_tab_index = 4
+
+[node name="List" type="VBoxContainer" parent="HUD/Skills/Panel/Margin/Rows/SkillTabs/Lightning"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="AttackInfo" type="MarginContainer" parent="HUD/Skills/Panel/Margin/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Footer" type="HBoxContainer" parent="HUD/Skills/Panel/Margin/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="ResetSkills" type="Button" parent="HUD/Skills/Panel/Margin/Rows/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 48)
+layout_mode = 2
+focus_mode = 0
+text = "Reset points"
+
+[node name="Spacer" type="Control" parent="HUD/Skills/Panel/Margin/Rows/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="CloseSkills" type="Button" parent="HUD/Skills/Panel/Margin/Rows/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 48)
+layout_mode = 2
+focus_mode = 0
+text = "Close (K)"
+
+[node name="LifeOrb" parent="HUD" instance=ExtResource("3_orb")]
+unique_name_in_owner = true
+deep_color = Color(0.22, 0.0, 0.02, 1)
+glow_color = Color(1.0, 0.25, 0.18, 1)
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 25.0
+offset_top = -185.0
+offset_right = 185.0
+offset_bottom = -25.0
+grow_vertical = 0
+
+[node name="EnergyOrb" parent="HUD" instance=ExtResource("3_orb")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -185.0
+offset_top = -185.0
+offset_right = -25.0
+offset_bottom = -25.0
+grow_horizontal = 0
+grow_vertical = 0
+
+[node name="Fade" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 1)
+
+[node name="DeathCaption" type="VBoxContainer" parent="Fade"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Fade/DeathCaption"]
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+text = "You died"
+horizontal_alignment = 1
+
+[node name="DeathText" type="Label" parent="Fade/DeathCaption"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudLabel"
+horizontal_alignment = 1
+
+[node name="Hint" type="Label" parent="Fade/DeathCaption"]
+layout_mode = 2
+theme_type_variation = &"SkillText"
+text = "Click or press any key to continue"
+horizontal_alignment = 1

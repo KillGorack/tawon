@@ -1,0 +1,708 @@
+extends Node2D
+## Builds a random world from a seed in one of `themes` (floor, walls, crystal, decoration, tint),
+## in one of the `Layout`s (picked from the seed): walls on top of the floor, water pools, trees or
+## cones and treasure chests. The portal down to the next depth is the open cell farthest from the
+## start, and (below depth 1) a portal back up is close by. Left click (or hold) walks the player there;
+## Right click (or Ctrl+click; hold to keep firing) attacks toward the cursor (the game decides with which attack). build_home() makes the player's small private room instead.
+
+signal item_collected(item: ItemData)
+signal player_bitten(from: Vector2)
+signal portal_entered(step: int)  # +1 down, -1 up, 0 out of home
+signal stash_opened
+signal stash_closed
+signal attack_requested(target: Vector2)  # right click / Ctrl+click: the game picks what fires
+signal spider_killed(spider: Node2D)
+signal chest_opened(chest: Node2D)
+
+@export var size := Vector2i(80, 80)
+@export var themes: Array[WorldTheme] = []  # cycled by depth: theme_for_depth()
+@export var chest_chance := 0.002
+@export var locked_chest_chance := 0.3  # of chests; opening one uses a key (chest.gd)
+@export var chest_scene: PackedScene
+@export var pickup_scene: PackedScene
+@export var tree_scene: PackedScene
+@export var spider_scene: PackedScene
+@export var tank_scene: PackedScene
+@export var portal_scene: PackedScene
+@export var stash_scene: PackedScene
+@export var bolt_scene: PackedScene
+@export var spider_safe_cells := 12  # no monsters spawn this close to the player
+
+const TANK_GUARD_CELLS := Vector2(3, 7)  # how far from the waypoint down a tank starts
+
+# Atlas coords in standard_builder.tres
+const WATER := Vector2i(1, 11)  # water cube, the same in every theme
+
+# How a world's walkable space is laid out, picked per world from its seed
+enum Layout {
+	OPEN,  # caves of open floor from height noise; the player starts near the middle
+	PATH,  # one narrow winding corridor with right-angle turns, a room at each turn; the exit is at its far end
+	WIDE_PATH,  # the same winding route but 11-19 cells wide, so the whole way is battleground
+}
+
+# The winding layouts. half_width: cells either side of the centre line, from-to (1 = 3 wide);
+# room: half-size of the open square at the start, each turn and the end (no bigger than the path = none);
+# leg: cells between turns, from-to
+const PATH_SHAPES := {
+	Layout.PATH: {half_width = Vector2i(1, 1), room = 3, leg = Vector2i(14, 26)},
+	Layout.WIDE_PATH: {half_width = Vector2i(5, 9), room = 0, leg = Vector2i(22, 34), lip = true},
+}
+const PATH_TURNS := Vector2i(4, 5)     # turns, from-to
+const PATH_DIRECTIONS: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
+
+# Height noise bands
+const WATER_BELOW := -0.35
+const WALL_ABOVE := 0.3
+const CRYSTAL_ABOVE := 0.5
+
+@onready var ground: TileMapLayer = $Ground
+@onready var walls: TileMapLayer = $Objects/Walls
+@onready var upper: TileMapLayer = $Objects/Upper  # second block up (no collision): tower tops, battlements
+@onready var top: TileMapLayer = $Objects/Top      # third block up
+@onready var objects: Node2D = $Objects
+@onready var player: CharacterBody2D = $Objects/Player
+@onready var tint: CanvasModulate = $Tint
+@onready var backdrop: CanvasLayer = $Backdrop      # mist past the edge of the map, behind everything
+@onready var backdrop_clouds: ColorRect = $Backdrop/Clouds
+
+const BACKDROP_PARALLAX := 0.0004  # how far the mist shifts per pixel the camera moves
+
+var theme: WorldTheme
+
+var _open_cells: Array[Vector2i] = []
+var _grid := AStarGrid2D.new()
+var _holding := false
+var _fire_button := MOUSE_BUTTON_NONE  # the button held down to keep attacking
+var _interact_target: Node2D  # a chest the player clicked and is walking to
+var _open_stash: Node2D       # the home chest while its panel is open
+const REACH := 110.0          # how close the player must be to open a chest
+const CLICK_RADIUS := 60.0    # how near a click must land to a chest's body to count as clicking it
+const HOVER_TINT := Color(1.35, 1.35, 1.35)  # a chest under the mouse lights up
+var _hovered: Node2D           # the chest under the mouse
+var _hover_hint: Node2D        # what it says, over it
+var _target_cell := Vector2i(-1, -1)
+var _portals: Array[Node2D] = []
+var portal_cell := Vector2i(-1, -1)     # down
+var up_portal_cell := Vector2i(-1, -1)  # up, if this world has one
+const UP_PORTAL_MIN_STEPS := 6          # not right on top of the start
+var map_size := Vector2i.ZERO  # cells in the current map (world or home)
+const HOME_SIZE := Vector2i(13, 13)
+# Home decoration (atlas coords): grey brick pieces from row 2, green crystal from row 9
+const HOME_CYLINDER := Vector2i(2, 2)
+const HOME_SLAB := Vector2i(4, 2)       # half-height block: battlements
+const HOME_CONE := Vector2i(22, 9)
+const HOME_SPHERE := Vector2i(3, 9)
+const HOME_PATH := Vector2i(1, 5)       # square floor tiles
+var _show_marker := false
+const ClickMarker := preload("res://Levels/_scripts/click_marker.gd")
+const FrostWave := preload("res://Character/_scripts/frost_wave.gd")
+const FloatingText := preload("res://Levels/_scripts/floating_text.gd")
+
+func _ready() -> void:
+	_add_tile_collision()
+	# The stacked layers sort with everything else by the floor cell they stand on
+	upper.y_sort_origin = int(-upper.position.y)
+	top.y_sort_origin = int(-top.position.y)
+
+# One of the kinds by their chances, or none (a plain spider) with what's left over
+func _pick_kind(rng: RandomNumberGenerator, kinds: Dictionary) -> SpiderKind:
+	var roll := rng.randf()
+	for kind in kinds:
+		roll -= kinds[kind]
+		if roll < 0.0:
+			return kind
+	return null
+
+func theme_for_depth(depth: int) -> WorldTheme:
+	return themes[(depth - 1) % themes.size()]
+
+# spiders: {count, health, kinds: {SpiderKind: chance}}; tanks: {count, health}, placed near the waypoint down
+func generate(world_seed: int, spiders: Dictionary, tanks: Dictionary, has_up: bool, world_theme: WorldTheme) -> void:
+	_clear()
+	_use_theme(world_theme)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = world_seed
+	var noise := FastNoiseLite.new()
+	noise.seed = world_seed
+	noise.frequency = 0.06
+	map_size = size
+
+	var start := Vector2i(size / 2)  # where the player should start; the nearest reachable cell is used
+	var keep_clear := {}             # cells nothing may stand on, so the way through stays open
+	var path: Array[Vector2i] = []
+	var half_width := 0
+	var room := 0
+	var layout: int = rng.randi() % Layout.size()
+	if layout != Layout.OPEN:
+		var shape: Dictionary = PATH_SHAPES[layout]
+		half_width = rng.randi_range(shape.half_width.x, shape.half_width.y)
+		room = maxi(shape.room, half_width)
+		path = _winding_path(rng, shape.leg, room)
+	if path.is_empty():
+		_lay_out_open(noise)
+	else:
+		_lay_out_path(noise, path, half_width, room, PATH_SHAPES[layout].get("lip", false))
+		start = path[0]
+		for cell in path:
+			keep_clear[cell] = true
+
+	_add_shore()
+	_setup_grid()
+
+	var trees_below := theme.tree_chance
+	var cones_below := trees_below + theme.cone_chance
+	var chests_below := cones_below + chest_chance
+	for cell in _open_cells:
+		var roll := rng.randf()
+		if keep_clear.has(cell):
+			continue
+		if roll < trees_below:
+			var tree := tree_scene.instantiate()
+			tree.position = ground.map_to_local(cell)
+			tree.get_node("Sprite2D").frame = rng.randi_range(theme.tree_frames.x, theme.tree_frames.y)
+			objects.add_child(tree)
+			_grid.set_point_solid(cell, true)
+		elif roll < cones_below:
+			walls.set_cell(cell, 0, theme.cone_tile)
+			_grid.set_point_solid(cell, true)
+		elif roll < chests_below:
+			var chest := chest_scene.instantiate()
+			chest.position = ground.map_to_local(cell)
+			chest.get_node("Sprite2D").flip_h = rng.randf() < 0.5
+			chest.locked = rng.randf() < locked_chest_chance
+			chest.refused.connect(func(): float_text(chest.position, "Needs a key"))
+			chest.unlocked.connect(func(): float_text(chest.position, "Key used"))
+			chest.get_node("LootDrop").dropped.connect(_pop_items)
+			chest.get_node("LootDrop").dropped.connect(chest_opened.emit.unbind(1))
+			objects.add_child(chest)
+			_grid.set_point_solid(cell, true)
+
+	var reach := _largest_area()
+	start = _cell_nearest(start, reach.keys())
+	player.position = ground.map_to_local(start)
+	reach = _walk_distances(start)
+
+	# Farthest cell with open floor all around it, so nothing standing hides the portal
+	var clear := reach.keys().filter(func(c): return _is_clearing(c, reach))
+	var candidates: Array = clear if not clear.is_empty() else reach.keys()
+	var exit: Vector2i = candidates.reduce(func(a, b): return a if reach[a] >= reach[b] else b)
+	portal_cell = _place_portal(exit, 1)
+	if has_up:  # nearest clearing a little way from the start
+		var near := candidates.filter(func(c): return reach[c] >= UP_PORTAL_MIN_STEPS and c != exit)
+		if not near.is_empty():
+			up_portal_cell = _place_portal(near.reduce(func(a, b): return a if reach[a] <= reach[b] else b), -1)
+
+	var far_cells := reach.keys().filter(func(c): return c.distance_to(start) > spider_safe_cells and c != exit and c != up_portal_cell)
+	for i in spiders.count:
+		var spider := spider_scene.instantiate()
+		spider.health = spiders.health
+		spider.kind = _pick_kind(rng, spiders.kinds)
+		spider.bit.connect(player_bitten.emit)
+		_add_monster(spider, far_cells[rng.randi() % far_cells.size()])
+	var guard_cells := far_cells.filter(func(c): return c.distance_to(exit) >= TANK_GUARD_CELLS.x and c.distance_to(exit) <= TANK_GUARD_CELLS.y)
+	if guard_cells.is_empty():
+		guard_cells = far_cells
+	for i in tanks.count:
+		var tank := tank_scene.instantiate()
+		tank.health = tanks.health
+		tank.fire = _fire_shell
+		_add_monster(tank, guard_cells[rng.randi() % guard_cells.size()])
+
+func _add_monster(monster: Monster, cell: Vector2i) -> void:
+	monster.position = ground.map_to_local(cell)
+	monster.player = player
+	monster.find_path = path_between
+	monster.random_cell_near = random_cell_near
+	monster.get_node("LootDrop").dropped.connect(_pop_items)
+	monster.died.connect(spider_killed.emit.bind(monster))
+	objects.add_child(monster)
+
+# OPEN: height noise makes water (low), floor, and walls or crystal (high); the map edge is all wall
+func _lay_out_open(noise: FastNoiseLite) -> void:
+	for x in size.x:
+		for y in size.y:
+			var cell := Vector2i(x, y)
+			var h := noise.get_noise_2dv(cell)
+			var edge := x == 0 or y == 0 or x == size.x - 1 or y == size.y - 1
+			if h < WATER_BELOW and not edge:
+				ground.set_cell(cell, 0, WATER)
+				continue
+			ground.set_cell(cell, 0, theme.floor_tile)
+			if edge or h > WALL_ABOVE:
+				walls.set_cell(cell, 0, theme.high_wall_tile if h > CRYSTAL_ABOVE else theme.wall_tile)
+			else:
+				_open_cells.append(cell)
+
+# PATH, WIDE_PATH: everything is wall (crystal where the noise is high) except `half_width` cells
+# either side of `path`, and `room` cells around its start, each turn and its end.
+# With `lip`, the wall along the open space is a block higher.
+func _lay_out_path(noise: FastNoiseLite, path: Array[Vector2i], half_width: int, room: int, lip: bool) -> void:
+	var open := {}
+	for i in path.size():
+		var turn := i == 0 or i == path.size() - 1 or (path[i] - path[i - 1]) != (path[i + 1] - path[i])
+		var r := room if turn else half_width
+		for dx in range(-r, r + 1):
+			for dy in range(-r, r + 1):
+				open[path[i] + Vector2i(dx, dy)] = true
+	for x in size.x:
+		for y in size.y:
+			var cell := Vector2i(x, y)
+			ground.set_cell(cell, 0, theme.floor_tile)
+			if open.has(cell):
+				_open_cells.append(cell)
+			else:
+				var high := noise.get_noise_2dv(cell) > CRYSTAL_ABOVE
+				var tile := theme.high_wall_tile if high else theme.wall_tile
+				walls.set_cell(cell, 0, tile)
+				if lip and _touches(cell, open):
+					upper.set_cell(cell, 0, tile)
+
+# True if any of the 8 cells around `cell` is in `cells`
+func _touches(cell: Vector2i, cells: Dictionary) -> bool:
+	for dx in range(-1, 2):
+		for dy in range(-1, 2):
+			if cells.has(cell + Vector2i(dx, dy)):
+				return true
+	return false
+
+# The centre line of a winding path: straight legs of `leg` cells joined by right-angle turns, far
+# enough inside the map and from earlier legs for open space `reach` cells either side of it.
+# Empty if no such path was found (then use OPEN instead).
+func _winding_path(rng: RandomNumberGenerator, leg_cells: Vector2i, reach: int) -> Array[Vector2i]:
+	var margin := reach + 2  # wall between the open space and the map edge
+	var gap := 2 * reach + 3  # wall between neighbouring legs, so no shortcut opens between them
+	var inner := Rect2i(Vector2i(margin, margin), size - Vector2i(2 * margin, 2 * margin))
+	for attempt in 50:
+		var at := inner.position + Vector2i(rng.randi() % inner.size.x, rng.randi() % inner.size.y)
+		var path: Array[Vector2i] = [at]
+		var dir := Vector2i.ZERO
+		var legs := rng.randi_range(PATH_TURNS.x, PATH_TURNS.y) + 1
+		for leg in legs:
+			var options: Array[Vector2i] = []
+			for d in PATH_DIRECTIONS:
+				if d != dir and d != -dir:  # the first leg may go any way, later ones turn
+					options.insert(rng.randi() % (options.size() + 1), d)
+			var next := _next_leg(rng, at, options, path, inner, leg_cells, gap)
+			if next.is_empty():
+				break
+			path.append_array(next)
+			at = next[-1]
+			dir = next[1] - next[0]
+			if leg == legs - 1:
+				return path
+	return []
+
+# A straight leg from `at` in the first of `directions` that fits, or empty if none does
+func _next_leg(rng: RandomNumberGenerator, at: Vector2i, directions: Array[Vector2i], path: Array[Vector2i], inner: Rect2i, leg_cells: Vector2i, gap: int) -> Array[Vector2i]:
+	for d in directions:
+		var length := rng.randi_range(leg_cells.x, leg_cells.y)
+		var leg: Array[Vector2i] = []
+		for step in range(1, length + 1):
+			leg.append(at + d * step)
+		if inner.has_point(leg[-1]) and _keeps_apart(leg, path, gap):
+			return leg
+	return []
+
+# True if no cell of `leg` comes within `gap` of `path`, except near where it joins the path's end
+func _keeps_apart(leg: Array[Vector2i], path: Array[Vector2i], gap: int) -> bool:
+	for cell in leg:
+		for i in path.size() - gap:
+			var d := (cell - path[i]).abs()
+			if maxi(d.x, d.y) < gap:
+				return false
+	return true
+
+# Walled room with the home chest at the back between two pillars, a path to the portal at the
+# front, corner towers and battlements on the back walls.
+func build_home() -> void:
+	_clear()
+	_use_theme(themes[0])
+	map_size = HOME_SIZE
+	var last := HOME_SIZE - Vector2i.ONE
+	var middle := HOME_SIZE / 2
+	var chest_cell := Vector2i(middle.x, 2)
+	var portal_at := Vector2i(middle.x, last.y - 2)
+	for x in HOME_SIZE.x:
+		for y in HOME_SIZE.y:
+			var cell := Vector2i(x, y)
+			var on_path := x == middle.x and y > chest_cell.y and y < portal_at.y
+			ground.set_cell(cell, 0, HOME_PATH if on_path else theme.floor_tile)
+			if x == 0 or y == 0 or x == last.x or y == last.y:
+				walls.set_cell(cell, 0, theme.wall_tile)
+				var back_wall := x == 0 or y == 0
+				var corner := (x == 0 or x == last.x) and (y == 0 or y == last.y)
+				if corner:  # tower: the wall, a cylinder on it, a crystal cone on top
+					upper.set_cell(cell, 0, HOME_CYLINDER)
+					top.set_cell(cell, 0, HOME_CONE)
+				elif back_wall and (x + y) % 2 == 0:
+					upper.set_cell(cell, 0, HOME_SLAB)
+			else:
+				_open_cells.append(cell)
+	for side in [-2, 2]:
+		_home_piece(Vector2i(middle.x + side, chest_cell.y), HOME_CYLINDER, HOME_SPHERE)  # pillars by the chest
+		_home_piece(Vector2i(middle.x + side / 2, portal_at.y), HOME_CONE)                 # cones by the portal
+	_setup_grid()
+	for cell in walls.get_used_cells():
+		_grid.set_point_solid(cell, true)
+	var stash := stash_scene.instantiate()
+	stash.position = ground.map_to_local(chest_cell)
+	stash.opened.connect(func(): _open_stash = stash; stash_opened.emit())
+	stash.closed.connect(func(): _open_stash = null; stash_closed.emit())
+	objects.add_child(stash)
+	_grid.set_point_solid(chest_cell, true)
+	portal_cell = _place_portal(portal_at, 0)
+	player.position = ground.map_to_local(middle)
+
+# A standing piece inside the home (blocks movement), with an optional piece on top of it
+func _home_piece(cell: Vector2i, base: Vector2i, cap := Vector2i(-1, -1)) -> void:
+	walls.set_cell(cell, 0, base)
+	_open_cells.erase(cell)
+	if cap != Vector2i(-1, -1):
+		upper.set_cell(cell, 0, cap)
+
+func _setup_grid() -> void:
+	_grid.region = Rect2i(Vector2i.ZERO, map_size)
+	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	_grid.update()
+	_grid.fill_solid_region(_grid.region, true)
+	for cell in _open_cells:
+		_grid.set_point_solid(cell, false)
+
+func _place_portal(cell: Vector2i, step: int) -> Vector2i:
+	var portal := portal_scene.instantiate()
+	portal.step = step
+	portal.entered.connect(portal_entered.emit, CONNECT_DEFERRED)
+	_add_to_floor(portal, ground.map_to_local(cell))
+	_portals.append(portal)
+	_grid.set_point_solid(cell, false)
+	return cell
+
+# Points to walk through from one position to another, going around blockers.
+# Stops at the closest reachable cell if the target can't be reached.
+func path_between(from: Vector2, to: Vector2) -> PackedVector2Array:
+	var path := PackedVector2Array()
+	var start := ground.local_to_map(from)
+	if not _grid.is_in_boundsv(start):
+		return path
+	var end := ground.local_to_map(to).clamp(Vector2i.ZERO, map_size - Vector2i.ONE)
+	for step in _grid.get_id_path(start, end, true).slice(1):
+		path.append(ground.map_to_local(step))
+	return path
+
+# Shown and running, or hidden and frozen as it is. Tile collision is switched too: freezing
+# stops bodies and areas but not tile walls, which would block another world in the same place.
+func set_active(active: bool) -> void:
+	visible = active
+	backdrop.visible = active  # a CanvasLayer does not hide with its parent
+	process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
+	ground.collision_enabled = active
+	walls.collision_enabled = active
+	if active:
+		stop_walking()
+		player.get_node("Camera2D").make_current()
+
+# Drop any mouse walk in progress (when this world is left or re-entered)
+func stop_walking() -> void:
+	_holding = false
+	_fire_button = MOUSE_BUTTON_NONE
+	_interact_target = null
+	player.follow(PackedVector2Array())
+
+func spawn_item(item: ItemData, pos: Vector2) -> Node2D:
+	var pickup := pickup_scene.instantiate()
+	pickup.item = item
+	pickup.player = player
+	pickup.position = pos
+	pickup.collected.connect(item_collected.emit)
+	pickup.collected.connect(func(it: ItemData): play_sound(it.sound, pickup.position))
+	objects.add_child(pickup)
+	return pickup
+
+# A one-off sound at `pos` on the floor (nothing if `stream` is null)
+func play_sound(stream: AudioStream, pos: Vector2) -> void:
+	if stream == null:
+		return
+	var player_2d := AudioStreamPlayer2D.new()
+	player_2d.stream = stream
+	player_2d.position = pos
+	player_2d.finished.connect(player_2d.queue_free)
+	add_child(player_2d)
+	player_2d.play()
+
+# Drops (from a LootDrop) hop out onto open floor next to where they came from
+func _pop_items(source: Node2D, drops: Array[ItemData]) -> void:
+	var moves := {}  # item -> how many dropped
+	for item in drops:
+		moves[item] = moves.get(item, 0) + 1
+	for stream in ItemData.sounds_for(moves):  # each kind once; "many" (coins) for more than one
+		play_sound(stream, source.position)
+	var cell := ground.local_to_map(source.position)
+	var spots: Array[Vector2i] = []
+	for dx in range(-1, 2):
+		for dy in range(-1, 2):
+			var c := cell + Vector2i(dx, dy)
+			if c != cell and _grid.is_in_boundsv(c) and not _grid.is_point_solid(c):
+				spots.append(c)
+	for item in drops:
+		if spots.is_empty():  # boxed in: leave it where it came from
+			spawn_item(item, source.position)
+			continue
+		var jitter := Vector2(randf_range(-20, 20), randf_range(-10, 10))
+		spawn_item(item, source.position).pop_to(ground.map_to_local(spots.pick_random()) + jitter)
+
+func random_cell_near(pos: Vector2, cells: int) -> Vector2:
+	var offset := Vector2i(randi_range(-cells, cells), randi_range(-cells, cells))
+	return ground.map_to_local(ground.local_to_map(pos) + offset)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and (event.button_index == MOUSE_BUTTON_RIGHT or (event.button_index == MOUSE_BUTTON_LEFT and event.ctrl_pressed)):
+		_fire_button = event.button_index  # _process keeps attacking while it is held
+		attack_requested.emit(get_global_mouse_position())
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_interact_target = null  # a new click replaces any chest being walked to
+			var clicked := _interactable_at(get_global_mouse_position())
+			if clicked:  # walk up to it; _process opens it on arrival
+				_interact_target = clicked
+				_holding = false
+				player.follow(path_between(player.position, clicked.position))
+				return
+		_holding = event.pressed
+		if event.pressed:
+			_target_cell = Vector2i(-1, -1)
+			_show_marker = true
+
+# The chest (anything with interact()) whose body is under `pos`, nearest first
+func _interactable_at(pos: Vector2) -> Node2D:
+	var best: Node2D = null
+	for node in objects.get_children().filter(func(n): return n.has_method("interact") and n.can_interact()):
+		var d: float = (node.position + node.sprite.position).distance_to(pos)
+		if d < CLICK_RADIUS and (best == null or d < (best.position + best.sprite.position).distance_to(pos)):
+			best = node
+	return best
+
+# The chest under the mouse lights up, says what clicking it does, and the cursor turns to a hand
+# (or a "no" sign when it is locked and there is no key)
+func _update_hover() -> void:
+	if not visible:  # the other world (home / away) owns the cursor
+		return
+	var over_ui := get_viewport().gui_get_hovered_control() != null
+	var now: Node2D = null if over_ui else _interactable_at(get_global_mouse_position())
+	if now != _hovered:
+		if is_instance_valid(_hovered):
+			_hovered.sprite.self_modulate = Color.WHITE
+		if is_instance_valid(_hover_hint):
+			_hover_hint.queue_free()
+		_hover_hint = null
+		_hovered = now
+		if now:
+			now.sprite.self_modulate = HOVER_TINT
+			_hover_hint = FloatingText.new()
+			_hover_hint.rises = false
+			objects.add_child(_hover_hint)
+	var cursor := Input.CURSOR_ARROW
+	if is_instance_valid(_hovered):
+		var hint: Array = _hovered.hint()  # [text, color, can_open, y]
+		_hover_hint.position = _hovered.position + Vector2(0, hint[3])
+		_hover_hint.text = hint[0]
+		_hover_hint.color = hint[1]
+		_hover_hint.queue_redraw()
+		cursor = Input.CURSOR_POINTING_HAND if hint[2] else Input.CURSOR_FORBIDDEN
+	Input.set_default_cursor_shape(cursor)
+
+# Close the home chest's panel (its Close button)
+func close_stash() -> void:
+	if _open_stash:
+		_open_stash.close()
+
+func _process(_delta: float) -> void:
+	backdrop_clouds.material.set_shader_parameter("scroll", player.position * BACKDROP_PARALLAX)
+	_update_hover()
+	if is_instance_valid(_interact_target) and player.position.distance_to(_interact_target.position) < REACH:
+		player.follow(PackedVector2Array())
+		_interact_target.interact()
+		_interact_target = null
+	if _open_stash and player.position.distance_to(_open_stash.position) > REACH * 1.5:
+		_open_stash.close()  # walked away
+	if _fire_button != MOUSE_BUTTON_NONE and not Input.is_mouse_button_pressed(_fire_button):
+		_fire_button = MOUSE_BUTTON_NONE  # let go (also when let go over the UI)
+	if _fire_button != MOUSE_BUTTON_NONE:  # the game only fires when the shot interval allows
+		attack_requested.emit(get_global_mouse_position())
+	if not _holding:
+		return
+	var cell := ground.local_to_map(get_global_mouse_position())
+	if cell == _target_cell:
+		return
+	_target_cell = cell
+	var path := path_between(player.position, get_global_mouse_position())
+	player.follow(path)
+	if _show_marker:  # once per click, where the player will actually stop
+		_show_marker = false
+		_add_to_floor(ClickMarker.new(), path[-1] if not path.is_empty() else player.position)
+
+# A click on a spider's body (drawn above its feet) aims at the spider itself
+const AIM_ASSIST_PX := 70.0
+
+# Fires one bolt toward `target` (aim assist included). slow_percent > 0 makes it a chilling (frost) bolt.
+func shoot(target: Vector2, damage: float, slow_percent := 0.0, chill_seconds := 0.0) -> void:
+	for spider in objects.get_children().filter(func(n): return n.has_method("hit")):
+		if (spider.position + spider.sprite.position).distance_to(target) < AIM_ASSIST_PX:
+			target = spider.position
+			break
+	var direction := player.position.direction_to(target)
+	player.aim(direction)
+	var bolt := bolt_scene.instantiate()
+	bolt.position = player.position
+	bolt.direction = direction
+	bolt.damage = damage
+	bolt.slow_percent = slow_percent
+	bolt.chill_seconds = chill_seconds
+	bolt.is_wall = _is_wall
+	objects.add_child(bolt)
+
+# A tank's shell from `from` toward `at`; it hurts the player like a bite
+func _fire_shell(from: Vector2, at: Vector2) -> void:
+	var shell := bolt_scene.instantiate()
+	shell.hostile = true
+	shell.position = from
+	shell.direction = from.direction_to(at)
+	shell.hit_player = player_bitten.emit
+	shell.is_wall = _is_wall
+	objects.add_child(shell)
+
+func _is_wall(pos: Vector2) -> bool:
+	return walls.get_cell_source_id(ground.local_to_map(pos)) != -1
+
+# A ring of frost from the player: hits and chills every spider it passes (Frozen Gale)
+func frost_wave(radius: float, damage: float, slow_percent: float, chill_seconds: float) -> void:
+	var wave := FrostWave.new()
+	wave.radius = radius
+	wave.damage = damage
+	wave.slow_percent = slow_percent
+	wave.chill_seconds = chill_seconds
+	wave.targets = objects.get_children().filter(func(n): return n.has_method("hit"))
+	_add_to_floor(wave, player.position)
+
+# Text that floats up from above something standing at `pos` (e.g. "+10 XP" over a kill)
+func float_text(pos: Vector2, text: String) -> void:
+	var label := FloatingText.new()
+	label.text = text
+	label.position = pos + Vector2(0, -110)
+	objects.add_child(label)
+
+# Flat things (portal, click marker, frost wave) go just above the ground, under everything standing
+func _add_to_floor(node: Node2D, pos: Vector2) -> void:
+	node.position = pos
+	add_child(node)
+	move_child(node, ground.get_index() + 1)
+
+func _clear() -> void:
+	ground.clear()
+	walls.clear()
+	upper.clear()
+	top.clear()
+	_open_cells.clear()
+	stop_walking()
+	for child in objects.get_children():
+		if child != walls and child != upper and child != top and child != player:
+			child.free()
+	for portal in _portals:
+		portal.free()
+	_portals.clear()
+	portal_cell = Vector2i(-1, -1)
+	up_portal_cell = Vector2i(-1, -1)
+
+func _cell_nearest(target: Vector2i, cells: Array) -> Vector2i:
+	var best: Vector2i = cells[0]
+	for cell in cells:
+		if cell.distance_squared_to(target) < best.distance_squared_to(target):
+			best = cell
+	return best
+
+# Floor touching water becomes a rim, so pools have a deliberate edge
+func _add_shore() -> void:
+	for cell in ground.get_used_cells_by_id(0, theme.floor_tile):
+		for dx in range(-1, 2):
+			for dy in range(-1, 2):
+				if ground.get_cell_atlas_coords(cell + Vector2i(dx, dy)) == WATER:
+					ground.set_cell(cell, 0, theme.shore_tile)
+
+func _use_theme(world_theme: WorldTheme) -> void:
+	theme = world_theme
+	tint.color = theme.tint
+	# Cloud layers from dark to light, all in the theme's mist colour
+	var mist := theme.mist_color
+	var clouds: ShaderMaterial = backdrop_clouds.material
+	clouds.set_shader_parameter("sky_color", Color(mist * 0.1, 1.0))
+	clouds.set_shader_parameter("far_color", Color(mist * 0.35, 1.0))
+	clouds.set_shader_parameter("mid_color", Color(mist * 0.6, 1.0))
+	clouds.set_shader_parameter("near_color", Color(mist * 0.9, 1.0))
+
+# Steps from `start` to every walkable cell it connects to (cell -> steps)
+func _walk_distances(start: Vector2i) -> Dictionary:
+	var dist := {start: 0}
+	var queue: Array[Vector2i] = [start]
+	while not queue.is_empty():
+		var cell: Vector2i = queue.pop_front()
+		for step in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var next: Vector2i = cell + step
+			if not dist.has(next) and _grid.is_in_boundsv(next) and not _grid.is_point_solid(next):
+				dist[next] = dist[cell] + 1
+				queue.append(next)
+	return dist
+
+const CLEARING_CELLS := 2
+
+# True if every cell within CLEARING_CELLS of `center` is walkable (in `reach`)
+func _is_clearing(center: Vector2i, reach: Dictionary) -> bool:
+	for dx in range(-CLEARING_CELLS, CLEARING_CELLS + 1):
+		for dy in range(-CLEARING_CELLS, CLEARING_CELLS + 1):
+			if not reach.has(center + Vector2i(dx, dy)):
+				return false
+	return true
+
+# The biggest set of walkable cells that all connect to each other
+func _largest_area() -> Dictionary:
+	var seen := {}
+	var best := {}
+	for cell in _open_cells:
+		if seen.has(cell) or _grid.is_point_solid(cell):
+			continue
+		var area := _walk_distances(cell)
+		seen.merge(area)
+		if area.size() > best.size():
+			best = area
+	return best
+
+# Water and wall tiles block movement. Ground is shifted down half a cube and Walls up half a cube
+# so a wall sits on top of the floor; each footprint is shifted back to match. Ground and Walls get
+# their own copies of the tile set, so a tile can be a walkable shore in one theme and a wall in
+# another: on the ground only water blocks; on the walls layer every tile placed there does.
+func _add_tile_collision() -> void:
+	var ground_set: TileSet = ground.tile_set.duplicate(true)
+	var walls_set: TileSet = ground.tile_set.duplicate(true)
+	ground.tile_set = ground_set
+	walls.tile_set = walls_set
+	_block(ground_set, [WATER], -ground.position.y, false)
+	var wall_tiles := [HOME_CYLINDER, HOME_CONE]  # the home's pillars and cones
+	for t in themes:
+		wall_tiles.append_array([t.wall_tile, t.high_wall_tile, t.cone_tile])
+	_block(walls_set, wall_tiles.filter(func(c): return c != Vector2i(-1, -1)), -walls.position.y, true)
+
+# A diamond footprint on each tile, shifted down by `shift` px to sit on the floor cell
+func _block(tile_set: TileSet, tiles: Array, shift: float, sort_by_floor: bool) -> void:
+	if tile_set.get_physics_layers_count() == 0:
+		tile_set.add_physics_layer()
+	var source: TileSetAtlasSource = tile_set.get_source(0)
+	var half := Vector2(tile_set.tile_size) / 2
+	var points := PackedVector2Array()
+	for p in [Vector2(0, -half.y), Vector2(half.x, 0), Vector2(0, half.y), Vector2(-half.x, 0)]:
+		points.append(p + Vector2(0, shift))
+	for coords in tiles:
+		var data := source.get_tile_data(coords, 0)
+		if data.get_collision_polygons_count(0) == 0:
+			data.add_collision_polygon(0)
+		data.set_collision_polygon_points(0, 0, points)
+		if sort_by_floor:
+			data.y_sort_origin = int(shift)

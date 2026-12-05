@@ -1,0 +1,46 @@
+# Godot 4+ (import cache, editor state, export credentials)
+.godot/
+/android/
+*.translation
+
+# Exported builds (publish pipeline)
+binaries/
+
+# Blender sessions, render scripts and raw renders (kept locally, not in the repo)
+_dev/
+
+# Godot C# / .NET, in case it is ever used
+.mono/
+data_*/
+mono_crash.*.json
+
+# Secrets: never commit
+.env
+.env.*
+*.keystore
+*.jks
+*.pem
+*.p12
+*.key
+export_credentials.cfg
+
+# Throwaway test scenes (zz_test_*.gd / .tscn)
+zz_*
+
+# Merge and editor leftovers
+*.orig
+*.bak
+*.tmp
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+.directory
+
+# Editors
+.vscode/
+.idea/
+*.code-workspace

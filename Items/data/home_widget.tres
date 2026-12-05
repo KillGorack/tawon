@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://7l7syv1n8n8u"]
+
+[ext_resource type="Script" uid="uid://c21fbygynauhb" path="res://Items/_scripts/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" uid="uid://ctodo1kihg4vu" path="res://Grapics/spritesheets/drops.png" id="2_tex"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"home_widget"
+display_name = "Home Widget"
+texture = ExtResource("2_tex")
+rows = 13
+row = 3
+sort_order = 16
+teleports_home = true
+light_color = Color(0.35, 0.65, 1, 1)

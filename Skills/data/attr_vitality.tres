@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://Skills/_scripts/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"attr_vitality"
+display_name = "Vitality"
+description = "More max life (the red orb)."
+tab = &"attributes"
+sort_order = 0
+max_level = 0
+stat = &"max_life"
+stat_label = "max life"
+per_level = 3.0
+percent = false

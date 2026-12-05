@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://Skills/_scripts/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"frozen_gale"
+display_name = "Frozen Gale"
+description = "An attack (pick it with < > or the mouse wheel): a ring of frost bursts out from you, damaging and chilling everything it passes. Costs 20 energy."
+tab = &"frost"
+tier = 2
+sort_order = 3
+stat = &"wave_damage"
+stat_label = "ring damage"
+per_level = 0.15
+percent = true

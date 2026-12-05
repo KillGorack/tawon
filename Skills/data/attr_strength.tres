@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://Skills/_scripts/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"attr_strength"
+display_name = "Strength"
+description = "More damage from every attack."
+tab = &"attributes"
+sort_order = 2
+max_level = 0
+stat = &"damage"
+stat_label = "damage"
+per_level = 0.01

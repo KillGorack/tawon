@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://cd2wwdl1ounhm"]
+
+[ext_resource type="Script" uid="uid://c21fbygynauhb" path="res://Items/_scripts/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" uid="uid://ctodo1kihg4vu" path="res://Grapics/spritesheets/drops.png" id="2_tex"]
+[ext_resource type="AudioStream" uid="uid://b8m07wapaqvbu" path="res://Items/sounds/bottle.wav" id="3_sound"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"potion_blue_mega"
+display_name = "Mega Blue Potion"
+texture = ExtResource("2_tex")
+rows = 13
+row = 11
+sort_order = 15
+energy = 160
+light_color = Color(0.3, 0.55, 1, 1)
+sound = ExtResource("3_sound")

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://Skills/_scripts/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"attr_agility"
+display_name = "Agility"
+description = "Attack faster and move faster."
+tab = &"attributes"
+sort_order = 3
+max_level = 0
+stat = &"attack_speed"
+stat_label = "attack speed"
+per_level = 0.005
+stat_2 = &"speed"
+stat_label_2 = "move speed"
+per_level_2 = 0.005

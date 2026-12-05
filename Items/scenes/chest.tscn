@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Items/_scripts/chest.gd" id="1_chest"]
+[ext_resource type="Texture2D" uid="uid://3dsumqkj0my4" path="res://Grapics/spritesheets/treasure_chest.png" id="2_chest"]
+[ext_resource type="Resource" path="res://Items/loot/chest_loot.tres" id="3_loot"]
+[ext_resource type="Script" path="res://Items/_scripts/loot_drop.gd" id="4_drop"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_body"]
+radius = 30.0
+
+[node name="Chest" type="StaticBody2D"]
+script = ExtResource("1_chest")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+position = Vector2(0, -42)
+texture = ExtResource("2_chest")
+hframes = 9
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_body")
+
+[node name="LootDrop" type="Node" parent="."]
+script = ExtResource("4_drop")
+loot = ExtResource("3_loot")

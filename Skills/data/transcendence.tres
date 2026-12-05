@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://Skills/_scripts/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"transcendence"
+display_name = "Transcendence"
+description = "Energy refills faster."
+tab = &"core"
+tier = 1
+sort_order = 5
+stat = &"energy_regen"
+stat_label = "energy regen"
+per_level = 0.1
+percent = true

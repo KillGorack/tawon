@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://cf0m0gjbpja6w"]
+
+[ext_resource type="Script" uid="uid://c21fbygynauhb" path="res://Items/_scripts/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" uid="uid://dhex14ruof5mh" path="res://Grapics/spritesheets/gemstones.png" id="2_tex"]
+[ext_resource type="AudioStream" uid="uid://bus72i2qf3lio" path="res://Items/sounds/ding.ogg" id="3_sound"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"gem_diamond"
+display_name = "Diamond"
+texture = ExtResource("2_tex")
+rows = 6
+sort_order = 9
+currency = true
+secret = true
+light_color = Color(0.85, 0.92, 1, 1)
+sound = ExtResource("3_sound")

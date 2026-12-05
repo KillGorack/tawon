@@ -1,0 +1,71 @@
+class_name Monster
+extends Walker
+## Shared by every enemy: health, hits (which can chill: slow it for a while), a hit flash, and
+## dying (drop loot, fade out). `look` is what flashes and tints; empty = the walking sprite.
+
+signal died
+
+@export var look: CanvasItem
+@export var xp_multiplier := 1  # times Stats.XP_SPIDER when it dies
+
+@onready var health_bar = $HealthBar
+
+const CHILL_TINT := Color(1.2, 1.8, 3.0)  # pushed over 1 so dark monsters read icy blue
+
+var health := 3.0
+var max_health := 3.0
+var base_tint := Color.WHITE
+var player: Player
+var find_path: Callable  # (from: Vector2, to: Vector2) -> PackedVector2Array
+var random_cell_near: Callable  # (pos: Vector2, cells: int) -> Vector2
+var _base_speed := 0.0
+var _chill_until := 0
+var _slow := 0.0  # 0..1 while chilled
+
+# Subclasses set health and speed first, then call super()
+func _ready() -> void:
+	if not look:
+		look = sprite
+	_base_speed = speed
+	max_health = health
+
+# Damage (and maybe a chill: slow_percent of its speed for chill_seconds); dies at 0 health
+func hit(damage: float, slow_percent := 0.0, chill_seconds := 0.0) -> void:
+	if not is_physics_processing():
+		return
+	health -= damage
+	health_bar.set_fraction(health / max_health)
+	if slow_percent > 0.0:
+		_slow = clampf(slow_percent / 100.0, 0.0, 0.9)
+		_chill_until = Time.get_ticks_msec() + int(chill_seconds * 1000)
+	if health <= 0.0:
+		die()
+		return
+	look.modulate = Color(2, 2, 2)  # hit flash; update_chill() settles it back
+
+# Out of health: drop loot, stop, fade out, gone
+func die() -> void:
+	if not is_physics_processing():  # already dying (two bolts in one frame)
+		return
+	died.emit()
+	_drop_loot()
+	set_physics_process(false)
+	collision_layer = 0
+	_stop()
+	health_bar.hide()
+	var tween := create_tween()
+	tween.tween_property(self, "modulate:a", 0.0, 0.4)
+	tween.tween_callback(queue_free)
+
+func _drop_loot() -> void:
+	$LootDrop.drop()
+
+# Turn off anything that still reaches the player while it fades out
+func _stop() -> void:
+	pass
+
+# Slowed while chilled; the tint eases back from a hit flash. Call every physics frame.
+func update_chill(delta: float) -> void:
+	var chilled := Time.get_ticks_msec() < _chill_until
+	speed = _base_speed * (1.0 - _slow if chilled else 1.0)
+	look.modulate = look.modulate.lerp(CHILL_TINT if chilled else base_tint, 10.0 * delta)

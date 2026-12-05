@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://c2vm5t8uiv2ma"]
+
+[ext_resource type="Script" uid="uid://c21fbygynauhb" path="res://Items/_scripts/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" uid="uid://ctodo1kihg4vu" path="res://Grapics/spritesheets/drops.png" id="2_tex"]
+[ext_resource type="AudioStream" uid="uid://deujc1c5hu7ts" path="res://Items/sounds/coin.ogg" id="3_sound"]
+[ext_resource type="AudioStream" uid="uid://bum4gpcuoinxa" path="res://Items/sounds/coins.ogg" id="4_sounds"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"coin_gold"
+display_name = "Gold Coin"
+texture = ExtResource("2_tex")
+rows = 13
+row = 2
+sort_order = 2
+currency = true
+light_color = Color(1, 0.85, 0.3, 1)
+sound = ExtResource("3_sound")
+sound_many = ExtResource("4_sounds")

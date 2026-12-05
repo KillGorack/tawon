@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://dytxckecq42lh"]
+
+[ext_resource type="Script" uid="uid://cqrry4116obsm" path="res://_globals/game.gd" id="1_game"]
+[ext_resource type="PackedScene" uid="uid://ucabdyrsn7bt" path="res://UI/scenes/ui.tscn" id="2_ui"]
+[ext_resource type="PackedScene" path="res://Levels/scenes/world.tscn" id="3_world"]
+
+[node name="Game" type="Node" unique_id=1736218259]
+script = ExtResource("1_game")
+
+[node name="World" parent="." unique_id=1558177704 instance=ExtResource("3_world")]
+
+[node name="Home" parent="." unique_id=550106826 instance=ExtResource("3_world")]
+process_mode = 4
+
+[node name="UI" type="CanvasLayer" parent="." unique_id=1314318577]
+
+[node name="UI" parent="UI" unique_id=1551398362 instance=ExtResource("2_ui")]

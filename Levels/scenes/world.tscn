@@ -1,0 +1,76 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Levels/_scripts/world.gd" id="1_world"]
+[ext_resource type="TileSet" uid="uid://bpja0d6nupqii" path="res://Grapics/tilesets/standard_builder.tres" id="2_tiles"]
+[ext_resource type="PackedScene" uid="uid://dqp3koxevnhjm" path="res://Character/scenes/character.tscn" id="3_player"]
+[ext_resource type="PackedScene" path="res://Items/scenes/chest.tscn" id="4_chest"]
+[ext_resource type="PackedScene" path="res://Items/scenes/tree.tscn" id="5_tree"]
+[ext_resource type="PackedScene" path="res://Character/scenes/spider.tscn" id="6_spider"]
+[ext_resource type="PackedScene" path="res://Character/scenes/tank.tscn" id="20_tank"]
+[ext_resource type="PackedScene" path="res://Items/scenes/pickup.tscn" id="7_pickup"]
+[ext_resource type="PackedScene" path="res://Levels/scenes/portal.tscn" id="9_portal"]
+[ext_resource type="PackedScene" path="res://Character/scenes/bolt.tscn" id="10_bolt"]
+[ext_resource type="PackedScene" path="res://Items/scenes/stash.tscn" id="11_stash"]
+[ext_resource type="Resource" path="res://Levels/themes/ruins.tres" id="12_ruins"]
+[ext_resource type="Resource" path="res://Levels/themes/frost.tres" id="13_frost"]
+[ext_resource type="Resource" path="res://Levels/themes/ember.tres" id="14_ember"]
+[ext_resource type="Script" path="res://Levels/_scripts/world_theme.gd" id="15_theme"]
+[ext_resource type="Resource" path="res://Levels/themes/meadow.tres" id="16_meadow"]
+[ext_resource type="Shader" uid="uid://5825huqhrrq6" path="res://UI/shaders/clouds.gdshader" id="18_clouds"]
+[ext_resource type="Resource" path="res://Levels/themes/dunes.tres" id="17_dunes"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_backdrop"]
+resource_local_to_scene = true
+shader = ExtResource("18_clouds")
+
+[node name="World" type="Node2D"]
+script = ExtResource("1_world")
+chest_scene = ExtResource("4_chest")
+pickup_scene = ExtResource("7_pickup")
+portal_scene = ExtResource("9_portal")
+bolt_scene = ExtResource("10_bolt")
+stash_scene = ExtResource("11_stash")
+themes = Array[ExtResource("15_theme")]([ExtResource("12_ruins"), ExtResource("16_meadow"), ExtResource("13_frost"), ExtResource("17_dunes"), ExtResource("14_ember")])
+tree_scene = ExtResource("5_tree")
+spider_scene = ExtResource("6_spider")
+tank_scene = ExtResource("20_tank")
+
+[node name="Ground" type="TileMapLayer" parent="."]
+position = Vector2(0, 37)
+tile_set = ExtResource("2_tiles")
+
+[node name="Objects" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Walls" type="TileMapLayer" parent="Objects"]
+y_sort_enabled = true
+position = Vector2(0, -37)
+tile_set = ExtResource("2_tiles")
+
+[node name="Upper" type="TileMapLayer" parent="Objects"]
+y_sort_enabled = true
+position = Vector2(0, -110)
+tile_set = ExtResource("2_tiles")
+collision_enabled = false
+
+[node name="Top" type="TileMapLayer" parent="Objects"]
+y_sort_enabled = true
+position = Vector2(0, -183)
+tile_set = ExtResource("2_tiles")
+collision_enabled = false
+
+[node name="Player" parent="Objects" instance=ExtResource("3_player")]
+
+[node name="Tint" type="CanvasModulate" parent="."]
+
+[node name="Backdrop" type="CanvasLayer" parent="."]
+layer = -1
+
+[node name="Clouds" type="ColorRect" parent="Backdrop"]
+material = SubResource("ShaderMaterial_backdrop")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

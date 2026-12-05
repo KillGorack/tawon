@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://Skills/_scripts/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"trek"
+display_name = "Trek"
+description = "Walk faster."
+tab = &"core"
+tier = 1
+sort_order = 2
+stat = &"speed"
+stat_label = "move speed"
+per_level = 0.05
+percent = true

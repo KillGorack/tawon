@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpiderKind" format=3]
+
+[ext_resource type="Script" path="res://Character/_scripts/spider_kind.gd" id="1_kind"]
+
+[resource]
+script = ExtResource("1_kind")
+tint = Color(1.6, 0.6, 0.5, 1)
+size = 1.4
+health = 2.5
+speed = 0.8
+xp = 3
+loot_rolls = 2
+first_depth = 2
+first_chance = 0.05
+chance_per_depth = 0.03
+max_chance = 0.4

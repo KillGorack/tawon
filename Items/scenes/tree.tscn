@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" uid="uid://c5slnl5mme2p4" path="res://Grapics/spritesheets/tree_sheet.png" id="1_tree"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_tree"]
+radius = 12.0
+
+[node name="Tree" type="StaticBody2D"]
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+position = Vector2(0, -72)
+scale = Vector2(0.6, 0.6)
+texture = ExtResource("1_tree")
+hframes = 16
+vframes = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_tree")

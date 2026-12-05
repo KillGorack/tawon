@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Character/_scripts/spider.gd" id="1_spider"]
+[ext_resource type="Texture2D" uid="uid://so4q62yqvhqt" path="res://Grapics/spritesheets/spider.png" id="2_spider"]
+[ext_resource type="Script" path="res://Items/_scripts/loot_drop.gd" id="3_drop"]
+[ext_resource type="Script" path="res://Character/_scripts/health_bar.gd" id="5_bar"]
+[ext_resource type="Resource" path="res://Items/loot/spider_loot.tres" id="4_loot"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_body"]
+radius = 14.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_bite"]
+radius = 32.0
+
+[node name="Spider" type="CharacterBody2D" node_paths=PackedStringArray("sprite")]
+collision_layer = 2
+script = ExtResource("1_spider")
+speed = 150.0
+sprite = NodePath("Sprite2D")
+anim_speed = 0.1
+idle_frames = Array[int]([0])
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+position = Vector2(0, -13)
+scale = Vector2(0.7, 0.7)
+texture = ExtResource("2_spider")
+hframes = 13
+vframes = 8
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_body")
+
+[node name="BiteArea" type="Area2D" parent="."]
+collision_layer = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BiteArea"]
+shape = SubResource("CircleShape2D_bite")
+
+[node name="LootDrop" type="Node" parent="."]
+script = ExtResource("3_drop")
+loot = ExtResource("4_loot")
+
+[node name="HealthBar" type="Node2D" parent="."]
+visible = false
+z_index = 1
+position = Vector2(0, -57)
+script = ExtResource("5_bar")

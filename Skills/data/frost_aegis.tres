@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://Skills/_scripts/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"frost_aegis"
+display_name = "Frost Aegis (E)"
+description = "An ice bubble that blocks all damage for 2 s (+0.5 s per point). Costs 30 energy."
+tab = &"frost"
+tier = 1
+sort_order = 1
+stat = &"aegis_seconds"
+stat_label = "s longer shield"
+per_level = 0.5
+percent = false
