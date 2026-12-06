@@ -48,6 +48,15 @@ const PATH_SHAPES := {
 	Layout.PATH: {half_width = Vector2i(1, 1), room = 3, leg = Vector2i(14, 26)},
 	Layout.WIDE_PATH: {half_width = Vector2i(5, 9), room = 0, leg = Vector2i(22, 34), lip = true},
 }
+# How dark each layout is: the world's light away from the player (1 = as the theme has it), and how
+# far (px) the light the player carries reaches. The tighter the layout, the darker.
+const LAYOUT_LIGHT := {
+	Layout.OPEN: {ambient = 0.8, reach = 900.0},
+	Layout.WIDE_PATH: {ambient = 0.6, reach = 800.0},
+	Layout.PATH: {ambient = 0.35, reach = 600.0},
+}
+const LANTERN := preload("res://Grapics/lantern.tres")
+const LANTERN_SQUASH := 0.57  # lies on the isometric floor, like the waypoint's glow
 const PATH_TURNS := Vector2i(4, 5)     # turns, from-to
 const PATH_DIRECTIONS: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
 
@@ -63,6 +72,7 @@ const CRYSTAL_ABOVE := 0.5
 @onready var objects: Node2D = $Objects
 @onready var player: CharacterBody2D = $Objects/Player
 @onready var tint: CanvasModulate = $Tint
+var _lantern: PointLight2D  # the light the player carries (off at home)
 @onready var backdrop: CanvasLayer = $Backdrop      # mist past the edge of the map, behind everything
 @onready var backdrop_clouds: ColorRect = $Backdrop/Clouds
 
@@ -74,7 +84,7 @@ var _open_cells: Array[Vector2i] = []
 var _grid := AStarGrid2D.new()
 var _holding := false
 var _fire_button := MOUSE_BUTTON_NONE  # the button held down to keep attacking
-var _interact_target: Node2D  # a chest the player clicked and is walking to
+var _interact_target: Node2D  # a chest or waypoint the player clicked and is walking to
 var _open_stash: Node2D       # the home chest while its panel is open
 const REACH := 110.0          # how close the player must be to open a chest
 const CLICK_RADIUS := 60.0    # how near a click must land to a chest's body to count as clicking it
@@ -98,6 +108,11 @@ const FloatingText := preload("res://Levels/_scripts/floating_text.gd")
 
 func _ready() -> void:
 	_add_tile_collision()
+	_lantern = PointLight2D.new()
+	_lantern.texture = LANTERN
+	_lantern.scale = Vector2(1.0, LANTERN_SQUASH)
+	_lantern.enabled = false
+	player.add_child(_lantern)
 	# The stacked layers sort with everything else by the floor cell they stand on
 	upper.y_sort_origin = int(-upper.position.y)
 	top.y_sort_origin = int(-top.position.y)
@@ -132,6 +147,7 @@ func generate(world_seed: int, spiders: Dictionary, tanks: Dictionary, world_the
 	var half_width := 0
 	var room := 0
 	var layout: int = rng.randi() % Layout.size()
+	_set_darkness(LAYOUT_LIGHT[layout].ambient, LAYOUT_LIGHT[layout].reach)
 	if layout != Layout.OPEN:
 		var shape: Dictionary = PATH_SHAPES[layout]
 		half_width = rng.randi_range(shape.half_width.x, shape.half_width.y)
@@ -342,6 +358,7 @@ func _keeps_apart(leg: Array[Vector2i], path: Array[Vector2i], gap: int) -> bool
 func build_home() -> void:
 	_clear()
 	_use_theme(themes[0])
+	_set_darkness(1.0, 0.0)
 	map_size = HOME_SIZE
 	var last := HOME_SIZE - Vector2i.ONE
 	var middle := HOME_SIZE / 2
@@ -498,16 +515,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			_target_cell = Vector2i(-1, -1)
 			_show_marker = true
 
-# The chest (anything with interact()) whose body is under `pos`, nearest first
+# The chest or waypoint (anything with interact()) under `pos`, nearest first
 func _interactable_at(pos: Vector2) -> Node2D:
 	var best: Node2D = null
-	for node in objects.get_children().filter(func(n): return n.has_method("interact") and n.can_interact()):
+	for node in (objects.get_children() + _portals).filter(func(n): return n.has_method("interact") and n.can_interact()):
 		var d: float = (node.position + node.sprite.position).distance_to(pos)
 		if d < CLICK_RADIUS and (best == null or d < (best.position + best.sprite.position).distance_to(pos)):
 			best = node
 	return best
 
-# The chest under the mouse lights up and the cursor turns to a hand
+# The chest or waypoint under the mouse lights up and the cursor turns to a hand
 # (or a "no" sign when it is locked and there is no key)
 func _update_hover() -> void:
 	if not visible:  # the other world (home / away) owns the cursor
@@ -651,6 +668,15 @@ func _use_theme(world_theme: WorldTheme) -> void:
 	clouds.set_shader_parameter("far_color", Color(mist * 0.35, 1.0))
 	clouds.set_shader_parameter("mid_color", Color(mist * 0.6, 1.0))
 	clouds.set_shader_parameter("near_color", Color(mist * 0.9, 1.0))
+
+# Dim the world to `ambient` of the theme's light; the player's light (reaching `reach` px) brings it
+# back up around them. ambient 1 = no darkness, no light.
+func _set_darkness(ambient: float, reach: float) -> void:
+	tint.color = Color(theme.tint * ambient, 1.0)
+	_lantern.enabled = ambient < 1.0
+	_lantern.color = theme.tint
+	_lantern.energy = 1.0 - ambient
+	_lantern.texture_scale = reach / (LANTERN.width / 2.0)
 
 # Steps from `start` to every walkable cell it connects to (cell -> steps)
 func _walk_distances(start: Vector2i) -> Dictionary:

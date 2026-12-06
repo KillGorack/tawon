@@ -8,11 +8,11 @@
 [ext_resource type="Resource" uid="uid://7l7syv1n8n8u" path="res://Items/data/home_widget.tres" id="20_widget"]
 [ext_resource type="Resource" uid="uid://dpsyyg12vy1ou" path="res://Items/data/potion_blue.tres" id="21_blue"]
 [ext_resource type="Resource" uid="uid://g1ocpb6qf0l" path="res://Items/data/reset_token.tres" id="22_token"]
-[ext_resource type="Resource" path="res://Items/data/potion_blue_medium.tres" id="30_potion_blue_medium"]
-[ext_resource type="Resource" path="res://Items/data/potion_blue_mega.tres" id="30_potion_blue_mega"]
-[ext_resource type="Resource" path="res://Items/data/potion_red_medium.tres" id="30_potion_red_medium"]
-[ext_resource type="Resource" path="res://Items/data/potion_red_mega.tres" id="30_potion_red_mega"]
-[ext_resource type="Resource" path="res://Items/data/key.tres" id="40_key"]
+[ext_resource type="Resource" uid="uid://cu7icrsnlcedd" path="res://Items/data/potion_blue_medium.tres" id="30_potion_blue_medium"]
+[ext_resource type="Resource" uid="uid://cd2wwdl1ounhm" path="res://Items/data/potion_blue_mega.tres" id="30_potion_blue_mega"]
+[ext_resource type="Resource" uid="uid://dq1he21unoe0c" path="res://Items/data/potion_red_medium.tres" id="30_potion_red_medium"]
+[ext_resource type="Resource" uid="uid://pml76pu0tyhx" path="res://Items/data/potion_red_mega.tres" id="30_potion_red_mega"]
+[ext_resource type="Resource" uid="uid://dcou2n5b5etvt" path="res://Items/data/key.tres" id="40_key"]
 
 [sub_resource type="Resource" id="Entry_bronze"]
 script = ExtResource("2_entry")

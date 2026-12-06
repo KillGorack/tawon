@@ -9,11 +9,7 @@
 resource_local_to_scene = true
 shader = ExtResource("3_swirl")
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_portal"]
-radius = 24.0
-
-[node name="Portal" type="Area2D"]
-collision_layer = 0
+[node name="Portal" type="Node2D"]
 script = ExtResource("1_portal")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
@@ -26,8 +22,3 @@ frame = 6
 energy = 1.2
 texture = ExtResource("9_glow")
 scale = Vector2(1, 0.57)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-shape = SubResource("CircleShape2D_portal")
-
-[connection signal="body_entered" from="." to="." method="_on_body_entered"]

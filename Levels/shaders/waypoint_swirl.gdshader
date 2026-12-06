@@ -11,6 +11,12 @@ uniform vec2 centre = vec2(64.0, 60.0);  // of the swirl, in frame pixels
 uniform float flatten = 0.55;            // iso floor: the circle is this much shorter than wide
 uniform float radius = 46.0;             // swirl edge, in frame pixels (across)
 
+varying vec4 modulate;  // the hover highlight
+
+void vertex() {
+	modulate = COLOR;
+}
+
 vec2 sheet_uv(float frame, vec2 px, vec2 texel) {
 	return (vec2(frame * frame_px, 0.0) + px) * texel;
 }
@@ -28,5 +34,5 @@ void fragment() {
 		- texture(TEXTURE, sheet_uv(plain_frame, from, TEXTURE_PIXEL_SIZE)).rgb;
 	swirl *= 1.0 - smoothstep(radius - 4.0, radius, length(floor_pos));
 
-	COLOR = vec4(plain.rgb + swirl * tint.rgb, plain.a);
+	COLOR = vec4(plain.rgb + swirl * tint.rgb, plain.a) * modulate;
 }
