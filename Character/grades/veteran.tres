@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="MonsterGrade" format=3]
+
+[ext_resource type="Script" path="res://Character/_scripts/monster_grade.gd" id="1_grade"]
+
+[resource]
+script = ExtResource("1_grade")
+display_name = "Veteran"
+name_color = Color(1, 0.85, 0.3, 1)
+health = 3.0
+xp = 3
+loot_rolls = 3
+size = 1.25
+skin_chance = 0.35
+prefixes = PackedStringArray("Battle", "Bolstered", "Brawling", "Bruising", "Buff", "Enlarged", "Experienced", "Hearty", "Indomitable", "Mighty", "Muscled", "Outsized", "Powerful", "Revered", "Stern", "Stoic", "Storied", "Strapping", "Strong", "Sturdy", "Vigilant", "Volcanic")
+first_depth = 5
+first_chance = 0.03
+chance_per_depth = 0.006
+max_chance = 0.15

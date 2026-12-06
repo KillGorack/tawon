@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="MonsterGrade" format=3]
+
+[ext_resource type="Script" path="res://Character/_scripts/monster_grade.gd" id="1_grade"]
+
+[resource]
+script = ExtResource("1_grade")
+display_name = "Boss"
+name_color = Color(1, 0.75, 0.15, 1)
+name_glows = true
+health = 8.0
+xp = 8
+loot_rolls = 7
+size = 1.6
+tint = Color(1.5, 0.6, 1.9, 1)
+aura_color = Color(0.7, 0.25, 1, 1)
+aura_size = 0.9
+skin_chance = 0.5
+prefixes = PackedStringArray("Atrocious", "Blackened", "Brimstone", "Contaminated", "Decrepit", "Devilish", "Diseased", "Disfigured", "Dread", "Encrusted", "Eroded", "Ferocious", "Freakish", "Fuming", "Groaning", "Heathen", "Hooded", "Insidious", "Livid", "Misshapen", "Morbid", "Mythic", "Pernicious", "Primal", "Remorseless", "Scheming", "Shadowy", "Sleepless", "Smouldering", "Threatening", "Twisted", "Tyrannical", "Unearthly", "Unforgivable", "Visceral", "Warlike", "Woeful")
+suffixes = PackedStringArray("the Bitter", "the Brooding", "the Foreboding", "the Forgotten", "the Gloomy", "the Hateful", "the Haunted", "the Hungry", "the Lifeless", "the Malicious", "the Merciless", "the Nightmarish", "the Predatory", "the Restless", "the Sinful", "the Spiteful", "the Tormented", "the Uncanny", "the Vengeful", "the Vicious", "the Wounded", "of Bile", "of Blood", "of Pus", "of Rheum", "of Tears", "of Iron", "of Lead", "of Mercury", "of Cobalt", "of Tungsten", "of Flint", "of Slate", "of Onyx", "of Chalk", "of Granite")

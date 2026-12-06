@@ -15,6 +15,7 @@ radius = 32.0
 [node name="Spider" type="CharacterBody2D" node_paths=PackedStringArray("sprite")]
 collision_layer = 2
 script = ExtResource("1_spider")
+display_name = "Spider"
 speed = 150.0
 sprite = NodePath("Sprite2D")
 anim_speed = 0.1

@@ -2,12 +2,12 @@ extends Node2D
 ## Builds a random world from a seed in one of `themes` (floor, walls, crystal, decoration, tint),
 ## in one of the `Layout`s (picked from the seed): walls on top of the floor, water pools, trees or
 ## cones and treasure chests. The portal down to the next depth is the open cell farthest from the
-## start, and (below depth 1) a portal back up is close by. Left click (or hold) walks the player there;
+## start; there is no way back up. Left click (or hold) walks the player there;
 ## Right click (or Ctrl+click; hold to keep firing) attacks toward the cursor (the game decides with which attack). build_home() makes the player's small private room instead.
 
 signal item_collected(item: ItemData)
 signal player_bitten(from: Vector2)
-signal portal_entered(step: int)  # +1 down, -1 up, 0 out of home
+signal portal_entered(step: int)  # +1 down, 0 out of home
 signal stash_opened
 signal stash_closed
 signal attack_requested(target: Vector2)  # right click / Ctrl+click: the game picks what fires
@@ -29,6 +29,7 @@ signal chest_opened(chest: Node2D)
 @export var spider_safe_cells := 12  # no monsters spawn this close to the player
 
 const TANK_GUARD_CELLS := Vector2(3, 7)  # how far from the waypoint down a tank starts
+const PACK_SPREAD_CELLS := 3  # how far from its boss a pack's minion starts
 
 # Atlas coords in standard_builder.tres
 const WATER := Vector2i(1, 11)  # water cube, the same in every theme
@@ -79,12 +80,9 @@ const REACH := 110.0          # how close the player must be to open a chest
 const CLICK_RADIUS := 60.0    # how near a click must land to a chest's body to count as clicking it
 const HOVER_TINT := Color(1.35, 1.35, 1.35)  # a chest under the mouse lights up
 var _hovered: Node2D           # the chest under the mouse
-var _hover_hint: Node2D        # what it says, over it
 var _target_cell := Vector2i(-1, -1)
 var _portals: Array[Node2D] = []
-var portal_cell := Vector2i(-1, -1)     # down
-var up_portal_cell := Vector2i(-1, -1)  # up, if this world has one
-const UP_PORTAL_MIN_STEPS := 6          # not right on top of the start
+var portal_cell := Vector2i(-1, -1)  # down
 var map_size := Vector2i.ZERO  # cells in the current map (world or home)
 const HOME_SIZE := Vector2i(13, 13)
 # Home decoration (atlas coords): grey brick pieces from row 2, green crystal from row 9
@@ -104,20 +102,21 @@ func _ready() -> void:
 	upper.y_sort_origin = int(-upper.position.y)
 	top.y_sort_origin = int(-top.position.y)
 
-# One of the kinds by their chances, or none (a plain spider) with what's left over
-func _pick_kind(rng: RandomNumberGenerator, kinds: Dictionary) -> SpiderKind:
+# One of `chances` (thing -> chance) by its chance, or `leftover` with what's left
+func _pick(rng: RandomNumberGenerator, chances: Dictionary, leftover: Resource) -> Resource:
 	var roll := rng.randf()
-	for kind in kinds:
-		roll -= kinds[kind]
+	for thing in chances:
+		roll -= chances[thing]
 		if roll < 0.0:
-			return kind
-	return null
+			return thing
+	return leftover
 
 func theme_for_depth(depth: int) -> WorldTheme:
 	return themes[(depth - 1) % themes.size()]
 
-# spiders: {count, health, kinds: {SpiderKind: chance}}; tanks: {count, health}, placed near the waypoint down
-func generate(world_seed: int, spiders: Dictionary, tanks: Dictionary, has_up: bool, world_theme: WorldTheme) -> void:
+# spiders: {count, health, grades: {chances: {MonsterGrade: chance}, normal, boss}, skins: [MonsterSkin],
+# packs, pack_size: Vector2i}; tanks: {count, health}, placed near the waypoint down
+func generate(world_seed: int, spiders: Dictionary, tanks: Dictionary, world_theme: WorldTheme) -> void:
 	_clear()
 	_use_theme(world_theme)
 	var rng := RandomNumberGenerator.new()
@@ -187,18 +186,27 @@ func generate(world_seed: int, spiders: Dictionary, tanks: Dictionary, has_up: b
 	var candidates: Array = clear if not clear.is_empty() else reach.keys()
 	var exit: Vector2i = candidates.reduce(func(a, b): return a if reach[a] >= reach[b] else b)
 	portal_cell = _place_portal(exit, 1)
-	if has_up:  # nearest clearing a little way from the start
-		var near := candidates.filter(func(c): return reach[c] >= UP_PORTAL_MIN_STEPS and c != exit)
-		if not near.is_empty():
-			up_portal_cell = _place_portal(near.reduce(func(a, b): return a if reach[a] <= reach[b] else b), -1)
 
-	var far_cells := reach.keys().filter(func(c): return c.distance_to(start) > spider_safe_cells and c != exit and c != up_portal_cell)
+	var far_cells := reach.keys().filter(func(c): return c.distance_to(start) > spider_safe_cells and c != exit)
+	var grades: Dictionary = spiders.grades
 	for i in spiders.count:
-		var spider := spider_scene.instantiate()
-		spider.health = spiders.health
-		spider.kind = _pick_kind(rng, spiders.kinds)
-		spider.bit.connect(player_bitten.emit)
+		var grade: MonsterGrade = _pick(rng, grades.chances, grades.normal)
+		var spider := _new_spider(rng, spiders.health, grade, _roll_skin(rng, grade, spiders.skins))
 		_add_monster(spider, far_cells[rng.randi() % far_cells.size()])
+	for i in spiders.packs:  # a boss, and normal minions in its skin on the cells around it
+		var cell: Vector2i = far_cells[rng.randi() % far_cells.size()]
+		var around := far_cells.filter(func(c): return c != cell and c.distance_to(cell) <= PACK_SPREAD_CELLS)
+		if around.is_empty():
+			around = [cell]
+		var skin := _roll_skin(rng, grades.boss, spiders.skins)
+		var pack: Array[Node2D] = [_new_spider(rng, spiders.health, grades.boss, skin)]
+		for j in rng.randi_range(spiders.pack_size.x, spiders.pack_size.y):
+			var minion := _new_spider(rng, spiders.health, grades.normal, skin)
+			minion.display_name += " Minion"
+			pack.append(minion)
+		for spider in pack:
+			spider.pack = pack
+			_add_monster(spider, cell if spider == pack[0] else around[rng.randi() % around.size()])
 	var guard_cells := far_cells.filter(func(c): return c.distance_to(exit) >= TANK_GUARD_CELLS.x and c.distance_to(exit) <= TANK_GUARD_CELLS.y)
 	if guard_cells.is_empty():
 		guard_cells = far_cells
@@ -207,6 +215,23 @@ func generate(world_seed: int, spiders: Dictionary, tanks: Dictionary, has_up: b
 		tank.health = tanks.health
 		tank.fire = _fire_shell
 		_add_monster(tank, guard_cells[rng.randi() % guard_cells.size()])
+
+# A skin for a monster of this grade, or none, by the grade's skin_chance
+func _roll_skin(rng: RandomNumberGenerator, grade: MonsterGrade, skins: Array) -> MonsterSkin:
+	if skins.is_empty() or rng.randf() >= grade.skin_chance:
+		return null
+	return skins[rng.randi() % skins.size()]
+
+# A spider of this grade and skin with its rolled name, not yet in the world: set anything else on
+# it, then _add_monster()
+func _new_spider(rng: RandomNumberGenerator, health: float, grade: MonsterGrade, skin: MonsterSkin) -> Node2D:
+	var spider := spider_scene.instantiate()
+	spider.health = health
+	spider.grade = grade
+	spider.skin = skin
+	spider.display_name = grade.roll_name(rng, (skin.display_name + " " if skin else "") + spider.display_name)
+	spider.bit.connect(player_bitten.emit)
+	return spider
 
 func _add_monster(monster: Monster, cell: Vector2i) -> void:
 	monster.position = ground.map_to_local(cell)
@@ -482,7 +507,7 @@ func _interactable_at(pos: Vector2) -> Node2D:
 			best = node
 	return best
 
-# The chest under the mouse lights up, says what clicking it does, and the cursor turns to a hand
+# The chest under the mouse lights up and the cursor turns to a hand
 # (or a "no" sign when it is locked and there is no key)
 func _update_hover() -> void:
 	if not visible:  # the other world (home / away) owns the cursor
@@ -492,23 +517,12 @@ func _update_hover() -> void:
 	if now != _hovered:
 		if is_instance_valid(_hovered):
 			_hovered.sprite.self_modulate = Color.WHITE
-		if is_instance_valid(_hover_hint):
-			_hover_hint.queue_free()
-		_hover_hint = null
 		_hovered = now
 		if now:
 			now.sprite.self_modulate = HOVER_TINT
-			_hover_hint = FloatingText.new()
-			_hover_hint.rises = false
-			objects.add_child(_hover_hint)
 	var cursor := Input.CURSOR_ARROW
 	if is_instance_valid(_hovered):
-		var hint: Array = _hovered.hint()  # [text, color, can_open, y]
-		_hover_hint.position = _hovered.position + Vector2(0, hint[3])
-		_hover_hint.text = hint[0]
-		_hover_hint.color = hint[1]
-		_hover_hint.queue_redraw()
-		cursor = Input.CURSOR_POINTING_HAND if hint[2] else Input.CURSOR_FORBIDDEN
+		cursor = Input.CURSOR_POINTING_HAND if _hovered.can_open() else Input.CURSOR_FORBIDDEN
 	Input.set_default_cursor_shape(cursor)
 
 # Close the home chest's panel (its Close button)
@@ -611,7 +625,6 @@ func _clear() -> void:
 		portal.free()
 	_portals.clear()
 	portal_cell = Vector2i(-1, -1)
-	up_portal_cell = Vector2i(-1, -1)
 
 func _cell_nearest(target: Vector2i, cells: Array) -> Vector2i:
 	var best: Vector2i = cells[0]

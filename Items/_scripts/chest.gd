@@ -10,7 +10,6 @@ const KEY_ITEM := &"key"
 const KEY_BONUS := 0.5  # each item dropped gets this chance of a second copy
 const KEY_SPIN_FPS := 10.0
 const KEY_SIGN_Y := -112.0  # the spinning key, over the lid
-const HINT_Y := -100.0      # hover text: over the lid, or over the key while locked
 const GLOW := preload("res://Grapics/glow.tres")
 
 @export var open_seconds := 0.6
@@ -30,7 +29,7 @@ func _ready() -> void:
 		_key_sign.hframes = key.columns
 		_key_sign.vframes = key.rows
 		_key_sign.frame = key.row * key.columns
-		_key_sign.scale = Vector2(0.6, 0.6)
+		_key_sign.scale = Vector2(0.45, 0.45)
 		_key_sign.position = Vector2(0, KEY_SIGN_Y)
 		_key_sign.z_index = 1  # never hidden behind what stands in front
 		add_child(_key_sign)
@@ -49,15 +48,9 @@ func _process(_delta: float) -> void:
 func can_interact() -> bool:
 	return not _is_open
 
-# What hovering it says, in which colour, whether clicking it can open it, and where the text goes
-# (y over its feet): [text, color, can_open, y]
-func hint() -> Array:
-	if not locked:
-		return ["Open chest", Color("e8c872"), true, HINT_Y]
-	var keys := Inventory.count(Inventory.get_item(KEY_ITEM))
-	if keys == 0:
-		return ["Locked: needs a key", Color(1.0, 0.45, 0.35), false, KEY_SIGN_Y - 45]
-	return ["Locked: use a key (%d)  +50%% loot" % keys, Color(0.45, 1.0, 0.55), true, KEY_SIGN_Y - 45]
+# Whether clicking it can open it (a locked one needs a key)
+func can_open() -> bool:
+	return not locked or Inventory.count(Inventory.get_item(KEY_ITEM)) > 0
 
 func interact() -> void:
 	if _is_open:

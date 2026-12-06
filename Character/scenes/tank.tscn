@@ -14,6 +14,7 @@ radius = 36.0
 [node name="Tank" type="CharacterBody2D" node_paths=PackedStringArray("look", "sprite")]
 collision_layer = 2
 script = ExtResource("1_tank")
+display_name = "Tank"
 look = NodePath("Visual")
 xp_multiplier = 5
 speed = 90.0

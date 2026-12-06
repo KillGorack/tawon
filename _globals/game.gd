@@ -1,12 +1,12 @@
 extends Node
-## Menu -> world at the saved depth. White waypoints go a depth down, blue ones back up; dying
+## Menu -> world at the saved depth. Waypoints only go a depth down; dying
 ## (or Esc) returns to the menu and Play picks up at the same depth. Life carries between worlds;
 ## each depth down adds spiders.
 ## A Home Widget takes the player home (the home chest); the world they left is kept, frozen,
 ## and the home portal brings them back to it exactly as it was. Esc returns to the menu (or closes the
 ## skill window). K opens the skill window. Keys 1-9 use the items in the slot bar.
 ## Right click fires the selected attack (the plain Shot, or a learned one like Cold Snap); the mouse
-## wheel or the arrows beside it switch attacks. E casts Frost Aegis once learned. Attacks and
+## wheel, Tab or the arrows beside it switch attacks. E casts Frost Aegis once learned. Attacks and
 ## abilities may cost energy, which refills over time. XP comes from kills, chests and new depths.
 
 @onready var away = $World      # the world being explored
@@ -21,12 +21,22 @@ const SPIDERS_PER_DEPTH := 3
 const MAX_SPIDERS := 45
 const FIRST_SPIDER_HEALTH := 3.0  # one shot at depth 1
 const SPIDER_HEALTH_PER_DEPTH := 1.5
-const SPIDER_KINDS_DIR := "res://Character/spider_kinds/"
+# Each monster rolls a grade (normal / lieutenant / veteran by their chances at the depth) and maybe a
+# skin; bosses only come with packs
+const GRADES_DIR := "res://Character/grades/"
+const SKINS_DIR := "res://Character/skins/"
+const NORMAL_GRADE: MonsterGrade = preload("res://Character/grades/normal.tres")
+const BOSS_GRADE: MonsterGrade = preload("res://Character/grades/boss.tres")
 # Tanks: from FIRST_TANK_DEPTH, TANK_WORLD_CHANCE of worlds have one guarding the waypoint down;
 # TANK_HEALTH spiders' worth of health
 const FIRST_TANK_DEPTH := 10
 const TANK_WORLD_CHANCE := 0.125
 const TANK_HEALTH := 5.0
+# Packs: from FIRST_PACK_DEPTH one pack per world, and one more every DEPTHS_PER_EXTRA_PACK.
+# A pack is a boss with PACK_SIZE normal minions around it, all in the boss's skin
+const FIRST_PACK_DEPTH := 50
+const DEPTHS_PER_EXTRA_PACK := 25
+const PACK_SIZE := Vector2i(4, 6)
 
 # Weapons (Stats.weapons) are fired with the attack button; buffs (Stats.buffs) are cast with their key.
 
@@ -74,6 +84,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_open_skills()
 	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		cycle_attack(1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB:
+		cycle_attack(1)
 	elif event is InputEventKey and event.pressed and not event.echo and Stats.buffs.any(func(b): return b.key == event.keycode):
 		cast(Stats.buffs.filter(func(b): return b.key == event.keycode)[0])
 	elif event.is_action_pressed("ui_cancel"):
@@ -125,7 +137,7 @@ func _start(world_seed: int) -> void:
 	await ui.fade_in()
 	_busy = false
 
-# step: +1 down, -1 up, 0 out of home (back into the kept world)
+# step: +1 down, 0 out of home (back into the kept world)
 func _on_portal_entered(step: int) -> void:
 	_through_black(_travel.bind(step))
 
@@ -156,14 +168,17 @@ func _build(world_seed: int) -> void:
 	var spiders := {
 		count = mini(FIRST_SPIDERS + SPIDERS_PER_DEPTH * (depth - 1), MAX_SPIDERS),
 		health = FIRST_SPIDER_HEALTH + SPIDER_HEALTH_PER_DEPTH * (depth - 1),
-		kinds = _spider_kinds_at(depth),
+		grades = _grades_at(depth),
+		skins = Stats.load_all(SKINS_DIR),
+		packs = 1 + (depth - FIRST_PACK_DEPTH) / DEPTHS_PER_EXTRA_PACK if depth >= FIRST_PACK_DEPTH else 0,
+		pack_size = PACK_SIZE,
 	}
 	var tanks := {
 		count = 1 if depth >= FIRST_TANK_DEPTH and _has_tanks(world_seed) else 0,
 		health = spiders.health * TANK_HEALTH,
 	}
 	var world_theme: WorldTheme = away.theme_for_depth(depth)
-	away.generate(world_seed, spiders, tanks, depth > 1, world_theme)
+	away.generate(world_seed, spiders, tanks, world_theme)
 	ui.show_hud("Depth: %d  -  %s" % [depth, world_theme.display_name])
 	ui.minimap.show_world(away)
 
@@ -173,12 +188,12 @@ func _has_tanks(world_seed: int) -> bool:
 	rng.seed = world_seed
 	return rng.randf() < TANK_WORLD_CHANCE
 
-# Each kind of spider and its chance at this depth
-func _spider_kinds_at(depth: int) -> Dictionary:
-	var kinds := {}
-	for kind in Stats.load_all(SPIDER_KINDS_DIR):
-		kinds[kind] = kind.chance_at(depth)
-	return kinds
+# The grades: each with its chance at this depth (normal takes what's left), plus normal and boss
+func _grades_at(depth: int) -> Dictionary:
+	var chances := {}
+	for grade in Stats.load_all(GRADES_DIR):
+		chances[grade] = grade.chance_at(depth)
+	return {chances = chances, normal = NORMAL_GRADE, boss = BOSS_GRADE}
 
 func _go_home() -> void:
 	at_home = true
@@ -239,7 +254,7 @@ func _max_life() -> float:
 	return Stats.value(&"max_life")
 
 func _show_life() -> void:
-	ui.set_life(life / _max_life())
+	ui.set_life(life, _max_life())
 
 func _on_leveled_up(_level: int) -> void:
 	if world.visible:
@@ -260,9 +275,9 @@ func _process(delta: float) -> void:
 	energy = minf(energy + Stats.value(&"energy_regen") * delta, Stats.value(&"max_energy"))
 	if life > 0 and life < _max_life() and Stats.value(&"life_regen") > 0:  # Recoup
 		life = minf(life + Stats.value(&"life_regen") * delta, _max_life())
-		ui.set_life_now(life / _max_life())
+		ui.set_life_now(life, _max_life())
 	var now := Time.get_ticks_msec()
-	ui.set_energy(energy / Stats.value(&"max_energy"))
+	ui.set_energy(energy, Stats.value(&"max_energy"))
 	var states := []
 	for b in Stats.buffs:
 		states.append({learned = Stats.knows(b.id), ready_in_ms = _ability_ready_ms.get(b.id, 0) - now,

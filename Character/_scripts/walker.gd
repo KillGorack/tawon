@@ -7,7 +7,7 @@ extends CharacterBody2D
 @export var sprite: Node2D  # Sprite2D or AnimatedSprite2D; only its `frame` is used
 @export var total_angles := 8
 @export var frames_per_angle := 13
-@export var anim_speed := 0.150  # walk frames per pixel moved
+@export var anim_speed := 0.09  # walk frames per pixel moved
 # Placeholder idle: frames swapped slowly, facing the last direction.
 @export var idle_frames: Array[int] = [3, 9]
 @export var idle_fps := 1.5

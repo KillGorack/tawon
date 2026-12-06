@@ -91,14 +91,14 @@ func _refresh_level() -> void:
 	%XpBar.max_value = Stats.xp_to_next()
 	%XpBar.value = Stats.xp
 
-func set_life(fraction: float) -> void:
-	%LifeOrb.set_value(fraction)
+func set_life(amount: float, max_amount: float) -> void:
+	%LifeOrb.set_value(amount, max_amount)
 
-func set_life_now(fraction: float) -> void:  # every frame (life regen): no animation
-	%LifeOrb.set_value_now(fraction)
+func set_life_now(amount: float, max_amount: float) -> void:  # every frame (life regen): no animation
+	%LifeOrb.set_value_now(amount, max_amount)
 
-func set_energy(fraction: float) -> void:
-	%EnergyOrb.set_value_now(fraction)
+func set_energy(amount: float, max_amount: float) -> void:
+	%EnergyOrb.set_value_now(amount, max_amount)
 
 # The selected attack, between its < > buttons (hidden while only the plain Shot is learned)
 func show_attack(name: String, can_cycle: bool) -> void:
@@ -157,6 +157,7 @@ func _refresh_inventory() -> void:
 	for i in _slot_items.size():
 		var item := _slot_items[i]
 		var slot := _item_slot(item, Inventory.count(item), str(i + 1))
+		slot.button_mask = MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT  # either click uses it
 		slot.pressed.connect(item_used.emit.bind(item))
 		slots.add_child(slot)
 
@@ -373,7 +374,12 @@ func _skill_card(skill: SkillData, accent: Color) -> PanelContainer:
 	progress.alignment = BoxContainer.ALIGNMENT_CENTER
 	progress.add_theme_constant_override("separation", 6)
 	row.add_child(progress)
-	if skill.max_level > 0:  # attributes have no limit, so no pips
+	if skill.max_level == 0:  # attributes have no limit: the points spent, in place of pips
+		var spent := Label.new()
+		spent.text = "%d point%s spent" % [level, "" if level == 1 else "s"]
+		spent.theme_type_variation = &"SkillName"
+		progress.add_child(spent)
+	else:
 		var pips := HBoxContainer.new()
 		pips.add_theme_constant_override("separation", 4)
 		for p in skill.max_level:

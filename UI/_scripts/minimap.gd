@@ -8,7 +8,6 @@ const WALL_COLOR := Color("523924")    # Dark Copper
 const WATER_COLOR := Color(0.2, 0.42, 0.65)
 const PLAYER_COLOR := Color("cfbda8")  # Soft Sand
 const PORTAL_COLOR := Color(1.0, 1.0, 1.0)
-const UP_PORTAL_COLOR := Color(0.3, 0.5, 1.0)
 
 var world: Node2D
 var _image: Image
@@ -76,6 +75,4 @@ func _draw() -> void:
 	draw_polyline(PackedVector2Array([t * Vector2.ZERO, t * Vector2(s.x, 0), t * s, t * Vector2(0, s.y), t * Vector2.ZERO]), WALL_COLOR, 1.0, true)
 	if _seen.has(world.portal_cell):
 		draw_circle(t * (Vector2(world.portal_cell) + Vector2(0.5, 0.5)), 4.0, PORTAL_COLOR)
-	if _seen.has(world.up_portal_cell):
-		draw_circle(t * (Vector2(world.up_portal_cell) + Vector2(0.5, 0.5)), 4.0, UP_PORTAL_COLOR)
 	draw_circle(t * (Vector2(_last_cell) + Vector2(0.5, 0.5)), 4.0, PLAYER_COLOR)

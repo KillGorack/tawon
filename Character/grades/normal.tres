@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="MonsterGrade" format=3]
+
+[ext_resource type="Script" path="res://Character/_scripts/monster_grade.gd" id="1_grade"]
+
+[resource]
+script = ExtResource("1_grade")
+display_name = "Normal"

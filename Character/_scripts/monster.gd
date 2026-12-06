@@ -2,15 +2,22 @@ class_name Monster
 extends Walker
 ## Shared by every enemy: health, hits (which can chill: slow it for a while), a hit flash, and
 ## dying (drop loot, fade out). `look` is what flashes and tints; empty = the walking sprite.
+## Its grade and skin (set before it enters the tree; the roller in world.gd picks them) change its
+## numbers, size, colours, loot and name colour.
 
 signal died
 
+@export var display_name := ""  # shown over its health bar
 @export var look: CanvasItem
 @export var xp_multiplier := 1  # times Stats.XP_SPIDER when it dies
 
 @onready var health_bar = $HealthBar
 
 const CHILL_TINT := Color(1.2, 1.8, 3.0)  # pushed over 1 so dark monsters read icy blue
+const GLOW := preload("res://Grapics/glow.tres")
+
+var grade: MonsterGrade  # empty = as it comes
+var skin: MonsterSkin    # empty = its own colours
 
 var health := 3.0
 var max_health := 3.0
@@ -26,8 +33,13 @@ var _slow := 0.0  # 0..1 while chilled
 func _ready() -> void:
 	if not look:
 		look = sprite
+	if grade:
+		_apply_grade()
+	if skin:
+		sprite.material = skin.make_material()
 	_base_speed = speed
 	max_health = health
+	health_bar.title = display_name
 
 # Damage (and maybe a chill: slow_percent of its speed for chill_seconds); dies at 0 health
 func hit(damage: float, slow_percent := 0.0, chill_seconds := 0.0) -> void:
@@ -57,8 +69,28 @@ func die() -> void:
 	tween.tween_property(self, "modulate:a", 0.0, 0.4)
 	tween.tween_callback(queue_free)
 
+func _apply_grade() -> void:
+	health *= grade.health
+	xp_multiplier *= grade.xp
+	sprite.scale *= grade.size
+	sprite.position *= grade.size
+	health_bar.position *= grade.size
+	base_tint *= grade.tint
+	health_bar.title_color = grade.name_color
+	health_bar.title_glows = grade.name_glows
+	if grade.aura_size > 0.0:
+		var aura := PointLight2D.new()
+		aura.texture = GLOW
+		aura.color = grade.aura_color
+		aura.texture_scale = grade.aura_size * grade.size
+		aura.position = sprite.position
+		add_child(aura)
+
 func _drop_loot() -> void:
-	$LootDrop.drop()
+	for i in (grade.loot_rolls if grade else 1):
+		$LootDrop.drop()
+	if skin and skin.extra_loot:
+		$LootDrop.drop(skin.extra_loot)
 
 # Turn off anything that still reaches the player while it fades out
 func _stop() -> void:

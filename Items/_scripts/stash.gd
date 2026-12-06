@@ -14,8 +14,8 @@ var is_open := false
 func can_interact() -> bool:
 	return not is_open
 
-func hint() -> Array:
-	return ["Home chest", Color("e8c872"), true, -100.0]
+func can_open() -> bool:
+	return true
 
 func interact() -> void:
 	if is_open:
