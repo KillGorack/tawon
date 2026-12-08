@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AffixData" format=3]
+
+[ext_resource type="Script" path="res://Items/_scripts/affix_data.gd" id="1_affix"]
+
+[resource]
+script = ExtResource("1_affix")
+stat = &"wave_cooldown"
+label = "Frozen Gale cooldown"
+percent = true
+prefix = "Recurrent"
+suffix = "of Regularity"
+prefix_min = -0.12
+prefix_max = -0.05
+suffix_min = -0.04
+suffix_max = -0.02
+step = 0.01
+cap = 0.5
+color = Color(0.65, 0.9, 0.85, 1)

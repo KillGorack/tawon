@@ -1,0 +1,52 @@
+extends Node2D
+## The robot drawn as stacked part layers, one Sprite2D per body part, all on the same frame.
+## Each part's sheets are rendered from grunch.blend with the other parts as holdouts
+## (_dev/Characters/Grunch/render_sheet.py), so stacked they make the whole robot.
+## A part equipped in the inventory's body slots replaces its layer; an empty slot shows the robot's own.
+## Set `animation` (run / run_shoot / idle / dash) and `frame` as on an AnimatedSprite2D.
+
+const SHEETS_DIR := "res://Grapics/spritesheets/grunch/"
+const PARTS := [&"core", &"left_leg", &"right_leg", &"claw_arm", &"weapon_arm", &"head"]  # bottom to top
+const ANIMATIONS := [&"run", &"run_shoot", &"idle", &"dash"]
+const COLUMNS := 13
+const ROWS := 8
+
+var animation := &"run":
+	set(value):
+		if value != animation:
+			animation = value
+			_show_sheets()
+var frame := 0:
+	set(value):
+		frame = value
+		for layer: Sprite2D in get_children():
+			layer.frame = value
+
+var _sheets := {}  # [animation, part] -> Texture2D: the robot's own parts
+
+func _ready() -> void:
+	for part in PARTS:
+		for anim in ANIMATIONS:
+			_sheets[[anim, part]] = load(SHEETS_DIR + "%s_%s_base.png" % [anim, part])
+		var layer := Sprite2D.new()
+		layer.name = part
+		layer.hframes = COLUMNS
+		layer.vframes = ROWS
+		add_child(layer)
+	Inventory.changed.connect(_show_sheets)
+	_show_sheets()
+
+func _show_sheets() -> void:
+	if not is_node_ready():
+		return
+	for layer: Sprite2D in get_children():
+		var part := StringName(layer.name)
+		var slot := Inventory.BODY_PARTS.find(part)
+		var fitted := Inventory.item_in(Inventory.BODY, slot) as PartData
+		var sheet: Texture2D = null
+		layer.material = PartData.tint_material(Inventory.tint(Inventory.rolls_at(Inventory.BODY, slot))) if fitted else null
+		if fitted:
+			sheet = {&"run": fitted.run_sheet, &"run_shoot": fitted.run_shoot_sheet, &"idle": fitted.idle_sheet,
+				&"dash": fitted.dash_sheet}[animation]
+		layer.texture = sheet if sheet else _sheets[[animation, part]]
+		layer.frame = frame

@@ -1,6 +1,6 @@
 extends Node
 ## The robot's numbers, level and skills: the base everything else builds on.
-## Every stat is (base + PER_LEVEL growth + flat bonuses) * (1 + percent bonuses); skill points are the bonuses.
+## Every stat is (base + flat bonuses) * (1 + percent bonuses); skill points are the bonuses.
 ## The base values are BASE plus the numbers in the weapon and buff files (WeaponSettings, BuffSettings).
 ## XP from kills, chests and new deepest depths fills levels; each level gives one skill point and
 ## ATTRIBUTE_POINTS_PER_LEVEL attribute points (spent in the "attributes" tab: Vitality, Energy, Strength, Agility).
@@ -14,13 +14,13 @@ const BASE := {
 	&"max_life": 100.0,
 	&"speed": 250.0,
 	&"magnet_range": 110.0,  # px
-	&"carry_limit": 50.0,    # of each item, at level 1 (+PER_LEVEL)
 	&"max_energy": 100.0,
 	&"energy_regen": 8.0,    # per second
 	&"chill_slow": 15.0,     # % of speed taken away by weapons that chill; Cold Snap adds to it
 	&"chill_seconds": 2.0,
 	&"frost_power": 1.0,     # Frost Genius: multiplies every Frost skill's damage and durations
 	&"life_regen": 0.0,      # life per second (Recoup)
+	&"life_steal": 0.0,      # % of the damage dealt that comes back as life
 	&"attack_speed": 1.0,    # 1.5 = 50% faster (Agility), for weapons with attack_speed_applies
 	&"damage": 1.0,          # multiplies every attack's damage (Strength)
 	&"resist_physical": 0.0, # % less damage of each type (capped at MAX_RESIST)
@@ -29,7 +29,6 @@ const BASE := {
 	&"resist_lightning": 0.0,
 	&"potion_cooldown": 2.0,  # seconds before another potion of the same kind (life / energy) works
 }
-const PER_LEVEL := {&"carry_limit": 10.0}  # added to BASE for each level past 1
 const SKILLS_DIR := "res://Skills/data/"
 const WEAPONS_DIR := "res://Weapons/settings/"
 const BUFFS_DIR := "res://Buffs/settings/"
@@ -123,6 +122,10 @@ func skill_level(skill: SkillData) -> int:
 # Abilities are learned with their first point
 func knows(id: StringName) -> bool:
 	return _levels.get(id, 0) > 0
+
+# Whether an ability can be cast: innate, or learned
+func has_ability(buff: BuffSettings) -> bool:
+	return buff.innate or knows(buff.id)
 
 # Points spent in one tab
 func points_in(tab: StringName) -> int:
@@ -221,18 +224,29 @@ func load_saved() -> void:
 	_recalculate()
 	changed.emit()
 
+var _gear: Array = []  # [stat, amount, percent] from the equipped body parts (Inventory)
+
+# The equipped parts' rolled stats, added like skill bonuses
+func set_gear(bonuses: Array) -> void:
+	_gear = bonuses
+	_recalculate()
+	changed.emit()
+
 func _recalculate() -> void:
+	var bonuses := _gear.duplicate()  # [stat, amount, percent]
+	for id in _levels:
+		for bonus in _skills[id].bonuses():  # [stat, per_level, percent]
+			bonuses.append([bonus[0], bonus[1] * _levels[id], bonus[2]])
 	for stat in _base:
 		var flat := 0.0
 		var pct := 0.0
-		for id in _levels:
-			for bonus in _skills[id].bonuses():  # [stat, per_level, percent]
-				if bonus[0] == stat:
-					if bonus[2]:
-						pct += bonus[1] * _levels[id]
-					else:
-						flat += bonus[1] * _levels[id]
-		_values[stat] = (_base[stat] + PER_LEVEL.get(stat, 0.0) * (level - 1) + flat) * (1.0 + pct)
+		for bonus in bonuses:
+			if bonus[0] == stat:
+				if bonus[2]:
+					pct += bonus[1]
+				else:
+					flat += bonus[1]
+		_values[stat] = (_base[stat] + flat) * (1.0 + pct)
 
 func _changed() -> void:
 	_recalculate()

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="PartData" format=3]
+
+[ext_resource type="Script" path="res://Items/_scripts/part_data.gd" id="1_part"]
+[ext_resource type="Texture2D" path="res://Grapics/spritesheets/grunch/claw_arm_base_spin.png" id="2_spin"]
+[ext_resource type="AudioStream" path="res://Items/sounds/ding.ogg" id="3_sound"]
+[ext_resource type="Texture2D" path="res://Grapics/spritesheets/grunch/run_claw_arm_base.png" id="4_run"]
+[ext_resource type="Texture2D" path="res://Grapics/spritesheets/grunch/run_shoot_claw_arm_base.png" id="5_shoot"]
+[ext_resource type="Texture2D" path="res://Grapics/spritesheets/grunch/idle_claw_arm_base.png" id="6_idle"]
+[ext_resource type="Texture2D" path="res://Grapics/spritesheets/grunch/dash_claw_arm_base.png" id="7_dash"]
+
+[resource]
+script = ExtResource("1_part")
+part = "claw_arm"
+run_sheet = ExtResource("4_run")
+run_shoot_sheet = ExtResource("5_shoot")
+idle_sheet = ExtResource("6_idle")
+dash_sheet = ExtResource("7_dash")
+id = &"part_claw_arm"
+display_name = "Claw Arm"
+texture = ExtResource("2_spin")
+rows = 1
+sort_order = 33
+stack_size = 1
+sound = ExtResource("3_sound")

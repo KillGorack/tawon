@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AffixData" format=3]
+
+[ext_resource type="Script" path="res://Items/_scripts/affix_data.gd" id="1_affix"]
+
+[resource]
+script = ExtResource("1_affix")
+stat = &"energy_regen"
+label = "energy regen"
+percent = true
+prefix = "Renewable"
+suffix = "of Nourishment"
+prefix_min = 0.05
+prefix_max = 0.15
+suffix_min = 0.02
+suffix_max = 0.05
+step = 0.01
+color = Color(0.35, 0.75, 1, 1)

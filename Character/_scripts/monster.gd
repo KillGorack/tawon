@@ -1,15 +1,17 @@
 class_name Monster
 extends Walker
 ## Shared by every enemy: health, hits (which can chill: slow it for a while), a hit flash, and
-## dying (drop loot, fade out). `look` is what flashes and tints; empty = the walking sprite.
+## hit stun (a moment frozen after each hit), dying (drop loot, fade out). `look` is what flashes and tints; empty = the walking sprite.
 ## Its grade and skin (set before it enters the tree; the roller in world.gd picks them) change its
 ## numbers, size, colours, loot and name colour.
 
 signal died
+signal damaged(amount: float)  # health it lost to a hit (the player's life steal)
 
 @export var display_name := ""  # shown over its health bar
 @export var look: CanvasItem
 @export var xp_multiplier := 1  # times Stats.XP_SPIDER when it dies
+@export var hit_stun := 0.2  # seconds it can't move or attack after a hit (its grade shortens it)
 
 @onready var health_bar = $HealthBar
 
@@ -28,6 +30,7 @@ var random_cell_near: Callable  # (pos: Vector2, cells: int) -> Vector2
 var _base_speed := 0.0
 var _chill_until := 0
 var _slow := 0.0  # 0..1 while chilled
+var _stun_until := 0
 
 # Subclasses set health and speed first, then call super()
 func _ready() -> void:
@@ -45,8 +48,10 @@ func _ready() -> void:
 func hit(damage: float, slow_percent := 0.0, chill_seconds := 0.0) -> void:
 	if not is_physics_processing():
 		return
+	damaged.emit(minf(damage, health))
 	health -= damage
 	health_bar.set_fraction(health / max_health)
+	_stun_until = Time.get_ticks_msec() + int(hit_stun * (grade.hit_stun if grade else 1.0) * 1000)
 	if slow_percent > 0.0:
 		_slow = clampf(slow_percent / 100.0, 0.0, 0.9)
 		_chill_until = Time.get_ticks_msec() + int(chill_seconds * 1000)
@@ -85,6 +90,10 @@ func _apply_grade() -> void:
 		aura.texture_scale = grade.aura_size * grade.size
 		aura.position = sprite.position
 		add_child(aura)
+
+# Still reeling from a hit: no moving (a knockback still pushes it) and no attacking
+func stunned() -> bool:
+	return Time.get_ticks_msec() < _stun_until
 
 func _drop_loot() -> void:
 	for i in (grade.loot_rolls if grade else 1):

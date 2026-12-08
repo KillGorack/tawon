@@ -1,0 +1,61 @@
+# Attribution
+
+## Art
+
+All art is by the author: the robot, the spider, the trees, coins, gems, chests, potions,
+the Home Widget, the resource orbs and the isometric block atlas, with their textures.
+Rendered in [Blender](https://www.blender.org/).
+
+## Music (CC0 / public domain)
+
+| File | Track | Author | Source |
+|---|---|---|---|
+| `Audio/music/old_tower_inn.ogg` | Medieval: The Old Tower Inn (main menu) | RandomMind | [OpenGameArt](https://opengameart.org/content/medieval-the-old-tower-inn) |
+| `Audio/music/bards_tale.ogg` | Medieval: The Bard's Tale (home) | RandomMind | [OpenGameArt](https://opengameart.org/content/medieval-the-bards-tale) |
+
+Converted from the loop WAVs to Ogg Vorbis. CC0 asks for no credit; it is given anyway.
+
+## Ambience (CC0 / public domain)
+
+| File | Sound | Author | Source | Used in |
+|---|---|---|---|---|
+| `Audio/ambience/dungeon.ogg` | Loopable Dungeon Ambience | OpenGameArt contributor | [OpenGameArt](https://opengameart.org/content/loopable-dungeon-ambience) | Ruins, Frost Caverns |
+| `Audio/ambience/forest.ogg` | Forest Ambience | TinyWorlds | [OpenGameArt](https://opengameart.org/content/forest-ambience) | Meadows |
+| `Audio/ambience/wind.ogg` | Wind Whoosh Loop | SketchMan3 | [OpenGameArt](https://opengameart.org/content/wind-whoosh-loop) | Dunes |
+| `Audio/ambience/dark_cavern.ogg` | Dark Cavern Ambient (the continuous loop) | Paul Wortmann | [OpenGameArt](https://opengameart.org/content/dark-cavern-ambient) | Ember Depths |
+
+Converted to Ogg Vorbis and levelled to about the same loudness (forest raised, cavern lowered).
+
+## Sound effects (CC0 / public domain)
+
+| File | Sound | Source | Used for |
+|---|---|---|---|
+| `Audio/sfx/chest_creak.ogg` | Creaky Door Hinge (Spooky), trimmed to 1 s by the author | [OpenGameArt](https://opengameart.org/content/creaky-door-hinge-spooky) | opening chests |
+| `Audio/sfx/frozen_gale.ogg` | the author's mix of a dry snow step by Iwan "qubodup" Gabovitch (4 Dry Snow Steps) and Alien Blaster | [4 Dry Snow Steps](https://opengameart.org/content/4-dry-snow-steps) and [Alien Blaster](https://opengameart.org/content/alien-blaster) on OpenGameArt | Frozen Gale |
+| `Audio/sfx/cold_snap.ogg` | all nine wet snow steps by Iwan "qubodup" Gabovitch (9 Wet Snow Steps), layered into one by the author | [9 Wet Snow Steps](https://opengameart.org/content/9-wet-snow-steps) on OpenGameArt | Cold Snap |
+
+## Words (CC0 / public domain)
+
+The prefix and suffix words in monster names (in `Character/grades/*.tres`) were picked from
+[Corpora](https://github.com/dariusk/corpora) by Darius Kazemi: `words/adjs.json`,
+`humans/descriptions.json` and `humans/moods.json`.
+
+## Fonts (SIL Open Font License 1.1)
+
+| Font | Used for | Copyright |
+|---|---|---|
+| Uncial Antiqua (`UI/fonts/UncialAntiqua-Regular.ttf`) | the title | Copyright (c) 2011 Brian J. Bonislawsky DBA Astigmatic (AOETI). Reserved Font Name "Uncial Antiqua". |
+| Open Sans SemiBold (built into Godot) | all other text | Copyright 2020 The Open Sans Project Authors |
+
+The OFL text should ship with the fonts (add `UI/fonts/OFL.txt`).
+
+## Engine
+
+[Godot Engine](https://godotengine.org/), MIT license:
+Copyright (c) 2014-present Godot Engine contributors. Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.
+Godot bundles third-party libraries with their own notices; a credits screen can show them all with
+`Engine.get_license_text()` and `Engine.get_copyright_info()`.
+
+## Code
+
+By the author, written with Claude (Anthropic).

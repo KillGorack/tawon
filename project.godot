@@ -24,6 +24,7 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 Stats="*res://_globals/stats.gd"
 Inventory="*res://_globals/inventory.gd"
 ScreenCapture="*res://_globals/screen_capture.gd"
+Music="*res://_globals/music.gd"
 
 [display]
 

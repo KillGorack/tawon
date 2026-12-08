@@ -1,12 +1,12 @@
 extends Control
 
 signal play_pressed(world_seed: int)
-signal item_used(item: ItemData)
+signal slot_used(index: int)
 signal skills_closed
 signal reset_skills_pressed
 signal ability_pressed(index: int)
 signal attack_cycled(step: int)
-signal stash_close_pressed
+signal inventory_close_pressed
 signal death_dismissed
 
 const SKILL_TABS := [&"attributes", &"core", &"frost", &"fire", &"lightning"]
@@ -14,24 +14,23 @@ const TAB_TITLES := {&"attributes": "Attributes", &"core": "Passive", &"frost": 
 const TAB_COLORS := {&"attributes": Color("cfbda8"), &"core": Color("9f7649"), &"frost": Color(0.55, 0.82, 1.0), &"fire": Color(1.0, 0.5, 0.2), &"lightning": Color(0.75, 0.6, 1.0)}
 const FADE_SECONDS := 0.35  # to and from black, between screens
 const SLOT_SIZE := Vector2(72, 72)
-const BAG_SLOTS := 18    # home chest panel: 6 x 3
-const CHEST_SLOTS := 24  # 6 x 4
+const CHEST_SLOTS := 24  # shown at least, 6 x 4 (one per kind of item; it grows past that)
 
 @onready var menu: Control = $Menu
 @onready var hud: Control = $HUD
-@onready var wallet: HBoxContainer = %Wallet
 @onready var slots: HBoxContainer = %Slots
 @onready var minimap: Control = %Minimap
-
-var _slot_items: Array[ItemData] = []
 
 func _ready() -> void:
 	%Play.pressed.connect(func(): play_pressed.emit(randi()))
 	%Quit.pressed.connect(func(): await fade_out(); get_tree().quit())
 	Inventory.changed.connect(_refresh_inventory)
-	Inventory.changed.connect(_refresh_stash)
-	%StoreAll.pressed.connect(_store_all)
-	%CloseStash.pressed.connect(stash_close_pressed.emit)
+	%StoreAll.pressed.connect(func(): _play_sounds(Inventory.store_all()))
+	%CloseInventory.pressed.connect(inventory_close_pressed.emit)
+	%DestroyKeep.pressed.connect(%DestroyConfirm.hide)
+	%DestroyYes.pressed.connect(func():
+		%DestroyConfirm.hide()
+		Inventory.destroy(_to_destroy.where, _to_destroy.key))
 	Stats.changed.connect(_refresh_level)
 	Stats.changed.connect(_refresh_skills)
 	%CloseSkills.pressed.connect(skills_closed.emit)
@@ -80,7 +79,7 @@ func show_menu(message: String) -> void:
 func show_hud(place: String) -> void:
 	menu.hide()
 	hud.show()
-	hide_stash()
+	hide_inventory()
 	%Depth.text = place
 
 func _refresh_level() -> void:
@@ -129,47 +128,177 @@ func update_abilities(states: Array) -> void:
 		var label: String = _ability_labels[i]
 		button.text = label if st.ready_in_ms <= 0 else "%s  %.1f" % [label.get_slice(" ", 0), st.ready_in_ms / 1000.0]
 
-# Item in slot (0-based), or null
-func slot_item(index: int) -> ItemData:
-	return _slot_items[index] if index < _slot_items.size() else null
-
-# Coins show in the wallet (icon + count); usable items get a slot each, numbered for keys 1-9
+# The belt (bottom bar) and, while open, the inventory panel
 func _refresh_inventory() -> void:
-	for child in wallet.get_children():
+	_fill_slots(slots, Inventory.BELT)
+	if not %InventoryPanel.visible:
+		return
+	_fill_slots(%BellyGrid, Inventory.BELLY)
+	_fill_body()
+	for child in %ChestGrid.get_children():
 		child.queue_free()
-	for item in Inventory.all_items().filter(func(item): return item.currency and (not item.secret or Inventory.count(item) > 0)):
-		var icon := TextureRect.new()
-		icon.texture = item.icon()
-		icon.custom_minimum_size = Vector2(32, 32)
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.tooltip_text = item.display_name
-		wallet.add_child(icon)
-		var count := Label.new()
-		count.text = str(Inventory.count(item))
-		count.theme_type_variation = &"HudLabel"
-		if not Inventory.can_carry(item):
-			count.text += " (full)"
-		wallet.add_child(count)
-	for child in slots.get_children():
-		child.queue_free()
-	_slot_items = Inventory.held().filter(func(item): return item.is_usable())
-	for i in _slot_items.size():
-		var item := _slot_items[i]
-		var slot := _item_slot(item, Inventory.count(item), str(i + 1))
-		slot.button_mask = MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT  # either click uses it
-		slot.pressed.connect(item_used.emit.bind(item))
-		slots.add_child(slot)
+	if not %Chest.visible:
+		return
+	var stashed := Inventory.all_items().filter(func(item): return Inventory.stashed(item) > 0)
+	for item: ItemData in stashed:
+		var slot := _item_slot(item, Inventory.stashed(item))
+		slot.pressed.connect(func():  # to the belt or belly, as a pickup would go
+			_play_sounds({item: Inventory.take(item, -1 if Input.is_key_pressed(KEY_SHIFT) else 1)}))
+		slot.set_drag_forwarding(_slot_drag.bind(Inventory.CHEST, item.id), _can_drop.bind(Inventory.CHEST, null), _drop.bind(Inventory.CHEST, null))
+		%ChestGrid.add_child(slot)
+	var parts := Inventory.stash_parts()
+	for i in parts.size():  # body parts, one slot each; a click sends it to the belly
+		var item := Inventory.get_item(parts[i].id)
+		var slot := _item_slot(item, 1, "", parts[i].rolls)
+		slot.pressed.connect(func():
+			var free := Inventory.slots(Inventory.BELLY).find_custom(func(st): return st.id == &"")
+			if free != -1:
+				_play_sounds({item: Inventory.move(Inventory.CHEST, i, Inventory.BELLY, free)}))
+		slot.set_drag_forwarding(_slot_drag.bind(Inventory.CHEST, i), _can_drop.bind(Inventory.CHEST, null), _drop.bind(Inventory.CHEST, null))
+		_right_click_destroys(slot, Inventory.CHEST, i)
+		%ChestGrid.add_child(slot)
+	for i in maxi(CHEST_SLOTS - stashed.size() - parts.size(), 0):
+		var empty := _empty_slot()
+		empty.set_drag_forwarding(Callable(), _can_drop.bind(Inventory.CHEST, null), _drop.bind(Inventory.CHEST, null))
+		%ChestGrid.add_child(empty)
 
-# One item as a square slot: icon, count bottom-right, optional key top-left. Used by the
-# bottom bar and the home chest grids.
-func _item_slot(item: ItemData, count: int, key := "") -> Button:
-	var slot := Button.new()
+# Belt or belly slots. Belt: numbered for keys 1-9, a click uses it, an item at 0 keeps its slot dimmed.
+# Belly: at the home chest a click moves one to the chest (Shift+click: all of it).
+func _fill_slots(container: Container, where: StringName) -> void:
+	for child in container.get_children():
+		child.queue_free()
+	var stacks := Inventory.slots(where)
+	for i in stacks.size():
+		var item := Inventory.item_in(where, i)
+		var key := str(i + 1) if where == Inventory.BELT else ""
+		var slot: Control
+		if item == null:
+			slot = _empty_slot()
+			if key != "":
+				var label := _slot_label(key, Control.PRESET_TOP_LEFT)
+				label.modulate = Color(1, 1, 1, 0.5)
+				slot.add_child(label)
+			slot.set_drag_forwarding(Callable(), _can_drop.bind(where, i), _drop.bind(where, i))
+		else:
+			var count: int = stacks[i].n
+			var button := _item_slot(item, count, key, stacks[i].rolls)
+			if where == Inventory.BELT:
+				button.button_mask = MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT  # either click uses it
+				button.pressed.connect(slot_used.emit.bind(i))
+				if count == 0:
+					button.modulate = Color(1, 1, 1, 0.4)
+			else:
+				button.pressed.connect(func():
+					if %Chest.visible:
+						_play_sounds({item: Inventory.move(where, i, Inventory.CHEST, null, -1 if Input.is_key_pressed(KEY_SHIFT) else 1)}))
+			slot = button
+			slot.set_drag_forwarding(_slot_drag.bind(where, i), _can_drop.bind(where, i), _drop.bind(where, i))
+			if where == Inventory.BELLY:
+				_right_click_destroys(slot, where, i)
+		container.add_child(slot)
+
+# The body slots, placed like the robot (seen from behind: its left on the left); an empty slot
+# says which part goes there
+const BODY_LAYOUT := [&"", &"head", &"", &"weapon_arm", &"core", &"claw_arm", &"left_leg", &"", &"right_leg"]
+
+func _fill_body() -> void:
+	for child in %BodyGrid.get_children():
+		child.queue_free()
+	for part in BODY_LAYOUT:
+		if part == &"":
+			var gap := Control.new()
+			gap.custom_minimum_size = SLOT_SIZE
+			%BodyGrid.add_child(gap)
+			continue
+		var i := Inventory.BODY_PARTS.find(part)
+		var item := Inventory.item_in(Inventory.BODY, i)
+		var slot: Control
+		if item:
+			slot = _item_slot(item, 1, "", Inventory.rolls_at(Inventory.BODY, i))
+			slot.set_drag_forwarding(_slot_drag.bind(Inventory.BODY, i), _can_drop.bind(Inventory.BODY, i), _drop.bind(Inventory.BODY, i))
+			_right_click_destroys(slot, Inventory.BODY, i)
+		else:
+			slot = _empty_slot()
+			var label := _slot_label(ItemSlot.PART_NAMES[part].replace(" ", "\n"), Control.PRESET_CENTER)
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			label.modulate = Color(1, 1, 1, 0.5)
+			slot.add_child(label)
+			slot.set_drag_forwarding(Callable(), _can_drop.bind(Inventory.BODY, i), _drop.bind(Inventory.BODY, i))
+		%BodyGrid.add_child(slot)
+
+# A body part's slot: right-click asks to destroy the part
+func _right_click_destroys(slot: Control, where: StringName, key: Variant) -> void:
+	if Inventory.item_at(where, key) is PartData:
+		slot.gui_input.connect(func(event: InputEvent):
+			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+				_ask_destroy(where, key))
+
+var _to_destroy := {}  # {where, key} of the part the warning asks about
+
+# Asks before destroying the part at where/key (other items: nothing)
+func _ask_destroy(where: StringName, key: Variant) -> void:
+	var item := Inventory.item_at(where, key)
+	if not item is PartData:
+		return
+	_to_destroy = {where = where, key = key}
+	%DestroyText.text = "Destroy %s?\nIt is gone for good." % Inventory.full_name(item, Inventory.rolls_at(where, key))
+	%DestroyConfirm.show()
+
+# Drag a slot onto another slot, or onto the chest. A belt slot let go anywhere else comes off the belt
+# (what it holds goes to the belly); a body part let go outside the panel (on the ground) is destroyed.
+var _dragged := {}  # {where, key} while dragging a slot
+
+func _slot_drag(_at: Vector2, where: StringName, key: Variant) -> Variant:
+	var item: ItemData = Inventory.item_at(where, key)
+	var preview := TextureRect.new()
+	preview.texture = item.icon()
+	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	preview.custom_minimum_size = SLOT_SIZE * 0.8
+	preview.modulate = Color(1, 1, 1, 0.8)
+	set_drag_preview(preview)
+	_dragged = {where = where, key = key}
+	return _dragged
+
+func _can_drop(_at: Vector2, data: Variant, where: StringName, key: Variant) -> bool:
+	if not (data is Dictionary and data.has("where")):
+		return false
+	if where == Inventory.CHEST:
+		return data.where != Inventory.CHEST
+	var item: ItemData = Inventory.item_at(data.where, data.key)
+	return Inventory.fits(where, key, item)
+
+func _drop(_at: Vector2, data: Variant, where: StringName, key: Variant) -> void:
+	var item: ItemData = Inventory.item_at(data.where, data.key)
+	var moved := Inventory.move(data.where, data.key, where, key)
+	if Inventory.CHEST in [where, data.where]:
+		_play_sounds({item: moved})
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_END and not _dragged.is_empty():
+		if not get_viewport().gui_is_drag_successful():  # let go off a slot
+			if _dragged.where == Inventory.BELT:
+				Inventory.clear_belt_slot(_dragged.key)
+			elif not $"%InventoryPanel/Panel".get_global_rect().has_point(get_viewport().get_mouse_position()):
+				_ask_destroy(_dragged.where, _dragged.key)
+		_dragged = {}
+
+func _empty_slot() -> Panel:
+	var slot := Panel.new()
+	slot.custom_minimum_size = SLOT_SIZE
+	slot.theme_type_variation = &"EmptySlot"
+	return slot
+
+# One item as a square slot: icon, count bottom-right, optional key top-left
+func _item_slot(item: ItemData, count: int, key := "", rolls := {}) -> Button:
+	var slot := ItemSlot.new()
+	slot.item = item
+	slot.rolls = rolls
 	slot.custom_minimum_size = SLOT_SIZE
 	slot.focus_mode = Control.FOCUS_NONE
-	slot.tooltip_text = item.display_name
+	slot.tooltip_text = item.display_name  # any text turns the hover popup on (ItemSlot draws it)
 	var icon := TextureRect.new()
 	icon.texture = item.icon()
+	icon.material = PartData.tint_material(Inventory.tint(rolls), Inventory.is_bespoke(rolls))
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -177,47 +306,27 @@ func _item_slot(item: ItemData, count: int, key := "") -> Button:
 	slot.add_child(icon)
 	if key != "":
 		slot.add_child(_slot_label(key, Control.PRESET_TOP_LEFT))
-	slot.add_child(_slot_label("x%d" % count, Control.PRESET_BOTTOM_RIGHT))
+	if item.stack_size > 1:
+		slot.add_child(_slot_label("x%d" % count, Control.PRESET_BOTTOM_RIGHT))
 	return slot
 
-# Home chest panel: two grids, what is carried and what is in the chest. Click a slot to move
-# one to the other side; Shift+click moves all of it.
-func show_stash() -> void:
-	%Stash.show()
-	_refresh_stash()
+# The inventory panel: body and belly; at the home chest, the chest too.
+# The game keeps running while it is open.
+func inventory_open() -> bool:
+	return %InventoryPanel.visible
 
-func hide_stash() -> void:
-	%Stash.hide()
+func show_inventory(with_chest: bool) -> void:
+	%InventoryPanel.show()
+	%Chest.visible = with_chest
+	%StoreAll.visible = with_chest
+	%PanelTitle.text = "Home Chest" if with_chest else "Inventory"
+	%Hint.text = "Drag between belt, belly and chest.   Click: move one   Shift+click: all   Right-click a part: destroy it" if with_chest \
+		else "Drag potions, keys and the Home Widget to the belt; parts to the body. Right-click a part or drop it outside to destroy it"
+	_refresh_inventory()
 
-func _refresh_stash() -> void:
-	if not %Stash.visible:
-		return
-	_fill_grid(%BagGrid, Inventory.held(), Inventory.count, Inventory.store, BAG_SLOTS)
-	var stashed := Inventory.all_items().filter(func(item): return Inventory.stashed(item) > 0)
-	_fill_grid(%ChestGrid, stashed, Inventory.stashed, Inventory.take, CHEST_SLOTS)
-
-func _fill_grid(grid: GridContainer, items: Array, count_of: Callable, move: Callable, min_slots: int) -> void:
-	for child in grid.get_children():
-		child.queue_free()
-	for item in items:
-		var slot := _item_slot(item, count_of.call(item))
-		slot.pressed.connect(func():
-			var before: int = count_of.call(item)
-			move.call(item, -1 if Input.is_key_pressed(KEY_SHIFT) else 1)
-			_play_sounds({item: before - count_of.call(item)}))
-		grid.add_child(slot)
-	for i in maxi(min_slots - items.size(), 0):  # empty slots, so it reads as a grid
-		var empty := Panel.new()
-		empty.custom_minimum_size = SLOT_SIZE
-		empty.theme_type_variation = &"EmptySlot"
-		grid.add_child(empty)
-
-func _store_all() -> void:
-	var moves := {}
-	for item in Inventory.held():
-		moves[item] = Inventory.count(item)
-	Inventory.store_all()
-	_play_sounds(moves)
+func hide_inventory() -> void:
+	%InventoryPanel.hide()
+	%DestroyConfirm.hide()
 
 # Item sounds for a move to or from the home chest (item -> amount moved)
 func _play_sounds(moves: Dictionary) -> void:

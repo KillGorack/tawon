@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AffixData" format=3]
+
+[ext_resource type="Script" path="res://Items/_scripts/affix_data.gd" id="1_affix"]
+
+[resource]
+script = ExtResource("1_affix")
+stat = &"chill_slow"
+label = "% slow on chill"
+percent = false
+prefix = "Shivering"
+suffix = "of Stagnation"
+prefix_min = 3
+prefix_max = 8
+suffix_min = 1
+suffix_max = 3
+step = 1
+color = Color(0.6, 0.8, 0.95, 1)

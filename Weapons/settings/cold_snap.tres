@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="WeaponSettings" format=3 uid="uid://dcw017a67ago5"]
 
 [ext_resource type="Script" uid="uid://btmrsci6vxuof" path="res://Weapons/_scripts/weapon_settings.gd" id="1_weapon"]
+[ext_resource type="AudioStream" uid="uid://drpwqjm7fq31r" path="res://Audio/sfx/cold_snap.ogg" id="2_gey5n"]
 
 [resource]
 script = ExtResource("1_weapon")
@@ -13,3 +14,4 @@ damage = 15.0
 energy = 2.0
 attack_speed_applies = true
 chills = true
+sound = ExtResource("2_gey5n")

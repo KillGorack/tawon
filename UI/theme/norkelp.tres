@@ -111,6 +111,40 @@ bg_color = Color(0.6235, 0.4627, 0.2863, 1)
 [sub_resource type="StyleBoxFlat" id="sidebar"]
 bg_color = Color(0.1059, 0.0627, 0.0392, 0.85)
 
+[sub_resource type="StyleBoxFlat" id="item_tip"]
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 12.0
+bg_color = Color(0.1059, 0.0627, 0.0392, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.6235, 0.4627, 0.2863, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="item_tip_bespoke"]
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 12.0
+bg_color = Color(0.1647, 0.1098, 0.0392, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.78, 0.25, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxEmpty" id="tip_none"]
+
 [sub_resource type="StyleBoxFlat" id="skill_card"]
 content_margin_left = 16.0
 content_margin_top = 10.0
@@ -174,6 +208,10 @@ HudLabel/base_type = &"Label"
 HudLabel/constants/outline_size = 6
 Label/colors/font_color = Color(0.8118, 0.7412, 0.6588, 1)
 Label/colors/font_outline_color = Color(0.1059, 0.0627, 0.0392, 1)
+ItemTip/base_type = &"PanelContainer"
+ItemTip/styles/panel = SubResource("item_tip")
+ItemTipBespoke/base_type = &"PanelContainer"
+ItemTipBespoke/styles/panel = SubResource("item_tip_bespoke")
 LineEdit/colors/font_color = Color(0.8118, 0.7412, 0.6588, 1)
 LineEdit/styles/normal = SubResource("line_edit")
 ProgressBar/styles/background = SubResource("bar_bg")
@@ -197,6 +235,7 @@ TabContainer/styles/panel = SubResource("tab_panel")
 TabContainer/styles/tab_hovered = SubResource("tab_unselected")
 TabContainer/styles/tab_selected = SubResource("tab_selected")
 TabContainer/styles/tab_unselected = SubResource("tab_unselected")
+TooltipPanel/styles/panel = SubResource("tip_none")
 TitleLabel/base_type = &"Label"
 TitleLabel/constants/outline_size = 10
 TitleLabel/font_sizes/font_size = 56

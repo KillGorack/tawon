@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="WorldTheme" format=3]
+[gd_resource type="Resource" script_class="WorldTheme" format=3 uid="uid://dpnj3ve0yxwt3"]
 
-[ext_resource type="Script" path="res://Levels/_scripts/world_theme.gd" id="1_theme"]
+[ext_resource type="Script" uid="uid://cdgmr4go85ivq" path="res://Levels/_scripts/world_theme.gd" id="1_theme"]
+[ext_resource type="AudioStream" uid="uid://brdwwb7ailiqw" path="res://Audio/ambience/dungeon.ogg" id="2_ambience"]
 
 [resource]
 script = ExtResource("1_theme")
@@ -9,8 +10,9 @@ floor_tile = Vector2i(1, 5)
 shore_tile = Vector2i(1, 3)
 wall_tile = Vector2i(1, 10)
 high_wall_tile = Vector2i(1, 8)
-mist_color = Color(0.6, 0.78, 1, 1)
 tint = Color(0.78, 0.88, 1, 1)
+ambience = ExtResource("2_ambience")
+mist_color = Color(0.6, 0.78, 1, 1)
 tree_chance = 0.02
 tree_frames = Vector2i(16, 31)
 cone_tile = Vector2i(22, 10)

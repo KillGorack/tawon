@@ -9,6 +9,7 @@ name_color = Color(1, 0.85, 0.3, 1)
 health = 3.0
 xp = 3
 loot_rolls = 3
+hit_stun = 0.45
 size = 1.25
 skin_chance = 0.35
 prefixes = PackedStringArray("Battle", "Bolstered", "Brawling", "Bruising", "Buff", "Enlarged", "Experienced", "Hearty", "Indomitable", "Mighty", "Muscled", "Outsized", "Powerful", "Revered", "Stern", "Stoic", "Storied", "Strapping", "Strong", "Sturdy", "Vigilant", "Volcanic")

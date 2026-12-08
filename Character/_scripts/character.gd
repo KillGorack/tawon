@@ -3,13 +3,18 @@ extends Walker
 ## Arrow keys, or follow the path set by a mouse click (see world.gd).
 
 func _physics_process(delta):
+	if _dashing(delta):
+		return
 	speed = Stats.value(&"speed")
 	var direction := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	if direction != Vector2.ZERO:
 		path.clear()
 	else:
 		direction = path_direction()
-	sprite.animation = &"run_shoot" if Time.get_ticks_msec() < _aim_until else &"run"
+	if Time.get_ticks_msec() < _aim_until:
+		sprite.animation = &"run_shoot"
+	else:
+		sprite.animation = &"run" if direction != Vector2.ZERO else &"idle"
 	walk(direction, delta)
 
 const AIM_SECONDS := 0.6  # the gun stays up this long after a shot
@@ -21,6 +26,30 @@ func aim(direction: Vector2) -> void:
 	path.clear()
 	_aim_until = Time.get_ticks_msec() + int(AIM_SECONDS * 1000)
 	face(direction)
+
+var _dash_velocity := Vector2.ZERO
+var _dash_left := 0.0
+var _dash_seconds := 0.0
+
+# Lunges `distance` px along `direction` over `seconds`, playing the dash animation (walls stop it)
+func dash(direction: Vector2, distance: float, seconds: float) -> void:
+	path.clear()
+	face(direction)
+	_dash_velocity = direction * distance / seconds
+	_dash_left = seconds
+	_dash_seconds = seconds
+
+# While dashing: moves it and shows the dash frame for how far along it is; false once done
+func _dashing(delta: float) -> bool:
+	if _dash_left <= 0.0:
+		return false
+	_dash_left -= delta
+	velocity = _dash_velocity
+	move_and_slide()
+	sprite.animation = &"dash"
+	var done := 1.0 - maxf(_dash_left, 0.0) / _dash_seconds
+	sprite.frame = facing * frames_per_angle + mini(int(done * frames_per_angle), frames_per_angle - 1)
+	return true
 
 const KNOCKBACK := 450.0
 const HURT_SECONDS := 1.0  # can't be hurt again for this long

@@ -13,6 +13,7 @@ extends Resource
 @export var xp := 1             # times the monster's xp
 @export var loot_rolls := 1     # times its loot table is rolled when it dies
 @export var size := 1.0
+@export var hit_stun := 1.0     # times the monster's hit stun (tougher grades shake hits off sooner)
 @export var tint := Color.WHITE
 @export var aura_color := Color.WHITE
 @export var aura_size := 0.0    # 0 = no aura

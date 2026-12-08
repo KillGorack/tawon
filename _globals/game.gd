@@ -5,7 +5,7 @@ extends Node
 ## A Home Widget takes the player home (the home chest); the world they left is kept, frozen,
 ## and the home portal brings them back to it exactly as it was. Esc returns to the menu (or closes the
 ## skill window). K opens the skill window. Keys 1-9 use the items in the slot bar.
-## Right click fires the selected attack (the plain Shot, or a learned one like Cold Snap); the mouse
+## Left click on a monster, right click or Shift+click fires the selected attack (the plain Shot, or a learned one like Cold Snap); the mouse
 ## wheel, Tab or the arrows beside it switch attacks. E casts Frost Aegis once learned. Attacks and
 ## abilities may cost energy, which refills over time. XP comes from kills, chests and new depths.
 
@@ -13,6 +13,9 @@ extends Node
 @onready var home_world = $Home  # the home room; its own world so `away` can be kept
 @onready var world = away        # whichever of the two the player is in
 @onready var ui = $UI/UI
+
+const MENU_MUSIC := preload("res://Audio/music/old_tower_inn.ogg")
+const HOME_MUSIC := preload("res://Audio/music/bards_tale.ogg")
 
 const BITE_DAMAGE := 25
 # How the spiders grow with depth (depth 1 = the first values)
@@ -52,13 +55,14 @@ var _busy := false  # a screen fade is running: no input, no travel, no damage
 
 func _ready() -> void:
 	ui.play_pressed.connect(_start)
-	ui.item_used.connect(use_item)
+	ui.slot_used.connect(use_slot)
 	for w in [away, home_world]:
 		w.item_collected.connect(_on_item_collected)
 		w.player_bitten.connect(_on_player_bitten)
 		w.portal_entered.connect(_on_portal_entered)
-		w.stash_opened.connect(ui.show_stash)
-		w.stash_closed.connect(ui.hide_stash)
+		w.stash_opened.connect(ui.show_inventory.bind(true))
+		w.stash_closed.connect(ui.hide_inventory)
+		w.monster_damaged.connect(_steal_life)
 		w.spider_killed.connect(func(spider): _gain_xp(Stats.XP_SPIDER * spider.xp_multiplier, spider.position))
 		w.chest_opened.connect(func(chest): _gain_xp(Stats.XP_CHEST, chest.position))
 		w.attack_requested.connect(attack)
@@ -68,7 +72,7 @@ func _ready() -> void:
 	ui.skills_closed.connect(_close_skills)
 	ui.ability_pressed.connect(func(i): cast(Stats.buffs[i]))
 	ui.attack_cycled.connect(cycle_attack)
-	ui.stash_close_pressed.connect(func(): world.close_stash())
+	ui.inventory_close_pressed.connect(_toggle_inventory)
 	ui.set_abilities(Stats.buffs.map(func(b): return "%s  %s" % [OS.get_keycode_string(b.key), b.display_name]))
 	ui.reset_skills_pressed.connect(_reset_skills)
 	_show_menu("Press Play Game to explore depth %d." % Stats.depth)
@@ -82,6 +86,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and event.keycode == KEY_K:
 		_open_skills()
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_I:
+		_toggle_inventory()
+	elif event.is_action_pressed("ui_cancel") and ui.inventory_open():
+		_toggle_inventory()
 	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		cycle_attack(1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB:
@@ -92,14 +100,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		_leave("You left depth %d with %d coins found. Play to return there." % [Stats.depth, coins_this_world])
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var slot: int = event.keycode - KEY_1
-		if slot >= 0 and slot < 9:
-			var item: ItemData = ui.slot_item(slot)
-			if item:
-				use_item(item)
+		if slot >= 0 and slot < Inventory.BELT_SLOTS:
+			use_slot(slot)
 
 func _show_menu(message: String) -> void:
 	away.set_active(false)
 	home_world.set_active(false)
+	Music.play(MENU_MUSIC)
+	Music.play_ambience(null)
 	ui.show_menu(message)
 
 # Show and run one world; the other is hidden and frozen as it is
@@ -109,6 +117,13 @@ func _switch_to(target: Node2D) -> void:
 			w.set_active(false)
 	world = target
 	world.set_active(true)
+	_update_sound()
+
+# Home: its music. A world: its theme's ambience (worlds have no music yet). Called whenever the
+# world changes, also when a portal builds a new one in place.
+func _update_sound() -> void:
+	Music.play(HOME_MUSIC if world == home_world else null)
+	Music.play_ambience(away.theme.ambience if world == away else null)
 
 # Out of the world to the menu through black; after a death, the death screen first
 func _leave(menu_message: String, death_text := "") -> void:
@@ -181,6 +196,7 @@ func _build(world_seed: int) -> void:
 	away.generate(world_seed, spiders, tanks, world_theme)
 	ui.show_hud("Depth: %d  -  %s" % [depth, world_theme.display_name])
 	ui.minimap.show_world(away)
+	_update_sound()
 
 # Whether this world has tanks (the same answer every time for the same world)
 func _has_tanks(world_seed: int) -> bool:
@@ -207,16 +223,20 @@ func _on_item_collected(item: ItemData) -> void:
 	if item.currency:
 		coins_this_world += 1
 
-# Potions only when they would help (life or energy not full), so none are wasted; the Home Widget only away from home
-func use_item(item: ItemData) -> void:
-	if item.life > 0 and life < _max_life() and _potion_ready(&"life") and Inventory.remove(item):
+# Uses one from a belt slot (the only place things are used from). Potions only when they would help
+# (life or energy not full), so none are wasted; the Home Widget only away from home.
+func use_slot(index: int) -> void:
+	var item := Inventory.item_in(Inventory.BELT, index)
+	if item == null:
+		return
+	if item.life > 0 and life < _max_life() and _potion_ready(&"life") and Inventory.remove_from_belt(index):
 		_start_potion_cooldown(&"life")
 		life = minf(life + item.life, _max_life())
 		_show_life()
-	elif item.energy > 0 and energy < Stats.value(&"max_energy") and _potion_ready(&"energy") and Inventory.remove(item):
+	elif item.energy > 0 and energy < Stats.value(&"max_energy") and _potion_ready(&"energy") and Inventory.remove_from_belt(index):
 		_start_potion_cooldown(&"energy")
 		energy = minf(energy + item.energy, Stats.value(&"max_energy"))
-	elif item.teleports_home and not at_home and Inventory.remove(item):
+	elif item.teleports_home and not at_home and Inventory.remove_from_belt(index):
 		_through_black(_go_home)
 	elif item.opens_locks:  # spent by clicking a locked chest, not here
 		world.float_text(world.player.position, "Click a locked chest to use a key")
@@ -256,9 +276,23 @@ func _max_life() -> float:
 func _show_life() -> void:
 	ui.set_life(life, _max_life())
 
+# Life steal: a share of the damage dealt comes back as life
+func _steal_life(damage: float) -> void:
+	if life > 0 and Stats.value(&"life_steal") > 0:
+		life = minf(life + damage * Stats.value(&"life_steal") / 100.0, _max_life())
+		ui.set_life_now(life, _max_life())
+
 func _on_leveled_up(_level: int) -> void:
 	if world.visible:
 		world.player.level_up_flash()
+
+# The inventory panel (I) does not pause; closing it at the home chest closes the chest too
+func _toggle_inventory() -> void:
+	if ui.inventory_open():
+		world.close_stash()
+		ui.hide_inventory()
+	else:
+		ui.show_inventory(false)
 
 # The skill window pauses the world
 func _open_skills() -> void:
@@ -280,7 +314,7 @@ func _process(delta: float) -> void:
 	ui.set_energy(energy, Stats.value(&"max_energy"))
 	var states := []
 	for b in Stats.buffs:
-		states.append({learned = Stats.knows(b.id), ready_in_ms = _ability_ready_ms.get(b.id, 0) - now,
+		states.append({learned = Stats.has_ability(b), ready_in_ms = _ability_ready_ms.get(b.id, 0) - now,
 			enough_energy = energy >= Stats.cost(b)})
 	ui.update_abilities(states)
 
@@ -323,6 +357,7 @@ func attack(target: Vector2) -> void:
 		_next_shot_ms = now + 500  # don't repeat the message on every click
 		return
 	_next_shot_ms = now + int(n.cooldown * 1000)
+	Music.play_sfx(w.sound)
 	match w.kind:
 		WeaponSettings.Kind.RING:  # around the player: the target doesn't matter
 			world.frost_wave(n.radius, n.damage, n.slow, n.chill)
@@ -331,12 +366,15 @@ func attack(target: Vector2) -> void:
 
 func cast(buff: BuffSettings) -> void:
 	var now := Time.get_ticks_msec()
-	if not Stats.knows(buff.id) or now < _ability_ready_ms.get(buff.id, 0) or not _spend_energy(Stats.cost(buff)):
+	if not Stats.has_ability(buff) or now < _ability_ready_ms.get(buff.id, 0) or not _spend_energy(Stats.cost(buff)):
 		return
 	_ability_ready_ms[buff.id] = now + int(Stats.value(buff.stat(&"cooldown")) * 1000)
 	match buff.id:
 		&"frost_aegis":
 			world.player.shield(Stats.value(buff.stat(&"seconds")) * Stats.power(buff))
+		&"dash":  # toward the mouse
+			world.player.dash(world.player.position.direction_to(world.get_global_mouse_position()),
+				Stats.value(buff.stat(&"distance")), Stats.value(buff.stat(&"seconds")))
 
 # Spends one Reset Token to get every skill point back
 func _reset_skills() -> void:

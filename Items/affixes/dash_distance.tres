@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AffixData" format=3]
+
+[ext_resource type="Script" path="res://Items/_scripts/affix_data.gd" id="1_affix"]
+
+[resource]
+script = ExtResource("1_affix")
+stat = &"dash_distance"
+label = "Dash distance"
+percent = true
+prefix = "Vaulting"
+suffix = "of the Traveler"
+prefix_min = 0.08
+prefix_max = 0.2
+suffix_min = 0.03
+suffix_max = 0.06
+step = 0.01
+color = Color(0.6, 1, 0.4, 1)

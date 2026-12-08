@@ -6,6 +6,7 @@ signal opened
 signal closed
 
 @export var lid_seconds := 0.3
+@export var open_sound: AudioStream
 
 @onready var sprite: Sprite2D = $Sprite2D
 
@@ -21,6 +22,7 @@ func interact() -> void:
 	if is_open:
 		return
 	is_open = true
+	Music.play_sfx(open_sound)
 	create_tween().tween_property(sprite, "frame", sprite.hframes - 1, lid_seconds)
 	opened.emit()
 

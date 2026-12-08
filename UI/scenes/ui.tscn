@@ -141,11 +141,6 @@ offset_bottom = 175.0
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="Wallet" type="HBoxContainer" parent="HUD/Stats"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 8
-
 [node name="Level" type="Label" parent="HUD/Stats"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -242,7 +237,7 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Stash" type="CenterContainer" parent="HUD"]
+[node name="InventoryPanel" type="CenterContainer" parent="HUD"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -253,81 +248,153 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Panel" type="PanelContainer" parent="HUD/Stash"]
+[node name="Panel" type="PanelContainer" parent="HUD/InventoryPanel"]
 layout_mode = 2
 theme_type_variation = &"Sidebar"
 
-[node name="Margin" type="MarginContainer" parent="HUD/Stash/Panel"]
+[node name="Margin" type="MarginContainer" parent="HUD/InventoryPanel/Panel"]
 layout_mode = 2
 theme_override_constants/margin_left = 25
 theme_override_constants/margin_top = 25
 theme_override_constants/margin_right = 25
 theme_override_constants/margin_bottom = 25
 
-[node name="Rows" type="VBoxContainer" parent="HUD/Stash/Panel/Margin"]
+[node name="Rows" type="VBoxContainer" parent="HUD/InventoryPanel/Panel/Margin"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Title" type="Label" parent="HUD/Stash/Panel/Margin/Rows"]
+[node name="PanelTitle" type="Label" parent="HUD/InventoryPanel/Panel/Margin/Rows"]
+unique_name_in_owner = true
 layout_mode = 2
-text = "Home Chest"
+text = "Inventory"
 
-[node name="Grids" type="HBoxContainer" parent="HUD/Stash/Panel/Margin/Rows"]
+[node name="Grids" type="HBoxContainer" parent="HUD/InventoryPanel/Panel/Margin/Rows"]
 layout_mode = 2
 theme_override_constants/separation = 25
 
-[node name="Bag" type="VBoxContainer" parent="HUD/Stash/Panel/Margin/Rows/Grids"]
+[node name="Body" type="VBoxContainer" parent="HUD/InventoryPanel/Panel/Margin/Rows/Grids"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Label" type="Label" parent="HUD/Stash/Panel/Margin/Rows/Grids/Bag"]
+[node name="Label" type="Label" parent="HUD/InventoryPanel/Panel/Margin/Rows/Grids/Body"]
 layout_mode = 2
-text = "Carrying"
+text = "Body"
 
-[node name="BagGrid" type="GridContainer" parent="HUD/Stash/Panel/Margin/Rows/Grids/Bag"]
+[node name="Figure" type="CenterContainer" parent="HUD/InventoryPanel/Panel/Margin/Rows/Grids/Body"]
+custom_minimum_size = Vector2(232, 312)
+layout_mode = 2
+
+[node name="BodyGrid" type="GridContainer" parent="HUD/InventoryPanel/Panel/Margin/Rows/Grids/Body/Figure"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
-columns = 6
+columns = 3
 
-[node name="Chest" type="VBoxContainer" parent="HUD/Stash/Panel/Margin/Rows/Grids"]
+[node name="Belly" type="VBoxContainer" parent="HUD/InventoryPanel/Panel/Margin/Rows/Grids"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Label" type="Label" parent="HUD/Stash/Panel/Margin/Rows/Grids/Chest"]
+[node name="Label" type="Label" parent="HUD/InventoryPanel/Panel/Margin/Rows/Grids/Belly"]
+layout_mode = 2
+text = "Belly"
+
+[node name="BellyGrid" type="GridContainer" parent="HUD/InventoryPanel/Panel/Margin/Rows/Grids/Belly"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 8
+
+[node name="Chest" type="VBoxContainer" parent="HUD/InventoryPanel/Panel/Margin/Rows/Grids"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="HUD/InventoryPanel/Panel/Margin/Rows/Grids/Chest"]
 layout_mode = 2
 text = "In the chest"
 
-[node name="ChestGrid" type="GridContainer" parent="HUD/Stash/Panel/Margin/Rows/Grids/Chest"]
+[node name="ChestGrid" type="GridContainer" parent="HUD/InventoryPanel/Panel/Margin/Rows/Grids/Chest"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 6
 
-[node name="Footer" type="HBoxContainer" parent="HUD/Stash/Panel/Margin/Rows"]
+[node name="Footer" type="HBoxContainer" parent="HUD/InventoryPanel/Panel/Margin/Rows"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Hint" type="Label" parent="HUD/Stash/Panel/Margin/Rows/Footer"]
+[node name="Hint" type="Label" parent="HUD/InventoryPanel/Panel/Margin/Rows/Footer"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Click: move one     Shift+click: move all"
+size_flags_vertical = 4
 
-[node name="CloseStash" type="Button" parent="HUD/Stash/Panel/Margin/Rows/Footer"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(160, 48)
-layout_mode = 2
-focus_mode = 0
-text = "Close"
-
-[node name="StoreAll" type="Button" parent="HUD/Stash/Panel/Margin/Rows/Footer"]
+[node name="StoreAll" type="Button" parent="HUD/InventoryPanel/Panel/Margin/Rows/Footer"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 48)
 layout_mode = 2
 focus_mode = 0
 text = "Store all"
+
+[node name="CloseInventory" type="Button" parent="HUD/InventoryPanel/Panel/Margin/Rows/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 48)
+layout_mode = 2
+focus_mode = 0
+text = "Close (I)"
+
+[node name="DestroyConfirm" type="CenterContainer" parent="HUD"]
+unique_name_in_owner = true
+visible = false
+mouse_filter = 0
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="HUD/DestroyConfirm"]
+layout_mode = 2
+theme_type_variation = &"ItemTip"
+
+[node name="Margin" type="MarginContainer" parent="HUD/DestroyConfirm/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 9
+theme_override_constants/margin_top = 13
+theme_override_constants/margin_right = 9
+theme_override_constants/margin_bottom = 13
+
+[node name="Rows" type="VBoxContainer" parent="HUD/DestroyConfirm/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="DestroyText" type="Label" parent="HUD/DestroyConfirm/Panel/Margin/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="HUD/DestroyConfirm/Panel/Margin/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="DestroyKeep" type="Button" parent="HUD/DestroyConfirm/Panel/Margin/Rows/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 48)
+layout_mode = 2
+focus_mode = 0
+text = "Keep"
+
+[node name="DestroyYes" type="Button" parent="HUD/DestroyConfirm/Panel/Margin/Rows/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 48)
+layout_mode = 2
+focus_mode = 0
+text = "Destroy"
 
 [node name="Skills" type="CenterContainer" parent="HUD"]
 unique_name_in_owner = true

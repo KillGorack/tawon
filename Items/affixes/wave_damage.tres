@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AffixData" format=3]
+
+[ext_resource type="Script" path="res://Items/_scripts/affix_data.gd" id="1_affix"]
+
+[resource]
+script = ExtResource("1_affix")
+stat = &"wave_damage"
+label = "Frozen Gale damage"
+percent = true
+prefix = "Whirlwind"
+suffix = "of the Cyclone"
+prefix_min = 0.1
+prefix_max = 0.25
+suffix_min = 0.03
+suffix_max = 0.08
+step = 0.01
+color = Color(0.8, 0.92, 1, 1)

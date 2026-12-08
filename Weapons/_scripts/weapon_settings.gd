@@ -18,6 +18,7 @@ enum Kind { SHOT, RING }  # SHOT: a bolt toward the target. RING: a frost ring a
 @export var attack_speed_applies := false  # attack speed (Agility) shortens the cooldown
 @export var radius := 0.0    # px, RING only
 @export var chills := false  # hits slow spiders (Stats chill_slow / chill_seconds)
+@export var sound: AudioStream  # played each time it fires; empty for none
 
 const STATS := [&"damage", &"energy", &"cooldown", &"radius"]
 

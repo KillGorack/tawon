@@ -3,15 +3,18 @@ extends Node2D
 ## in one of the `Layout`s (picked from the seed): walls on top of the floor, water pools, trees or
 ## cones and treasure chests. The portal down to the next depth is the open cell farthest from the
 ## start; there is no way back up. Left click (or hold) walks the player there;
-## Right click (or Ctrl+click; hold to keep firing) attacks toward the cursor (the game decides with which attack). build_home() makes the player's small private room instead.
+## Left click on a monster attacks it (hold to keep attacking it); right click or Shift+click attacks toward
+## the cursor (hold to keep firing); the game decides with which attack. Hovering a monster lights it up
+## and shows its name and health. build_home() makes the player's small private room instead.
 
 signal item_collected(item: ItemData)
 signal player_bitten(from: Vector2)
 signal portal_entered(step: int)  # +1 down, 0 out of home
 signal stash_opened
 signal stash_closed
-signal attack_requested(target: Vector2)  # right click / Ctrl+click: the game picks what fires
+signal attack_requested(target: Vector2)  # the game picks what fires
 signal spider_killed(spider: Node2D)
+signal monster_damaged(amount: float)
 signal chest_opened(chest: Node2D)
 
 @export var size := Vector2i(80, 80)
@@ -84,12 +87,13 @@ var _open_cells: Array[Vector2i] = []
 var _grid := AStarGrid2D.new()
 var _holding := false
 var _fire_button := MOUSE_BUTTON_NONE  # the button held down to keep attacking
+var _fire_target: Node2D  # the monster clicked: attacks follow it while the button is held
 var _interact_target: Node2D  # a chest or waypoint the player clicked and is walking to
 var _open_stash: Node2D       # the home chest while its panel is open
 const REACH := 110.0          # how close the player must be to open a chest
 const CLICK_RADIUS := 60.0    # how near a click must land to a chest's body to count as clicking it
-const HOVER_TINT := Color(1.35, 1.35, 1.35)  # a chest under the mouse lights up
-var _hovered: Node2D           # the chest under the mouse
+const HOVER_TINT := Color(1.35, 1.35, 1.35)  # a chest, waypoint or monster under the mouse lights up
+var _hovered: Node2D           # the chest, waypoint or monster under the mouse
 var _target_cell := Vector2i(-1, -1)
 var _portals: Array[Node2D] = []
 var portal_cell := Vector2i(-1, -1)  # down
@@ -166,7 +170,6 @@ func generate(world_seed: int, spiders: Dictionary, tanks: Dictionary, world_the
 
 	var trees_below := theme.tree_chance
 	var cones_below := trees_below + theme.cone_chance
-	var chests_below := cones_below + chest_chance
 	for cell in _open_cells:
 		var roll := rng.randf()
 		if keep_clear.has(cell):
@@ -180,17 +183,7 @@ func generate(world_seed: int, spiders: Dictionary, tanks: Dictionary, world_the
 		elif roll < cones_below:
 			walls.set_cell(cell, 0, theme.cone_tile)
 			_grid.set_point_solid(cell, true)
-		elif roll < chests_below:
-			var chest := chest_scene.instantiate()
-			chest.position = ground.map_to_local(cell)
-			chest.get_node("Sprite2D").flip_h = rng.randf() < 0.5
-			chest.locked = rng.randf() < locked_chest_chance
-			chest.refused.connect(func(): float_text(chest.position, "Needs a key"))
-			chest.unlocked.connect(func(): float_text(chest.position, "Key used"))
-			chest.get_node("LootDrop").dropped.connect(_pop_items)
-			chest.get_node("LootDrop").dropped.connect(chest_opened.emit.unbind(1))
-			objects.add_child(chest)
-			_grid.set_point_solid(cell, true)
+	_place_chests(rng, keep_clear)
 
 	var reach := _largest_area()
 	start = _cell_nearest(start, reach.keys())
@@ -256,6 +249,7 @@ func _add_monster(monster: Monster, cell: Vector2i) -> void:
 	monster.random_cell_near = random_cell_near
 	monster.get_node("LootDrop").dropped.connect(_pop_items)
 	monster.died.connect(spider_killed.emit.bind(monster))
+	monster.damaged.connect(monster_damaged.emit)
 	objects.add_child(monster)
 
 # OPEN: height noise makes water (low), floor, and walls or crystal (high); the map edge is all wall
@@ -447,6 +441,7 @@ func set_active(active: bool) -> void:
 func stop_walking() -> void:
 	_holding = false
 	_fire_button = MOUSE_BUTTON_NONE
+	_fire_target = null
 	_interact_target = null
 	player.follow(PackedVector2Array())
 
@@ -497,10 +492,14 @@ func random_cell_near(pos: Vector2, cells: int) -> Vector2:
 	return ground.map_to_local(ground.local_to_map(pos) + offset)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and (event.button_index == MOUSE_BUTTON_RIGHT or (event.button_index == MOUSE_BUTTON_LEFT and event.ctrl_pressed)):
-		_fire_button = event.button_index  # _process keeps attacking while it is held
-		attack_requested.emit(get_global_mouse_position())
-		return
+	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+		var monster := _monster_at(get_global_mouse_position()) if event.button_index == MOUSE_BUTTON_LEFT and not event.shift_pressed else null
+		if event.button_index == MOUSE_BUTTON_RIGHT or event.shift_pressed or monster:
+			_fire_button = event.button_index  # _process keeps attacking while it is held
+			_fire_target = monster
+			_holding = false
+			attack_requested.emit(monster.position if monster else get_global_mouse_position())
+			return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			_interact_target = null  # a new click replaces any chest being walked to
@@ -515,6 +514,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			_target_cell = Vector2i(-1, -1)
 			_show_marker = true
 
+# The living monster whose body is under `pos`, nearest first
+func _monster_at(pos: Vector2) -> Monster:
+	var best: Monster = null
+	for node in objects.get_children().filter(func(n): return n is Monster and n.is_physics_processing()):
+		var d: float = (node.position + node.sprite.position).distance_to(pos)
+		if d < CLICK_RADIUS and (best == null or d < (best.position + best.sprite.position).distance_to(pos)):
+			best = node
+	return best
+
 # The chest or waypoint (anything with interact()) under `pos`, nearest first
 func _interactable_at(pos: Vector2) -> Node2D:
 	var best: Node2D = null
@@ -524,25 +532,38 @@ func _interactable_at(pos: Vector2) -> Node2D:
 			best = node
 	return best
 
-# The chest or waypoint under the mouse lights up and the cursor turns to a hand
-# (or a "no" sign when it is locked and there is no key)
+# What is under the mouse lights up. A monster shows its name and health and the cursor turns to a
+# cross; a chest or waypoint turns it to a hand (or a "no" sign when it is locked and there is no key).
 func _update_hover() -> void:
 	if not visible:  # the other world (home / away) owns the cursor
 		return
 	var over_ui := get_viewport().gui_get_hovered_control() != null
-	var now: Node2D = null if over_ui else _interactable_at(get_global_mouse_position())
+	var mouse := get_global_mouse_position()
+	var now: Node2D = null
+	if not over_ui:
+		now = _monster_at(mouse)
+		if not now:
+			now = _interactable_at(mouse)
 	if now != _hovered:
 		if is_instance_valid(_hovered):
 			_hovered.sprite.self_modulate = Color.WHITE
+			if _hovered is Monster:
+				_hovered.health_bar.set_hovered(false)
 		_hovered = now
 		if now:
 			now.sprite.self_modulate = HOVER_TINT
+			if now is Monster:
+				now.health_bar.set_hovered(true)
 	var cursor := Input.CURSOR_ARROW
-	if is_instance_valid(_hovered):
+	if not is_instance_valid(_hovered):  # freed with the level it was in
+		_hovered = null
+	elif _hovered is Monster:
+		cursor = Input.CURSOR_CROSS
+	else:
 		cursor = Input.CURSOR_POINTING_HAND if _hovered.can_open() else Input.CURSOR_FORBIDDEN
 	Input.set_default_cursor_shape(cursor)
 
-# Close the home chest's panel (its Close button)
+# Close the home chest (the inventory panel closing)
 func close_stash() -> void:
 	if _open_stash:
 		_open_stash.close()
@@ -558,8 +579,10 @@ func _process(_delta: float) -> void:
 		_open_stash.close()  # walked away
 	if _fire_button != MOUSE_BUTTON_NONE and not Input.is_mouse_button_pressed(_fire_button):
 		_fire_button = MOUSE_BUTTON_NONE  # let go (also when let go over the UI)
+		_fire_target = null
 	if _fire_button != MOUSE_BUTTON_NONE:  # the game only fires when the shot interval allows
-		attack_requested.emit(get_global_mouse_position())
+		var alive := is_instance_valid(_fire_target) and _fire_target.is_physics_processing()
+		attack_requested.emit(_fire_target.position if alive else get_global_mouse_position())
 	if not _holding:
 		return
 	var cell := ground.local_to_map(get_global_mouse_position())
@@ -677,6 +700,64 @@ func _set_darkness(ambient: float, reach: float) -> void:
 	_lantern.color = theme.tint
 	_lantern.energy = 1.0 - ambient
 	_lantern.texture_scale = reach / (LANTERN.width / 2.0)
+
+# Chests stand only with a wall (or the map edge, not a cone) behind them on screen and open floor in
+# front, so a tall wall never hides one. As many as chest_chance of the open cells would give.
+# Chests only go where the player can walk to: in the largest connected area (trees and cones are
+# already placed), so none ends up sealed in a pit or a pocket between walls.
+func _place_chests(rng: RandomNumberGenerator, keep_clear: Dictionary) -> void:
+	var area := _largest_area()
+	var spots: Array[Vector2i] = _open_cells.filter(func(c): return not keep_clear.has(c) and area.has(c) and _is_chest_spot(c))
+	var count := mini(roundi(chest_chance * _open_cells.size()), spots.size())
+	for i in count:
+		var cell: Vector2i = spots.pop_at(rng.randi() % spots.size())
+		if _grid.is_point_solid(cell):  # a chest just placed next to it took a front cell
+			continue
+		var chest := chest_scene.instantiate()
+		chest.position = ground.map_to_local(cell)
+		chest.locked = rng.randf() < locked_chest_chance
+		chest.refused.connect(func(): float_text(chest.position, "Needs a key"))
+		chest.unlocked.connect(func(): float_text(chest.position, "Key used"))
+		chest.get_node("LootDrop").dropped.connect(_pop_items)
+		chest.get_node("LootDrop").dropped.connect(chest_opened.emit.unbind(1))
+		objects.add_child(chest)
+		_grid.set_point_solid(cell, true)
+		_face_open_side(rng, chest, cell)
+
+# A wall right behind `cell` (up the screen) and nothing standing in front of it (down the screen)
+func _is_chest_spot(cell: Vector2i) -> bool:
+	if _grid.is_point_solid(cell):
+		return false
+	var walled := false
+	for dx in range(-1, 2):
+		for dy in range(-1, 2):
+			var near := cell + Vector2i(dx, dy)
+			var screen_y := (ground.map_to_local(near) - ground.map_to_local(cell)).y
+			if screen_y > 0.0 and (not _grid.is_in_boundsv(near) or _grid.is_point_solid(near)):
+				return false  # something in front could hide it
+			if screen_y < 0.0 and absi(dx) + absi(dy) == 1 and _is_wall_cell(near):
+				walled = true
+	return walled
+
+# A wall or the map edge (cones and trees are not walls)
+func _is_wall_cell(cell: Vector2i) -> bool:
+	if not _grid.is_in_boundsv(cell):
+		return true
+	return walls.get_cell_source_id(cell) != -1 and walls.get_cell_atlas_coords(cell) != theme.cone_tile
+
+# Turn a chest with its back to the wall: it opens onto the free cell opposite a wall (one of them at
+# random, if it stands in a corner)
+func _face_open_side(rng: RandomNumberGenerator, chest: Node2D, cell: Vector2i) -> void:
+	var free: Array[Vector2i] = []
+	for d: Vector2i in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+		if _is_wall_cell(cell - d) and _grid.is_in_boundsv(cell + d) and not _grid.is_point_solid(cell + d):
+			free.append(d)
+	if free.is_empty():  # _is_chest_spot() makes sure there is one
+		free = [Vector2i.DOWN]
+	var d: Vector2i = free[rng.randi() % free.size()]
+	var toward := ground.map_to_local(cell + d) - ground.map_to_local(cell)  # on screen
+	var opens_up := toward.y < 0.0
+	chest.face(opens_up, (toward.x > 0.0) != opens_up)
 
 # Steps from `start` to every walkable cell it connects to (cell -> steps)
 func _walk_distances(start: Vector2i) -> Dictionary:

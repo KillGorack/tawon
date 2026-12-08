@@ -1,38 +1,143 @@
 extends Node
-## What the player carries (the bag, up to the carry_limit stat of each item) and what is kept in the home
-## chest (the stash, no limit). Both are kept between worlds and saved to save_path on every change.
-## Every item file in ITEMS_DIR is known; the save stores item id -> count per section.
+## What the player carries and what is kept in the home chest, saved to save_path on every change.
+## Carried things are in slots, each holding one item up to its stack_size:
+## - the belt (the bottom bar, keys 1-9): BELT_SLOTS slots of usable items, the only things that can be used.
+##   A belt slot keeps its item when it runs out, so pickups of that item refill it.
+## - the belly: BELLY_SLOTS slots of anything. Emptied slots are freed.
+## - the body: one slot per body part (BODY_PARTS), each taking only a PartData of that part; an empty
+##   slot shows the robot's own part.
+## Pickups top up belt slots of the same item first, then the belly; with no room they stay on the floor.
+## The home chest (the stash) holds any amount of each item.
+## Body parts (PartData) are one of a kind: each rolls a grade (GRADES) and its affixes (from AFFIXES_DIR)
+## when it is first carried, kept with it wherever it goes; the chest keeps them one by one.
+## Stock: a prefix. Tuned: a prefix and a different suffix. Bespoke: both, BESPOKE_BOOST times bigger.
+## The equipped parts' rolls are added to the robot's stats (Stats.set_gear).
 
 signal changed
 
 const ITEMS_DIR := "res://Items/data/"
+const AFFIXES_DIR := "res://Items/affixes/"
+const BELT_SLOTS := 9
+const BELLY_SLOTS := 32
+const BELT := &"belt"
+const BELLY := &"belly"
+const BODY := &"body"
+const CHEST := &"chest"
+const BODY_PARTS: Array[StringName] = [&"head", &"core", &"weapon_arm", &"claw_arm", &"left_leg", &"right_leg"]
+const GRADES := ["Stock", "Tuned", "Bespoke"]
+const GRADE_CHANCES := [0.70, 0.25, 0.05]  # how often a new part rolls each grade
+const BESPOKE := 2  # the grade in GRADES
+const BESPOKE_BOOST := 1.5
 var save_path := "user://inventory.cfg"
 
+class Stack:
+	var id := &""  # &"" = an empty slot
+	var n := 0
+	var rolls := {}  # a body part's: {grade, prefix, prefix_value, [suffix, suffix_value], depth} (affixes by stat)
+
 var _items := {}  # id -> ItemData
-var _bag := {}    # id -> int
-var _stash := {}  # id -> int
+var _affixes := {}  # stat -> AffixData
+var _stash := {}  # id -> int (not body parts)
+var _stash_parts: Array = []  # body parts in the chest: {id, rolls} each
+var _slots := {BELT: [], BELLY: [], BODY: []}  # where -> Array of Stack
 
 func _ready() -> void:
 	for file in ResourceLoader.list_directory(ITEMS_DIR):
 		var item := load(ITEMS_DIR + file) as ItemData
 		if item:
 			_items[item.id] = item
+	for file in ResourceLoader.list_directory(AFFIXES_DIR):
+		var affix := load(AFFIXES_DIR + file) as AffixData
+		if affix:
+			_affixes[affix.stat] = affix
 	load_saved()
 
 func get_item(id: StringName) -> ItemData:
 	return _items[id]
 
+# The slots of the belt, belly or body (read them; change them through the functions here)
+func slots(where: StringName) -> Array:
+	return _slots[where]
+
+func item_in(where: StringName, index: int) -> ItemData:
+	var s: Stack = _slots[where][index]
+	return _items[s.id] if s.id != &"" else null
+
+# What is at a place: a slot's item, or in the chest an item id or a body part's index (stash_parts)
+func item_at(where: StringName, key) -> ItemData:
+	if where == CHEST:
+		return _items[_stash_parts[key].id] if key is int else _items[key]
+	return item_in(where, key)
+
+# The body parts in the chest: {id, rolls} each, in the order they were stored
+func stash_parts() -> Array:
+	return _stash_parts
+
+# The rolls of the body part at a place (as item_at); {} for other items
+func rolls_at(where: StringName, key) -> Dictionary:
+	if where == CHEST:
+		return _stash_parts[key].rolls if key is int else {}
+	return _slots[where][key].rolls
+
+func is_bespoke(rolls: Dictionary) -> bool:
+	return rolls.get("grade", 0) == BESPOKE
+
+# A body part's full name ("Robust Weapon Arm of Longevity"); other items (no rolls): their name
+func full_name(item: ItemData, rolls: Dictionary) -> String:
+	if rolls.is_empty():
+		return item.display_name
+	var text := "%s %s" % [_affixes[rolls.prefix].prefix, item.display_name]
+	return text + " " + _affixes[rolls.suffix].suffix if rolls.has("suffix") else text
+
+# A body part's tint: its prefix's colour (transparent: none)
+func tint(rolls: Dictionary) -> Color:
+	return _affixes[rolls.prefix].color if rolls.has("prefix") else Color(1, 1, 1, 0)
+
+# A body part's rolled stats as they read: prefix first ("+24 max life", "+2% attack speed")
+func roll_lines(rolls: Dictionary) -> PackedStringArray:
+	var lines := PackedStringArray()
+	if rolls.has("prefix"):
+		lines.append(_affixes[rolls.prefix].text(rolls.prefix_value))
+	if rolls.has("suffix"):
+		lines.append(_affixes[rolls.suffix].text(rolls.suffix_value))
+	return lines
+
+# A new body part's grade and stats, each rolled in its range and grown by the depth it is found at
+# (the current one)
+func _roll() -> Dictionary:
+	var grade := _roll_grade()
+	var boost := BESPOKE_BOOST if grade == BESPOKE else 1.0
+	var stats := _affixes.keys()
+	stats.shuffle()
+	var rolls := {grade = grade, depth = Stats.depth,
+		prefix = stats[0], prefix_value = _affixes[stats[0]].roll(true, Stats.depth, boost)}
+	if grade > 0:
+		rolls.suffix = stats[1]
+		rolls.suffix_value = _affixes[stats[1]].roll(false, Stats.depth, boost)
+	return rolls
+
+func _roll_grade() -> int:
+	var r := randf()
+	for grade in GRADES.size():
+		r -= GRADE_CHANCES[grade]
+		if r < 0.0:
+			return grade
+	return 0
+
+# Carried in total (belt and belly)
 func count(item: ItemData) -> int:
-	return _bag.get(item.id, 0)
+	var total := 0
+	for where in [BELT, BELLY]:
+		for s: Stack in _slots[where]:
+			if s.id == item.id:
+				total += s.n
+	return total
 
 func stashed(item: ItemData) -> int:
 	return _stash.get(item.id, 0)
 
-func carry_limit() -> int:
-	return int(Stats.value(&"carry_limit"))
-
 func can_carry(item: ItemData) -> bool:
-	return count(item) < carry_limit()
+	return _room(item) > 0
 
 # Every known item, by sort_order
 func all_items() -> Array[ItemData]:
@@ -41,70 +146,286 @@ func all_items() -> Array[ItemData]:
 	list.sort_custom(func(a, b): return a.sort_order < b.sort_order)
 	return list
 
-# Items in the bag, by sort_order
-func held() -> Array[ItemData]:
-	var list: Array[ItemData] = []
-	list.assign(all_items().filter(func(item): return count(item) > 0))
-	return list
-
-# Adds up to the carry limit; returns how many fit
+# A pickup: tops up the belt, then the belly; returns how many fit
 func add(item: ItemData, amount := 1) -> int:
-	var fits := mini(amount, carry_limit() - count(item))
+	var fits := _put(item, amount)
 	if fits > 0:
-		_bag[item.id] = count(item) + fits
 		_changed()
 	return fits
 
+# Spends carried ones (a Reset Token), from the belly first; false if there are not enough
 func remove(item: ItemData, amount := 1) -> bool:
 	if count(item) < amount:
 		return false
-	_bag[item.id] = count(item) - amount
+	for where in [BELLY, BELT]:
+		for s: Stack in _slots[where]:
+			if s.id == item.id and amount > 0:
+				var used := mini(s.n, amount)
+				s.n -= used
+				amount -= used
+		_tidy(where)
 	_changed()
 	return true
 
-# Bag -> home chest: `amount` of it, or all of it (-1)
-func store(item: ItemData, amount := -1) -> void:
-	var moving := count(item) if amount < 0 else mini(amount, count(item))
-	_stash[item.id] = stashed(item) + moving
-	_bag[item.id] = count(item) - moving
+# On the belt in total
+func belt_count(item: ItemData) -> int:
+	var total := 0
+	for s: Stack in _slots[BELT]:
+		if s.id == item.id:
+			total += s.n
+	return total
+
+# Uses one of the item from the first belt slot that has it; false if none is on the belt
+func spend_from_belt(item: ItemData) -> bool:
+	for i in BELT_SLOTS:
+		if _slots[BELT][i].id == item.id and remove_from_belt(i):
+			return true
+	return false
+
+# Uses one from a belt slot; false if it is empty
+func remove_from_belt(index: int) -> bool:
+	var s: Stack = _slots[BELT][index]
+	if s.n <= 0:
+		return false
+	s.n -= 1
+	_changed()
+	return true
+
+# Destroys the body part at where/key (belly or body slot, or chest part index); other items stay
+func destroy(where: StringName, key: Variant) -> void:
+	if not item_at(where, key) is PartData:
+		return
+	if where == CHEST:
+		_stash_parts.remove_at(key)
+	else:
+		_slots[where][key].n = 0
+		_tidy(where)
 	_changed()
 
-# Home chest -> bag: `amount` of it, or as many as fit (-1); never past the carry limit
-func take(item: ItemData, amount := -1) -> void:
-	var fits := mini(stashed(item), carry_limit() - count(item))
-	var moving := fits if amount < 0 else mini(amount, fits)
-	_stash[item.id] = stashed(item) - moving
-	_bag[item.id] = count(item) + moving
+# Whether item may go in that slot: the belt takes usable items, a body slot only its own part
+func fits(where: StringName, index: int, item: ItemData) -> bool:
+	match where:
+		BELT:
+			return item.is_usable()
+		BODY:
+			return item is PartData and item.part == BODY_PARTS[index]
+	return true
+
+# Moves a stack (or `amount` of it; -1 = all) from a belt, belly or body slot (key: its index) or from the
+# chest (key: the item id, or a body part's index in stash_parts) to another slot or the chest (key
+# ignored). Onto the same item it tops it up; onto an empty slot it moves there; slot onto slot with
+# another item, they swap (when each fits).
+# Returns how many moved.
+func move(from: StringName, from_key, to: StringName, to_key, amount := -1) -> int:
+	var src: Stack
+	if from == CHEST:
+		src = Stack.new()
+		if from_key is int:
+			src.id = _stash_parts[from_key].id
+			src.n = 1
+			src.rolls = _stash_parts[from_key].rolls
+		else:
+			src.id = from_key
+			src.n = stashed(_items[from_key])
+	else:
+		src = _slots[from][from_key]
+	if src.id == &"" or (from == to and from_key == to_key):
+		return 0
+	var item: ItemData = _items[src.id]
+	var n := src.n if amount < 0 else mini(amount, src.n)
+	if to == CHEST:
+		if from == CHEST:
+			return 0
+		if item is PartData:
+			_stash_parts.append({id = src.id, rolls = src.rolls})
+		else:
+			_stash[src.id] = stashed(item) + n
+		src.n -= n
+	else:
+		var dst: Stack = _slots[to][to_key]
+		if not fits(to, to_key, item):
+			return 0
+		if dst.id == src.id and item.stack_size > 1:  # top up
+			n = mini(n, item.stack_size - dst.n)
+			dst.n += n
+			src.n -= n
+		elif dst.id == &"":
+			n = mini(n, item.stack_size)
+			dst.id = src.id
+			dst.n = n
+			dst.rolls = src.rolls
+			src.n -= n
+			if from == BELT and src.n == 0:  # the belt slot itself moved
+				src.id = &""
+		elif from != CHEST and n == src.n and fits(from, from_key, _items[dst.id]):  # swap
+			var other := [dst.id, dst.n, dst.rolls]
+			dst.id = src.id
+			dst.n = src.n
+			dst.rolls = src.rolls
+			src.id = other[0]
+			src.n = other[1]
+			src.rolls = other[2]
+			n = dst.n
+		else:
+			return 0
+	if from == CHEST:
+		if from_key is int:
+			_stash_parts.remove_at(from_key)
+		else:
+			_stash[src.id] = src.n
+	_tidy(from)
+	_tidy(to)
+	_changed()
+	return n
+
+# Chest -> carried, as a pickup would go (belt first); `amount` or as many as fit (-1)
+func take(item: ItemData, amount := -1) -> int:
+	var moved := _put(item, stashed(item) if amount < 0 else mini(amount, stashed(item)))
+	_stash[item.id] = stashed(item) - moved
+	_changed()
+	return moved
+
+# Everything in the belly -> the chest (the belt is left as it is); returns item -> amount moved
+func store_all() -> Dictionary:
+	var moves := {}
+	for s: Stack in _slots[BELLY]:
+		if s.id != &"":
+			moves[_items[s.id]] = moves.get(_items[s.id], 0) + s.n
+			if _items[s.id] is PartData:
+				_stash_parts.append({id = s.id, rolls = s.rolls})
+			else:
+				_stash[s.id] = _stash.get(s.id, 0) + s.n
+			s.n = 0
+	_tidy(BELLY)
+	_changed()
+	return moves
+
+# A belt slot dragged off the belt: what it holds goes to the belly, then the slot is freed (it stays
+# if the belly has no room for all of it)
+func clear_belt_slot(index: int) -> void:
+	var s: Stack = _slots[BELT][index]
+	if s.id == &"":
+		return
+	var item: ItemData = _items[s.id]
+	s.n -= _put_in(BELLY, item, s.n)
+	if s.n == 0:
+		s.id = &""
 	_changed()
 
-func store_all() -> void:
-	for item in held():
-		_stash[item.id] = stashed(item) + count(item)
-		_bag[item.id] = 0
-	_changed()
+# How many more of item could be carried
+func _room(item: ItemData) -> int:
+	var room := 0
+	for s: Stack in _slots[BELT]:
+		if s.id == item.id:
+			room += item.stack_size - s.n
+	for s: Stack in _slots[BELLY]:
+		if s.id == item.id or s.id == &"":
+			room += item.stack_size - s.n
+	return room
+
+# Belt slots of the item, then the belly; returns how many fit
+func _put(item: ItemData, amount: int) -> int:
+	var fits := 0
+	for s: Stack in _slots[BELT]:
+		if s.id == item.id:
+			var n := mini(amount - fits, item.stack_size - s.n)
+			s.n += n
+			fits += n
+	return fits + _put_in(BELLY, item, amount - fits)
+
+# Into stacks of the item first, then empty slots
+func _put_in(where: StringName, item: ItemData, amount: int) -> int:
+	var fits := 0
+	for empty in [false, true]:
+		for s: Stack in _slots[where]:
+			if s.id == (&"" if empty else item.id) and fits < amount:
+				var n := mini(amount - fits, item.stack_size - s.n)
+				s.id = item.id
+				s.n += n
+				fits += n
+				if item is PartData and s.rolls.is_empty():  # a new one: its stats are rolled now
+					s.rolls = _roll()
+	return fits
+
+# Belly and body slots at 0 are freed (belt slots keep their item)
+func _tidy(where: StringName) -> void:
+	if where in [BELLY, BODY]:
+		for s: Stack in _slots[where]:
+			if s.n <= 0:
+				s.id = &""
+				s.n = 0
+				s.rolls = {}
 
 func load_saved() -> void:
-	_bag.clear()
 	_stash.clear()
+	_stash_parts.clear()
+	for where in _slots:
+		_slots[where].clear()
+		for i in {BELT: BELT_SLOTS, BELLY: BELLY_SLOTS, BODY: BODY_PARTS.size()}[where]:
+			_slots[where].append(Stack.new())
 	var file := ConfigFile.new()
 	if file.load(save_path) == OK:
-		_read(file, "items", _bag)  # saves from before the home chest
-		_read(file, "bag", _bag)
 		_read(file, "stash", _stash)
+		for where in _slots:
+			var ids: PackedStringArray = file.get_value(where, "ids", PackedStringArray())
+			var counts: PackedInt32Array = file.get_value(where, "counts", PackedInt32Array())
+			var rolls: Array = file.get_value(where, "rolls", [])
+			for i in mini(ids.size(), _slots[where].size()):
+				var id := StringName(ids[i])
+				if _items.has(id) and fits(where, i, _items[id]):
+					_slots[where][i].id = id
+					_slots[where][i].n = mini(counts[i] if i < counts.size() else 0, _items[id].stack_size)
+					_slots[where][i].rolls = _valid_rolls(rolls[i] if i < rolls.size() else {}, _items[id])
+		for part in file.get_value("stash_parts", "list", []):
+			if _items.has(StringName(part.id)):
+				_stash_parts.append({id = StringName(part.id), rolls = _valid_rolls(part.rolls, _items[StringName(part.id)])})
+		_tidy(BELLY)
+		_tidy(BODY)
+	_push_gear()
 	changed.emit()
+
+# Saved rolls, if they still name affixes that exist; a body part without them rolls new ones
+func _valid_rolls(rolls: Dictionary, item: ItemData) -> Dictionary:
+	if not item is PartData:
+		return {}
+	if rolls.has("prefix") and _affixes.has(rolls.prefix) and _affixes.has(rolls.get("suffix", rolls.prefix)):
+		return rolls
+	return _roll()
+
+# The equipped parts' rolls -> the robot's stats
+func _push_gear() -> void:
+	var bonuses := []
+	for s: Stack in _slots[BODY]:
+		if not s.rolls.is_empty():
+			bonuses.append([s.rolls.prefix, s.rolls.prefix_value, _affixes[s.rolls.prefix].percent])
+			if s.rolls.has("suffix"):
+				bonuses.append([s.rolls.suffix, s.rolls.suffix_value, _affixes[s.rolls.suffix].percent])
+	Stats.set_gear(bonuses)
 
 func _read(file: ConfigFile, section: String, into: Dictionary) -> void:
 	if not file.has_section(section):
 		return
 	for id in file.get_section_keys(section):
 		if _items.has(StringName(id)):
-			into[StringName(id)] = int(file.get_value(section, id))
+			into[StringName(id)] = into.get(StringName(id), 0) + int(file.get_value(section, id))
 
 func _changed() -> void:
 	var file := ConfigFile.new()
-	for id in _bag:
-		file.set_value("bag", id, _bag[id])
 	for id in _stash:
-		file.set_value("stash", id, _stash[id])
+		if _stash[id] > 0:
+			file.set_value("stash", id, _stash[id])
+	for where in _slots:
+		var ids := PackedStringArray()
+		var counts := PackedInt32Array()
+		var rolls := []
+		for s: Stack in _slots[where]:
+			ids.append(s.id)
+			counts.append(s.n)
+			rolls.append(s.rolls)
+		file.set_value(where, "ids", ids)
+		file.set_value(where, "counts", counts)
+		file.set_value(where, "rolls", rolls)
+	file.set_value("stash_parts", "list", _stash_parts)
 	file.save(save_path)
+	_push_gear()
 	changed.emit()

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AffixData" format=3]
+
+[ext_resource type="Script" path="res://Items/_scripts/affix_data.gd" id="1_affix"]
+
+[resource]
+script = ExtResource("1_affix")
+stat = &"frost_power"
+label = "frost damage & duration"
+percent = true
+prefix = "Supernatural"
+suffix = "of Sorcery"
+prefix_min = 0.05
+prefix_max = 0.12
+suffix_min = 0.02
+suffix_max = 0.04
+step = 0.01
+color = Color(0.3, 0.55, 0.95, 1)

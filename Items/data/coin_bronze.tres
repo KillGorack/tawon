@@ -11,6 +11,7 @@ id = &"coin_bronze"
 display_name = "Bronze Coin"
 texture = ExtResource("2_tex")
 rows = 13
+stack_size = 9999
 currency = true
 light_color = Color(1, 0.55, 0.25, 1)
 sound = ExtResource("3_sound")

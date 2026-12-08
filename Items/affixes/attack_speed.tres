@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AffixData" format=3]
+
+[ext_resource type="Script" path="res://Items/_scripts/affix_data.gd" id="1_affix"]
+
+[resource]
+script = ExtResource("1_affix")
+stat = &"attack_speed"
+label = "attack speed"
+percent = true
+prefix = "Rapid-fire"
+suffix = "of Rapidity"
+prefix_min = 0.04
+prefix_max = 0.1
+suffix_min = 0.01
+suffix_max = 0.03
+step = 0.01
+color = Color(1, 0.85, 0.2, 1)

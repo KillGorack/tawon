@@ -8,9 +8,11 @@ extends CharacterBody2D
 @export var total_angles := 8
 @export var frames_per_angle := 13
 @export var anim_speed := 0.09  # walk frames per pixel moved
-# Placeholder idle: frames swapped slowly, facing the last direction.
+# Standing still: these frames of the walk swapped at idle_fps, facing the last direction;
+# while the sprite shows idle_animation (a real idle loop), every frame of its row in turn instead
 @export var idle_frames: Array[int] = [3, 9]
 @export var idle_fps := 1.5
+@export var idle_animation := &""
 
 const ARRIVE_DISTANCE := 6.0
 const PUSH_DECAY := 1500.0  # how fast a knockback dies out, px/s per second
@@ -54,5 +56,6 @@ func _update_animation(direction: Vector2) -> void:
 		frame_in_row = int(fmod(walk_distance * anim_speed, frames_per_angle))
 	else:
 		var tick := int(Time.get_ticks_msec() / 1000.0 * idle_fps)
-		frame_in_row = idle_frames[tick % idle_frames.size()]
+		var looping: bool = idle_animation != &"" and sprite.get(&"animation") == idle_animation
+		frame_in_row = tick % frames_per_angle if looping else idle_frames[tick % idle_frames.size()]
 	sprite.frame = facing * frames_per_angle + frame_in_row

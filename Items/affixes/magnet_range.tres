@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AffixData" format=3]
+
+[ext_resource type="Script" path="res://Items/_scripts/affix_data.gd" id="1_affix"]
+
+[resource]
+script = ExtResource("1_affix")
+stat = &"magnet_range"
+label = "px pickup range"
+percent = false
+prefix = "Absorbing"
+suffix = "of Attraction"
+prefix_min = 20
+prefix_max = 60
+suffix_min = 8
+suffix_max = 20
+step = 1
+color = Color(0.95, 0.75, 0.3, 1)

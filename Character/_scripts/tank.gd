@@ -69,13 +69,13 @@ func _physics_process(delta: float) -> void:
 	elif path.is_empty() and _repath_left <= 0.0:
 		_repath_left = randf_range(1.5, 4.0)  # pause, then wander somewhere nearby
 		path = find_path.call(position, random_cell_near.call(position, wander_cells))
-	walk(path_direction(), delta)
+	walk(Vector2.ZERO if stunned() else path_direction(), delta)
 
 	turret.frame = row_for(position.direction_to(player.position)) if _engaged else facing
 	turret.position = sprite.position + TURRET_OFFSETS[facing]
 	turret.offset = TURRET_PIVOTS[turret.frame]
 
 	_fire_left -= delta
-	if _engaged and distance <= fire_range and _fire_left <= 0.0:
+	if _engaged and distance <= fire_range and _fire_left <= 0.0 and not stunned():
 		_fire_left = fire_seconds
 		fire.call(position, player.position)

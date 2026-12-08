@@ -2,17 +2,20 @@
 
 [ext_resource type="Script" path="res://Items/_scripts/stash.gd" id="1_chest"]
 [ext_resource type="Texture2D" uid="uid://3dsumqkj0my4" path="res://Grapics/spritesheets/treasure_chest.png" id="2_chest"]
+[ext_resource type="AudioStream" uid="uid://d0rjxa8swaxui" path="res://Audio/sfx/chest_creak.ogg" id="9_creak"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_body"]
 radius = 30.0
 
 [node name="Stash" type="StaticBody2D"]
 script = ExtResource("1_chest")
+open_sound = ExtResource("9_creak")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
 position = Vector2(0, -42)
 texture = ExtResource("2_chest")
 hframes = 9
+vframes = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("CircleShape2D_body")

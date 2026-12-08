@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AffixData" format=3]
+
+[ext_resource type="Script" path="res://Items/_scripts/affix_data.gd" id="1_affix"]
+
+[resource]
+script = ExtResource("1_affix")
+stat = &"resist_fire"
+label = "% fire resistance"
+percent = false
+prefix = "Waterproof"
+suffix = "of the Iceberg"
+prefix_min = 4
+prefix_max = 10
+suffix_min = 1
+suffix_max = 4
+step = 1
+color = Color(1, 0.55, 0.15, 1)

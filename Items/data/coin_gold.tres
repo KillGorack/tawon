@@ -13,6 +13,7 @@ texture = ExtResource("2_tex")
 rows = 13
 row = 2
 sort_order = 2
+stack_size = 9999
 currency = true
 light_color = Color(1, 0.85, 0.3, 1)
 sound = ExtResource("3_sound")

@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="WeaponSettings" format=3 uid="uid://2b6oh4gukohp"]
 
 [ext_resource type="Script" uid="uid://btmrsci6vxuof" path="res://Weapons/_scripts/weapon_settings.gd" id="1_weapon"]
+[ext_resource type="AudioStream" uid="uid://oc2x6ddusi2c" path="res://Audio/sfx/frozen_gale.ogg" id="9_sound"]
 
 [resource]
 script = ExtResource("1_weapon")
@@ -14,3 +15,4 @@ damage = 5.0
 energy = 5.0
 radius = 260.0
 chills = true
+sound = ExtResource("9_sound")

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AffixData" format=3]
+
+[ext_resource type="Script" path="res://Items/_scripts/affix_data.gd" id="1_affix"]
+
+[resource]
+script = ExtResource("1_affix")
+stat = &"aegis_seconds"
+label = "s longer Frost Aegis"
+percent = false
+prefix = "Everlasting"
+suffix = "of Deliverance"
+prefix_min = 0.2
+prefix_max = 0.6
+suffix_min = 0.1
+suffix_max = 0.2
+step = 0.1
+color = Color(0.45, 0.8, 1, 1)

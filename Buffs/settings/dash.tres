@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuffSettings" format=3]
+
+[ext_resource type="Script" path="res://Buffs/_scripts/buff_settings.gd" id="1_buff"]
+
+[resource]
+script = ExtResource("1_buff")
+id = &"dash"
+innate = true
+display_name = "Dash"
+sort_order = -1
+key = 32
+stat_prefix = &"dash"
+seconds = 0.35
+energy = 15.0
+cooldown = 2.0
+distance = 260.0

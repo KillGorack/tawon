@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AffixData" format=3]
+
+[ext_resource type="Script" path="res://Items/_scripts/affix_data.gd" id="1_affix"]
+
+[resource]
+script = ExtResource("1_affix")
+stat = &"wave_radius"
+label = "Frozen Gale radius"
+percent = true
+prefix = "Sweeping"
+suffix = "of Breadth"
+prefix_min = 0.05
+prefix_max = 0.15
+suffix_min = 0.02
+suffix_max = 0.05
+step = 0.01
+color = Color(0.85, 0.95, 1, 1)

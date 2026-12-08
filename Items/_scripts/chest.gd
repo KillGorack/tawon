@@ -13,6 +13,7 @@ const KEY_SIGN_Y := -112.0  # the spinning key, over the lid
 const GLOW := preload("res://Grapics/glow.tres")
 
 @export var open_seconds := 0.6
+@export var open_sound: AudioStream
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var loot_drop: LootDrop = $LootDrop
@@ -45,19 +46,25 @@ func _process(_delta: float) -> void:
 		var key := Inventory.get_item(KEY_ITEM)
 		_key_sign.frame = key.row * key.columns + int(Time.get_ticks_msec() / 1000.0 * KEY_SPIN_FPS) % key.columns
 
+# Which way its lid opens, on screen: the sheet's top row opens down-left, its bottom row up-right;
+# flipped, the other side (down-right, up-left)
+func face(opens_up: bool, flipped: bool) -> void:
+	sprite.frame = sprite.hframes if opens_up else 0
+	sprite.flip_h = flipped
+
 func can_interact() -> bool:
 	return not _is_open
 
 # Whether clicking it can open it (a locked one needs a key)
 func can_open() -> bool:
-	return not locked or Inventory.count(Inventory.get_item(KEY_ITEM)) > 0
+	return not locked or Inventory.belt_count(Inventory.get_item(KEY_ITEM)) > 0
 
 func interact() -> void:
 	if _is_open:
 		return
 	var bonus := 0.0
 	if locked:
-		if not Inventory.remove(Inventory.get_item(KEY_ITEM)):
+		if not Inventory.spend_from_belt(Inventory.get_item(KEY_ITEM)):
 			refused.emit()
 			var shake := create_tween()  # rattle the lid
 			for x in [-4.0, 4.0, -3.0, 0.0]:
@@ -69,6 +76,7 @@ func interact() -> void:
 		_key_sign = null
 		unlocked.emit()
 	_is_open = true
+	Music.play_sfx(open_sound)
 	var tween := create_tween()
-	tween.tween_property(sprite, "frame", sprite.hframes - 1, open_seconds)
+	tween.tween_property(sprite, "frame", sprite.frame_coords.y * sprite.hframes + sprite.hframes - 1, open_seconds)
 	tween.tween_callback(loot_drop.drop.bind(null, bonus))

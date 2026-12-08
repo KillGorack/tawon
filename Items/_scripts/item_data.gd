@@ -9,9 +9,9 @@ extends Resource
 @export var columns := 16
 @export var rows := 8
 @export var row := 0
-@export var sort_order := 0  # position in the HUD, lowest first
-@export var currency := false  # coins: counted in the wallet, not given a slot
-@export var secret := false  # left out of the wallet until the player has one
+@export var sort_order := 0  # position in the home chest, lowest first
+@export var stack_size := 50  # most in one belt or belly slot
+@export var currency := false  # coins and gems: counted as coins found in a world
 @export var life := 0  # life restored when used
 @export var energy := 0  # energy restored when used
 @export var teleports_home := false  # using it takes the player to their home space
@@ -48,6 +48,6 @@ func icon() -> Texture2D:
 	atlas.region = Rect2(Vector2(0, row * cell_size().y), cell_size())
 	return atlas
 
-# Gets a slot in the belt (and can be used with its number key; a key is spent on a locked chest instead)
+# Can go on the belt and be used from there (a key: spent from the belt on a locked chest)
 func is_usable() -> bool:
 	return life > 0 or energy > 0 or teleports_home or opens_locks

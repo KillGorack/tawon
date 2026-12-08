@@ -1,5 +1,6 @@
 extends Node2D
-## Small health bar drawn above a creature, with its name just above. Hidden until it has taken damage.
+## Small health bar drawn above a creature, with its name just above. Hidden until it has taken damage
+## or the mouse is over it (set_hovered); always hidden once it is dead.
 
 const SIZE := Vector2(48, 6)
 const BACK := Color("1b100a")  # Near Black
@@ -13,11 +14,19 @@ var title := ""
 var title_color := Color.WHITE
 var title_glows := false  # pulses (a boss)
 var _fraction := 1.0
+var _hovered := false
 
 func set_fraction(fraction: float) -> void:
-	visible = fraction < 1.0
 	_fraction = clampf(fraction, 0.0, 1.0)
+	_update_visible()
 	queue_redraw()
+
+func set_hovered(hovered: bool) -> void:
+	_hovered = hovered
+	_update_visible()
+
+func _update_visible() -> void:
+	visible = _fraction > 0.0 and (_fraction < 1.0 or _hovered)
 
 func _process(_delta: float) -> void:
 	if title_glows and visible:

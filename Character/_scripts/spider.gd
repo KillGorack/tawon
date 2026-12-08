@@ -43,10 +43,10 @@ func _physics_process(delta: float) -> void:
 		_repath_left = randf_range(1.0, 3.0)  # pause, then wander somewhere nearby
 		var home: Node2D = pack[0] if not pack.is_empty() and is_instance_valid(pack[0]) else self  # a pack keeps near its boss
 		path = find_path.call(position, random_cell_near.call(home.position, wander_cells))
-	walk(path_direction(), delta)
+	walk(Vector2.ZERO if stunned() else path_direction(), delta)
 
 	_bite_left -= delta
-	if _bite_left <= 0.0 and bite_area.overlaps_body(player):
+	if _bite_left <= 0.0 and not stunned() and bite_area.overlaps_body(player):
 		_bite_left = bite_seconds
 		bit.emit(position)
 
