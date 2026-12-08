@@ -500,16 +500,20 @@ func _skill_card(skill: SkillData, accent: Color) -> PanelContainer:
 	var value := Label.new()
 	value.theme_type_variation = &"SkillText"
 	value.custom_minimum_size = Vector2(250, 0)
+	var bonus := Stats.bonus_levels(skill)
+	var working := level + bonus  # with the parts' bonus levels
 	if level == 0:
 		value.text = "First point: " + skill.effect_text(1)
 	elif skill.max_level == 0 or level < skill.max_level:
-		var now := skill.effect_lines(level)
-		var next := skill.effect_lines(level + 1)
+		var now := skill.effect_lines(working)
+		var next := skill.effect_lines(working + 1)
 		for i in now.size():
 			now[i] += "   (next %s)" % next[i].get_slice(" ", 0)
 		value.text = "\n".join(now)
 	else:
-		value.text = skill.effect_text(level) + "   (max)"
+		value.text = skill.effect_text(working) + "   (max)"
+	if bonus > 0:
+		value.text += "\n+%d from parts" % bonus
 	progress.add_child(value)
 
 	var plus := Button.new()

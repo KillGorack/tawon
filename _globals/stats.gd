@@ -4,6 +4,9 @@ extends Node
 ## The base values are BASE plus the numbers in the weapon and buff files (WeaponSettings, BuffSettings).
 ## XP from kills, chests and new deepest depths fills levels; each level gives one skill point and
 ## ATTRIBUTE_POINTS_PER_LEVEL attribute points (spent in the "attributes" tab: Vitality, Energy, Strength, Agility).
+## Equipped body parts add their rolled stats (set_gear), and can add levels to skills: "skills_<tab>"
+## (e.g. skills_frost) and "skills_all" (every tab but attributes), for skills with at least one point,
+## also past max_level.
 ## The current depth is kept too, so a run picks up where it was (also after dying), and the selected attack.
 ## Saved to save_path on every change.
 
@@ -116,8 +119,23 @@ func skills_in(tab: StringName) -> Array[SkillData]:
 	list.sort_custom(func(a, b): return a.sort_order < b.sort_order)
 	return list
 
+# Points spent in the skill
 func skill_level(skill: SkillData) -> int:
 	return _levels.get(skill.id, 0)
+
+# Levels the equipped parts add to a skill: only once it has a point; never to attributes
+func bonus_levels(skill: SkillData) -> int:
+	if skill.tab == ATTRIBUTES or skill_level(skill) == 0:
+		return 0
+	var total := 0.0
+	for bonus in _gear:
+		if bonus[0] == &"skills_all" or bonus[0] == StringName("skills_" + skill.tab):
+			total += bonus[1]
+	return roundi(total)
+
+# The level the skill works at: points spent and the parts' bonus
+func effective_level(skill: SkillData) -> int:
+	return skill_level(skill) + bonus_levels(skill)
 
 # Abilities are learned with their first point
 func knows(id: StringName) -> bool:
@@ -235,8 +253,9 @@ func set_gear(bonuses: Array) -> void:
 func _recalculate() -> void:
 	var bonuses := _gear.duplicate()  # [stat, amount, percent]
 	for id in _levels:
+		var at := effective_level(_skills[id])
 		for bonus in _skills[id].bonuses():  # [stat, per_level, percent]
-			bonuses.append([bonus[0], bonus[1] * _levels[id], bonus[2]])
+			bonuses.append([bonus[0], bonus[1] * at, bonus[2]])
 	for stat in _base:
 		var flat := 0.0
 		var pct := 0.0

@@ -9,7 +9,8 @@ extends Resource
 
 const DEPTH_GROWTH := 0.03
 
-@export var stat: StringName   # a key of Stats.BASE, or a weapon or ability stat (e.g. wave_damage)
+@export var stat: StringName   # a key of Stats.BASE, a weapon or ability stat (e.g. wave_damage), or
+                               # skills_<tab> / skills_all: levels added to skills (Stats.bonus_levels)
 @export var label := ""        # how it reads: "max life"; one starting with "%" reads "+5% fire resistance"
 @export var percent := false
 @export var prefix := ""

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AffixData" format=3]
+
+[ext_resource type="Script" path="res://Items/_scripts/affix_data.gd" id="1_affix"]
+
+[resource]
+script = ExtResource("1_affix")
+stat = &"skills_fire"
+label = "to Fire skills"
+percent = false
+prefix = "Blazing"
+suffix = "of the Inferno"
+prefix_min = 1
+prefix_max = 1
+suffix_min = 1
+suffix_max = 1
+step = 1
+color = Color(1, 0.4, 0.1, 1)
+cap = 4.0
