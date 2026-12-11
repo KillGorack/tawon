@@ -1,17 +1,17 @@
-[gd_resource type="Resource" script_class="AffixData" format=3]
+[gd_resource type="Resource" script_class="AffixData" format=3 uid="uid://0fbetk60i2gx"]
 
-[ext_resource type="Script" path="res://Items/_scripts/affix_data.gd" id="1_affix"]
+[ext_resource type="Script" uid="uid://cggvprob7cdwi" path="res://Items/_scripts/affix_data.gd" id="1_affix"]
 
 [resource]
 script = ExtResource("1_affix")
 stat = &"chill_slow"
+notes = "How much slower a chilled monster moves. Type 5 for +5% (not 0.05): it adds to the base 15%, so 15% becomes 20%. cap: the most one roll can add, also as a plain number."
 label = "% slow on chill"
-percent = false
 prefix = "Shivering"
 suffix = "of Stagnation"
 prefix_min = 3
 prefix_max = 8
 suffix_min = 1
 suffix_max = 3
-step = 1
 color = Color(0.6, 0.8, 0.95, 1)
+cap = 20

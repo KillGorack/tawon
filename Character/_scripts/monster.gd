@@ -10,7 +10,7 @@ signal damaged(amount: float)  # health it lost to a hit (the player's life stea
 
 @export var display_name := ""  # shown over its health bar
 @export var look: CanvasItem
-@export var xp_multiplier := 1  # times Stats.XP_SPIDER when it dies
+@export var xp_multiplier := 1  # times Stats.XP_MONSTER when it dies
 @export var hit_stun := 0.2  # seconds it can't move or attack after a hit (its grade shortens it)
 
 @onready var health_bar = $HealthBar
@@ -97,7 +97,10 @@ func stunned() -> bool:
 
 func _drop_loot() -> void:
 	for i in (grade.loot_rolls if grade else 1):
-		$LootDrop.drop()
+		if i == 0 and grade:  # the one chance of a body part comes with the first roll
+			$LootDrop.drop(null, 0.0, grade.part_chance, grade.item_level_bonus)
+		else:
+			$LootDrop.drop()
 	if skin and skin.extra_loot:
 		$LootDrop.drop(skin.extra_loot)
 

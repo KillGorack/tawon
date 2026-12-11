@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" path="res://Grapics/menu_background.png" id="2_background"]
 [ext_resource type="PackedScene" path="res://UI/scenes/resource_orb.tscn" id="3_orb"]
 [ext_resource type="Script" path="res://UI/_scripts/minimap.gd" id="4_minimap"]
+[ext_resource type="Script" path="res://UI/_scripts/skill_square.gd" id="5_square"]
 
 [node name="UI" type="Control" unique_id=1094197472]
 layout_mode = 3
@@ -71,6 +72,13 @@ layout_mode = 2
 disabled = true
 text = "Settings"
 
+[node name="CreditsButton" type="Button" parent="Menu/Layout/Sidebar/Margin/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(225, 65)
+layout_mode = 2
+toggle_mode = true
+text = "Credits"
+
 [node name="Quit" type="Button" parent="Menu/Layout/Sidebar/Margin/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(225, 65)
@@ -107,6 +115,31 @@ theme_override_constants/margin_left = 25
 theme_override_constants/margin_top = 25
 theme_override_constants/margin_right = 25
 theme_override_constants/margin_bottom = 25
+
+[node name="Credits" type="PanelContainer" parent="Menu/Layout/Main/Content"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(760, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+theme_type_variation = &"ItemTip"
+
+[node name="Margin" type="MarginContainer" parent="Menu/Layout/Main/Content/Credits"]
+layout_mode = 2
+theme_override_constants/margin_left = 9
+theme_override_constants/margin_top = 13
+theme_override_constants/margin_right = 9
+theme_override_constants/margin_bottom = 13
+
+[node name="Scroll" type="ScrollContainer" parent="Menu/Layout/Main/Content/Credits/Margin"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="CreditsList" type="VBoxContainer" parent="Menu/Layout/Main/Content/Credits/Margin/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 25
 
 [node name="FeedbackBar" type="PanelContainer" parent="Menu/Layout/Main"]
 custom_minimum_size = Vector2(0, 50)
@@ -201,38 +234,19 @@ offset_top = -97.0
 offset_bottom = -25.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_constants/separation = 8
-
-[node name="AttackPrev" type="Button" parent="HUD/BottomBar"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(40, 72)
-layout_mode = 2
-focus_mode = 0
-tooltip_text = "Previous attack (mouse wheel)"
-text = "<"
+theme_override_constants/separation = 25
 
 [node name="Attack" type="Button" parent="HUD/BottomBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(170, 72)
 layout_mode = 2
-focus_mode = 0
-tooltip_text = "Selected attack (right click). Click or use the mouse wheel to switch."
-text = "Shot"
+script = ExtResource("5_square")
 
-[node name="AttackNext" type="Button" parent="HUD/BottomBar"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(40, 72)
-layout_mode = 2
-focus_mode = 0
-tooltip_text = "Next attack (mouse wheel)"
-text = ">"
-
-[node name="Abilities" type="HBoxContainer" parent="HUD/BottomBar"]
+[node name="Slots" type="HBoxContainer" parent="HUD/BottomBar"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Slots" type="HBoxContainer" parent="HUD/BottomBar"]
+[node name="Abilities" type="HBoxContainer" parent="HUD/BottomBar"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8
@@ -345,6 +359,70 @@ custom_minimum_size = Vector2(160, 48)
 layout_mode = 2
 focus_mode = 0
 text = "Close (I)"
+
+[node name="ShopPanel" type="CenterContainer" parent="HUD"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="HUD/ShopPanel"]
+layout_mode = 2
+theme_type_variation = &"Sidebar"
+
+[node name="Margin" type="MarginContainer" parent="HUD/ShopPanel/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 25
+theme_override_constants/margin_top = 25
+theme_override_constants/margin_right = 25
+theme_override_constants/margin_bottom = 25
+
+[node name="Rows" type="VBoxContainer" parent="HUD/ShopPanel/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Header" type="HBoxContainer" parent="HUD/ShopPanel/Panel/Margin/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="HUD/ShopPanel/Panel/Margin/Rows/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Shop"
+
+[node name="Money" type="Label" parent="HUD/ShopPanel/Panel/Margin/Rows/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Offers" type="GridContainer" parent="HUD/ShopPanel/Panel/Margin/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 8
+
+[node name="Footer" type="HBoxContainer" parent="HUD/ShopPanel/Panel/Margin/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Restock" type="Label" parent="HUD/ShopPanel/Panel/Margin/Rows/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"SkillText"
+
+[node name="CloseShop" type="Button" parent="HUD/ShopPanel/Panel/Margin/Rows/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 48)
+layout_mode = 2
+focus_mode = 0
+text = "Close"
 
 [node name="DestroyConfirm" type="CenterContainer" parent="HUD"]
 unique_name_in_owner = true

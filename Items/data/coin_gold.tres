@@ -15,6 +15,7 @@ row = 2
 sort_order = 2
 stack_size = 9999
 currency = true
+value = 25
 light_color = Color(1, 0.85, 0.3, 1)
 sound = ExtResource("3_sound")
 sound_many = ExtResource("4_sounds")

@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_affix")
 stat = &"max_energy"
+notes = "Max energy (base 100). Flat: 20 = +20. cap: flat."
 label = "max energy"
 percent = false
 prefix = "Limitless"
@@ -15,3 +16,4 @@ suffix_min = 3
 suffix_max = 10
 step = 1
 color = Color(0.25, 0.45, 1, 1)
+cap = 100

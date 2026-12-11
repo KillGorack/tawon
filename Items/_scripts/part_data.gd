@@ -9,6 +9,9 @@ extends ItemData
 @export var run_shoot_sheet: Texture2D
 @export var idle_sheet: Texture2D
 @export var dash_sheet: Texture2D
+@export var inherent: AffixData  # a Bespoke part's own extra stat, rolled from inherent_min to inherent_max
+@export var inherent_min := 0.0  # (no depth growth)
+@export var inherent_max := 0.0
 
 const TINT_SHADER := preload("res://Items/shaders/part_tint.gdshader")
 const BESPOKE_GOLD := Color(1.0, 0.78, 0.25)  # a Bespoke part's icon glow and popup

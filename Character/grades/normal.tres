@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="MonsterGrade" format=3]
+[gd_resource type="Resource" script_class="MonsterGrade" format=3 uid="uid://87jo4nrn2j57"]
 
-[ext_resource type="Script" path="res://Character/_scripts/monster_grade.gd" id="1_grade"]
+[ext_resource type="Script" uid="uid://bvhtadl0x5snp" path="res://Character/_scripts/monster_grade.gd" id="1_grade"]
 
 [resource]
 script = ExtResource("1_grade")
 display_name = "Normal"
+part_chance = 0.002

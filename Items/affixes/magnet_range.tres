@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_affix")
 stat = &"magnet_range"
+notes = "How close pickups fly to the robot (base 110 px). Flat pixels: 30 = +30 px. cap: in px."
 label = "px pickup range"
 percent = false
 prefix = "Absorbing"
@@ -15,3 +16,4 @@ suffix_min = 8
 suffix_max = 20
 step = 1
 color = Color(0.95, 0.75, 0.3, 1)
+cap = 150

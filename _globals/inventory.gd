@@ -1,7 +1,7 @@
 extends Node
 ## What the player carries and what is kept in the home chest, saved to save_path on every change.
 ## Carried things are in slots, each holding one item up to its stack_size:
-## - the belt (the bottom bar, keys 1-9): BELT_SLOTS slots of usable items, the only things that can be used.
+## - the belt (the bottom bar, keys 1-4): BELT_SLOTS slots of usable items, the only things that can be used.
 ##   A belt slot keeps its item when it runs out, so pickups of that item refill it.
 ## - the belly: BELLY_SLOTS slots of anything. Emptied slots are freed.
 ## - the body: one slot per body part (BODY_PARTS), each taking only a PartData of that part; an empty
@@ -10,14 +10,17 @@ extends Node
 ## The home chest (the stash) holds any amount of each item.
 ## Body parts (PartData) are one of a kind: each rolls a grade (GRADES) and its affixes (from AFFIXES_DIR)
 ## when it is first carried, kept with it wherever it goes; the chest keeps them one by one.
-## Stock: a prefix. Tuned: a prefix and a different suffix. Bespoke: both, BESPOKE_BOOST times bigger.
+## Stock: a prefix. Tuned: a prefix and a different suffix. Bespoke: both, BESPOKE_BOOST times bigger,
+## and the part's inherent stat (PartData.inherent).
 ## The equipped parts' rolls are added to the robot's stats (Stats.set_gear).
+## Money is the coins and gems carried and in the chest (ItemData.value); the home shop (SHOP) sells
+## from a stock that refills every restock_minutes.
 
 signal changed
 
 const ITEMS_DIR := "res://Items/data/"
 const AFFIXES_DIR := "res://Items/affixes/"
-const BELT_SLOTS := 9
+const BELT_SLOTS := 4
 const BELLY_SLOTS := 32
 const BELT := &"belt"
 const BELLY := &"belly"
@@ -28,18 +31,22 @@ const GRADES := ["Stock", "Tuned", "Bespoke"]
 const GRADE_CHANCES := [0.70, 0.25, 0.05]  # how often a new part rolls each grade
 const BESPOKE := 2  # the grade in GRADES
 const BESPOKE_BOOST := 1.5
+const SHOP: ShopData = preload("res://Items/shop/shop.tres")
 var save_path := "user://inventory.cfg"
 
 class Stack:
 	var id := &""  # &"" = an empty slot
 	var n := 0
-	var rolls := {}  # a body part's: {grade, prefix, prefix_value, [suffix, suffix_value], depth} (affixes by stat)
+	var rolls := {}  # a body part's: {grade, prefix, prefix_value, [suffix, suffix_value], [inherent, inherent_value], level}
+	                 # (affixes by stat)
 
 var _items := {}  # id -> ItemData
 var _affixes := {}  # stat -> AffixData
 var _stash := {}  # id -> int (not body parts)
 var _stash_parts: Array = []  # body parts in the chest: {id, rolls} each
 var _slots := {BELT: [], BELLY: [], BODY: []}  # where -> Array of Stack
+var _shop_left := {}  # item id -> how many the shop has left (not there = its full stock)
+var _shop_restock_at := 0  # unix time
 
 func _ready() -> void:
 	for file in ResourceLoader.list_directory(ITEMS_DIR):
@@ -100,21 +107,30 @@ func roll_lines(rolls: Dictionary) -> PackedStringArray:
 		lines.append(_affixes[rolls.prefix].text(rolls.prefix_value))
 	if rolls.has("suffix"):
 		lines.append(_affixes[rolls.suffix].text(rolls.suffix_value))
+	if rolls.has("inherent"):
+		lines.append(_affixes[rolls.inherent].text(rolls.inherent_value))
 	return lines
 
-# A new body part's grade and stats, each rolled in its range and grown by the depth it is found at
-# (the current one)
-func _roll() -> Dictionary:
+# A new body part's grade and stats, each rolled in its range and grown by its item level (the depth
+# it was found at, more from a big monster: MonsterGrade.item_level_bonus)
+func _roll(part: PartData, level := Stats.depth) -> Dictionary:
 	var grade := _roll_grade()
 	var boost := BESPOKE_BOOST if grade == BESPOKE else 1.0
 	var stats := _affixes.keys()
 	stats.shuffle()
-	var rolls := {grade = grade, depth = Stats.depth,
-		prefix = stats[0], prefix_value = _affixes[stats[0]].roll(true, Stats.depth, boost)}
+	var rolls := {grade = grade, level = level,
+		prefix = stats[0], prefix_value = _affixes[stats[0]].roll(true, level, boost)}
 	if grade > 0:
 		rolls.suffix = stats[1]
-		rolls.suffix_value = _affixes[stats[1]].roll(false, Stats.depth, boost)
+		rolls.suffix_value = _affixes[stats[1]].roll(false, level, boost)
+	_roll_inherent(rolls, part)
 	return rolls
+
+# A Bespoke part's inherent stat, if its part has one
+func _roll_inherent(rolls: Dictionary, part: PartData) -> void:
+	if rolls.grade == BESPOKE and part.inherent:
+		rolls.inherent = part.inherent.stat
+		rolls.inherent_value = snappedf(randf_range(part.inherent_min, part.inherent_max), part.inherent.step)
 
 func _roll_grade() -> int:
 	var r := randf()
@@ -147,8 +163,9 @@ func all_items() -> Array[ItemData]:
 	return list
 
 # A pickup: tops up the belt, then the belly; returns how many fit
-func add(item: ItemData, amount := 1) -> int:
-	var fits := _put(item, amount)
+# (a body part's stats are rolled now, at `item_level`: the depth, or more from a big monster)
+func add(item: ItemData, amount := 1, item_level := Stats.depth) -> int:
+	var fits := _put(item, amount, item_level)
 	if fits > 0:
 		_changed()
 	return fits
@@ -166,6 +183,67 @@ func remove(item: ItemData, amount := 1) -> bool:
 		_tidy(where)
 	_changed()
 	return true
+
+# ------------------------------------------------------------------ money and the shop
+
+# What all coins and gems are worth, carried and in the chest
+func money() -> int:
+	var total := 0
+	for item in all_items():
+		total += (count(item) + stashed(item)) * item.value
+	return total
+
+# What the shop sells at the deepest depth reached
+func shop_offers() -> Array[ShopEntry]:
+	return SHOP.entries.filter(func(e): return e.unlock_depth <= Stats.max_depth)
+
+func shop_left(entry: ShopEntry) -> int:
+	_restock_if_due()
+	return _shop_left.get(entry.item.id, entry.stock)
+
+func shop_restock_seconds() -> int:
+	_restock_if_due()
+	return maxi(0, _shop_restock_at - int(Time.get_unix_time_from_system()))
+
+# Pays for one and carries it (into the chest if there is no room); false if sold out or too dear
+func buy(entry: ShopEntry) -> bool:
+	var left := shop_left(entry)
+	if left <= 0 or money() < entry.price:
+		return false
+	_pay(entry.price)
+	_shop_left[entry.item.id] = left - 1
+	if _put(entry.item, 1) == 0:
+		_stash[entry.item.id] = stashed(entry.item) + 1
+	_changed()
+	return true
+
+func _restock_if_due() -> void:
+	var now := int(Time.get_unix_time_from_system())
+	if now >= _shop_restock_at:
+		_shop_left.clear()
+		_shop_restock_at = now + int(SHOP.restock_minutes * 60.0)
+
+# Spends the cheapest coins and gems first (the chest's before the carried ones); change for the
+# last one comes back in the shop's change coins, largest first, into the chest
+func _pay(amount: int) -> void:
+	var money_items := all_items().filter(func(item): return item.value > 0)
+	money_items.sort_custom(func(a, b): return a.value < b.value)
+	var left := amount
+	for item: ItemData in money_items:
+		if left <= 0:
+			break
+		var use := mini(count(item) + stashed(item), ceili(float(left) / item.value))
+		var from_chest := mini(use, stashed(item))
+		_stash[item.id] = stashed(item) - from_chest
+		if use > from_chest:
+			remove(item, use - from_chest)
+		left -= use * item.value
+	var change := SHOP.change.duplicate()
+	change.sort_custom(func(a, b): return a.value > b.value)
+	for item: ItemData in change:
+		while left + item.value <= 0:  # left is minus the change still owed
+			_stash[item.id] = stashed(item) + 1
+			left += item.value
 
 # On the belt in total
 func belt_count(item: ItemData) -> int:
@@ -324,17 +402,17 @@ func _room(item: ItemData) -> int:
 	return room
 
 # Belt slots of the item, then the belly; returns how many fit
-func _put(item: ItemData, amount: int) -> int:
+func _put(item: ItemData, amount: int, item_level := Stats.depth) -> int:
 	var fits := 0
 	for s: Stack in _slots[BELT]:
 		if s.id == item.id:
 			var n := mini(amount - fits, item.stack_size - s.n)
 			s.n += n
 			fits += n
-	return fits + _put_in(BELLY, item, amount - fits)
+	return fits + _put_in(BELLY, item, amount - fits, item_level)
 
 # Into stacks of the item first, then empty slots
-func _put_in(where: StringName, item: ItemData, amount: int) -> int:
+func _put_in(where: StringName, item: ItemData, amount: int, item_level := Stats.depth) -> int:
 	var fits := 0
 	for empty in [false, true]:
 		for s: Stack in _slots[where]:
@@ -344,7 +422,7 @@ func _put_in(where: StringName, item: ItemData, amount: int) -> int:
 				s.n += n
 				fits += n
 				if item is PartData and s.rolls.is_empty():  # a new one: its stats are rolled now
-					s.rolls = _roll()
+					s.rolls = _roll(item as PartData, item_level)
 	return fits
 
 # Belly and body slots at 0 are freed (belt slots keep their item)
@@ -359,6 +437,8 @@ func _tidy(where: StringName) -> void:
 func load_saved() -> void:
 	_stash.clear()
 	_stash_parts.clear()
+	_shop_left = {}
+	_shop_restock_at = 0
 	for where in _slots:
 		_slots[where].clear()
 		for i in {BELT: BELT_SLOTS, BELLY: BELLY_SLOTS, BODY: BODY_PARTS.size()}[where]:
@@ -376,9 +456,15 @@ func load_saved() -> void:
 					_slots[where][i].id = id
 					_slots[where][i].n = mini(counts[i] if i < counts.size() else 0, _items[id].stack_size)
 					_slots[where][i].rolls = _valid_rolls(rolls[i] if i < rolls.size() else {}, _items[id])
+			if where == BELT:  # a save from a longer belt: what was past its end goes to the chest
+				for i in range(BELT_SLOTS, ids.size()):
+					if _items.has(StringName(ids[i])) and i < counts.size() and counts[i] > 0:
+						_stash[StringName(ids[i])] = _stash.get(StringName(ids[i]), 0) + counts[i]
 		for part in file.get_value("stash_parts", "list", []):
 			if _items.has(StringName(part.id)):
 				_stash_parts.append({id = StringName(part.id), rolls = _valid_rolls(part.rolls, _items[StringName(part.id)])})
+		_shop_left = file.get_value("shop", "left", {})
+		_shop_restock_at = file.get_value("shop", "restock_at", 0)
 		_tidy(BELLY)
 		_tidy(BODY)
 	_push_gear()
@@ -389,8 +475,15 @@ func _valid_rolls(rolls: Dictionary, item: ItemData) -> Dictionary:
 	if not item is PartData:
 		return {}
 	if rolls.has("prefix") and _affixes.has(rolls.prefix) and _affixes.has(rolls.get("suffix", rolls.prefix)):
+		if not _affixes.has(rolls.get("inherent", rolls.prefix)):
+			rolls.erase("inherent")
+		if rolls.has("depth"):  # saved before item levels: it was the depth
+			rolls.level = rolls.depth
+			rolls.erase("depth")
+		if not rolls.has("inherent"):  # Bespoke parts found before inherent stats (or after a change)
+			_roll_inherent(rolls, item as PartData)
 		return rolls
-	return _roll()
+	return _roll(item as PartData)
 
 # The equipped parts' rolls -> the robot's stats
 func _push_gear() -> void:
@@ -398,8 +491,9 @@ func _push_gear() -> void:
 	for s: Stack in _slots[BODY]:
 		if not s.rolls.is_empty():
 			bonuses.append([s.rolls.prefix, s.rolls.prefix_value, _affixes[s.rolls.prefix].percent])
-			if s.rolls.has("suffix"):
-				bonuses.append([s.rolls.suffix, s.rolls.suffix_value, _affixes[s.rolls.suffix].percent])
+			for key in ["suffix", "inherent"]:
+				if s.rolls.has(key):
+					bonuses.append([s.rolls[key], s.rolls[key + "_value"], _affixes[s.rolls[key]].percent])
 	Stats.set_gear(bonuses)
 
 func _read(file: ConfigFile, section: String, into: Dictionary) -> void:
@@ -426,6 +520,8 @@ func _changed() -> void:
 		file.set_value(where, "counts", counts)
 		file.set_value(where, "rolls", rolls)
 	file.set_value("stash_parts", "list", _stash_parts)
+	file.set_value("shop", "left", _shop_left)
+	file.set_value("shop", "restock_at", _shop_restock_at)
 	file.save(save_path)
 	_push_gear()
 	changed.emit()

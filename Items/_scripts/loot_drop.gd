@@ -1,17 +1,22 @@
 class_name LootDrop
 extends Node
-## Add as a child of anything that drops items (chest, spider...). Call drop() when it
+## Add as a child of anything that drops items (chest, monster...). Call drop() when it
 ## should pay out; the world listens to `dropped` and pops the items onto the floor.
 
-signal dropped(source: Node2D, items: Array[ItemData])
+signal dropped(source: Node2D, items: Array[ItemData], item_level: int)
+
+const LEVEL_SPREAD := 3  # a dropped part's item level is up to this many levels either side
 
 @export var loot: LootTable
 
 # Rolls `loot`, or another table when given one. `bonus`: each item dropped gets this chance of
-# a second copy (0.5 = about half as much again)
-func drop(table: LootTable = null, bonus := 0.0) -> void:
+# a second copy (0.5 = about half as much again). `part_chance`: of one random body part too, whose
+# item level is the depth plus `level_bonus`, give or take LEVEL_SPREAD
+func drop(table: LootTable = null, bonus := 0.0, part_chance := 0.0, level_bonus := 0) -> void:
 	var items := (table if table else loot).roll()
 	for item in items.duplicate():
 		if randf() < bonus:
 			items.append(item)
-	dropped.emit(get_parent(), items)
+	if randf() < part_chance:
+		items.append(Inventory.all_items().filter(func(item): return item is PartData).pick_random())
+	dropped.emit(get_parent(), items, maxi(1, Stats.depth + level_bonus + randi_range(-LEVEL_SPREAD, LEVEL_SPREAD)))

@@ -1,11 +1,13 @@
 [gd_resource type="Resource" script_class="BuffSettings" format=3]
 
 [ext_resource type="Script" path="res://Buffs/_scripts/buff_settings.gd" id="1_buff"]
+[ext_resource type="Texture2D" path="res://Grapics/icons/frost_aegis.tres" id="9_icon"]
 
 [resource]
 script = ExtResource("1_buff")
 id = &"frost_aegis"
 display_name = "Frost Aegis"
+icon = ExtResource("9_icon")
 sort_order = 0
 key = 69
 element = &"frost"
@@ -13,3 +15,4 @@ stat_prefix = &"aegis"
 seconds = 1.5
 energy = 30.0
 cooldown = 15.0
+reduction_per_level = 0.05

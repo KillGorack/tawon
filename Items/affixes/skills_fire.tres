@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_affix")
 stat = &"skills_fire"
+notes = "Levels added to each Fire skill that has at least one point; can go past 10. Flat whole levels. No Fire skills exist yet. cap: in levels."
 label = "to Fire skills"
 percent = false
 prefix = "Blazing"

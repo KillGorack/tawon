@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_affix")
 stat = &"resist_physical"
+notes = "Less physical damage taken (monster bites). Type 5 for 5% less (not 0.05). All resistances together stop at 75%. cap: the most one roll can add, also as a plain number."
 label = "% physical resistance"
 percent = false
 prefix = "Cushioned"
@@ -15,3 +16,4 @@ suffix_min = 1
 suffix_max = 4
 step = 1
 color = Color(0.7, 0.72, 0.78, 1)
+cap = 25

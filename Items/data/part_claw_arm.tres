@@ -8,6 +8,8 @@
 [ext_resource type="Texture2D" path="res://Grapics/spritesheets/grunch/idle_claw_arm_base.png" id="6_idle"]
 [ext_resource type="Texture2D" path="res://Grapics/spritesheets/grunch/dash_claw_arm_base.png" id="7_dash"]
 
+[ext_resource type="Resource" path="res://Items/affixes/attack_speed.tres" id="9_inherent"]
+
 [resource]
 script = ExtResource("1_part")
 part = "claw_arm"
@@ -15,6 +17,9 @@ run_sheet = ExtResource("4_run")
 run_shoot_sheet = ExtResource("5_shoot")
 idle_sheet = ExtResource("6_idle")
 dash_sheet = ExtResource("7_dash")
+inherent = ExtResource("9_inherent")
+inherent_min = 0.03
+inherent_max = 0.06
 id = &"part_claw_arm"
 display_name = "Claw Arm"
 texture = ExtResource("2_spin")

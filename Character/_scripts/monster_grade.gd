@@ -12,6 +12,8 @@ extends Resource
 @export var health := 1.0
 @export var xp := 1             # times the monster's xp
 @export var loot_rolls := 1     # times its loot table is rolled when it dies
+@export var part_chance := 0.0  # chance of dropping one body part when it dies
+@export var item_level_bonus := 0  # a part it drops is this many levels above the depth
 @export var size := 1.0
 @export var hit_stun := 1.0     # times the monster's hit stun (tougher grades shake hits off sooner)
 @export var tint := Color.WHITE

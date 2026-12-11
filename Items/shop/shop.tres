@@ -1,0 +1,74 @@
+[gd_resource type="Resource" script_class="ShopData" format=3 uid="uid://c8rnelo8dutnf"]
+
+[ext_resource type="Script" uid="uid://byu41jv68xy0s" path="res://Items/_scripts/shop_data.gd" id="1_shop"]
+[ext_resource type="Script" uid="uid://c21fbygynauhb" path="res://Items/_scripts/item_data.gd" id="1_tyvq7"]
+[ext_resource type="Script" uid="uid://b7knllslp6v63" path="res://Items/_scripts/shop_entry.gd" id="2_entry"]
+[ext_resource type="Resource" uid="uid://dcou2n5b5etvt" path="res://Items/data/key.tres" id="10_key"]
+[ext_resource type="Resource" uid="uid://32m2na5bdljn" path="res://Items/data/potion_red.tres" id="11_potion_red"]
+[ext_resource type="Resource" uid="uid://dpsyyg12vy1ou" path="res://Items/data/potion_blue.tres" id="12_potion_blue"]
+[ext_resource type="Resource" uid="uid://dq1he21unoe0c" path="res://Items/data/potion_red_medium.tres" id="13_potion_red_medium"]
+[ext_resource type="Resource" uid="uid://cu7icrsnlcedd" path="res://Items/data/potion_blue_medium.tres" id="14_potion_blue_medium"]
+[ext_resource type="Resource" uid="uid://pml76pu0tyhx" path="res://Items/data/potion_red_mega.tres" id="15_potion_red_mega"]
+[ext_resource type="Resource" uid="uid://cd2wwdl1ounhm" path="res://Items/data/potion_blue_mega.tres" id="16_potion_blue_mega"]
+[ext_resource type="Resource" uid="uid://7l7syv1n8n8u" path="res://Items/data/home_widget.tres" id="20_home_widget"]
+[ext_resource type="Resource" uid="uid://3tju0pm8heqp" path="res://Items/data/coin_bronze.tres" id="30_coin_bronze"]
+[ext_resource type="Resource" uid="uid://ddm7tw88cb5qx" path="res://Items/data/coin_crown.tres" id="30_coin_crown"]
+[ext_resource type="Resource" uid="uid://c2vm5t8uiv2ma" path="res://Items/data/coin_gold.tres" id="30_coin_gold"]
+[ext_resource type="Resource" uid="uid://b21blgcik43c4" path="res://Items/data/coin_silver.tres" id="30_coin_silver"]
+
+[sub_resource type="Resource" id="Entry_key"]
+script = ExtResource("2_entry")
+item = ExtResource("10_key")
+price = 20
+stock = 3
+
+[sub_resource type="Resource" id="Entry_home_widget"]
+script = ExtResource("2_entry")
+item = ExtResource("20_home_widget")
+price = 15
+stock = 3
+
+[sub_resource type="Resource" id="Entry_potion_red"]
+script = ExtResource("2_entry")
+item = ExtResource("11_potion_red")
+price = 5
+stock = 10
+
+[sub_resource type="Resource" id="Entry_potion_blue"]
+script = ExtResource("2_entry")
+item = ExtResource("12_potion_blue")
+price = 5
+stock = 10
+
+[sub_resource type="Resource" id="Entry_potion_red_medium"]
+script = ExtResource("2_entry")
+item = ExtResource("13_potion_red_medium")
+price = 25
+stock = 5
+unlock_depth = 8
+
+[sub_resource type="Resource" id="Entry_potion_blue_medium"]
+script = ExtResource("2_entry")
+item = ExtResource("14_potion_blue_medium")
+price = 25
+stock = 5
+unlock_depth = 8
+
+[sub_resource type="Resource" id="Entry_potion_red_mega"]
+script = ExtResource("2_entry")
+item = ExtResource("15_potion_red_mega")
+price = 100
+stock = 2
+unlock_depth = 25
+
+[sub_resource type="Resource" id="Entry_potion_blue_mega"]
+script = ExtResource("2_entry")
+item = ExtResource("16_potion_blue_mega")
+price = 100
+stock = 2
+unlock_depth = 25
+
+[resource]
+script = ExtResource("1_shop")
+entries = Array[ExtResource("2_entry")]([SubResource("Entry_key"), SubResource("Entry_home_widget"), SubResource("Entry_potion_red"), SubResource("Entry_potion_blue"), SubResource("Entry_potion_red_medium"), SubResource("Entry_potion_blue_medium"), SubResource("Entry_potion_red_mega"), SubResource("Entry_potion_blue_mega")])
+change = Array[ExtResource("1_tyvq7")]([ExtResource("30_coin_bronze"), ExtResource("30_coin_silver"), ExtResource("30_coin_gold"), ExtResource("30_coin_crown")])

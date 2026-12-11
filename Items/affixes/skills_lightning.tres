@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_affix")
 stat = &"skills_lightning"
+notes = "Levels added to each Lightning skill that has at least one point; can go past 10. Flat whole levels. No Lightning skills exist yet. cap: in levels."
 label = "to Lightning skills"
 percent = false
 prefix = "Thundering"

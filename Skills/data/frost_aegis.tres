@@ -6,7 +6,7 @@
 script = ExtResource("1_skill")
 id = &"frost_aegis"
 display_name = "Frost Aegis (E)"
-description = "An ice bubble that blocks all damage for 2 s (+0.5 s per point). Costs 30 energy."
+description = "An ice bubble that takes 5% of damage away per level (50% at level 10) for 2 s (+0.5 s per point). Costs 30 energy."
 tab = &"frost"
 tier = 1
 sort_order = 1

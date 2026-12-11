@@ -1,10 +1,11 @@
-[gd_resource type="Resource" script_class="AffixData" format=3]
+[gd_resource type="Resource" script_class="AffixData" format=3 uid="uid://dh5avo4ff35rk"]
 
-[ext_resource type="Script" path="res://Items/_scripts/affix_data.gd" id="1_affix"]
+[ext_resource type="Script" uid="uid://cggvprob7cdwi" path="res://Items/_scripts/affix_data.gd" id="1_affix"]
 
 [resource]
 script = ExtResource("1_affix")
 stat = &"aegis_energy"
+notes = "Frost Aegis energy cost (base 30). Percent, negative = lower: -0.1 = 10% less. All percent bonuses on a stat (parts and skills) add up, then multiply it. cap: the most one roll can be, as a share (0.5 = 50%)."
 label = "Frost Aegis energy cost"
 percent = true
 prefix = "Conservative"
@@ -14,5 +15,5 @@ prefix_max = -0.1
 suffix_min = -0.08
 suffix_max = -0.03
 step = 0.01
-cap = 0.5
 color = Color(0.55, 0.65, 1, 1)
+cap = 0.5

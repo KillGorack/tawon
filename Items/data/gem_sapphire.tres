@@ -14,5 +14,6 @@ row = 3
 sort_order = 7
 stack_size = 9999
 currency = true
+value = 75
 light_color = Color(0.25, 0.4, 1, 1)
 sound = ExtResource("3_sound")

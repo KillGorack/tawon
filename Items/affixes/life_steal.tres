@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_affix")
 stat = &"life_steal"
+notes = "Share of the damage you deal that comes back as life. Type 2 for 2% (not 0.02). cap: the most one roll can add, also as a plain number."
 label = "% of damage dealt as life"
 percent = false
 prefix = "Vampiric"

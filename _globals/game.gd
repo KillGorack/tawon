@@ -1,12 +1,12 @@
 extends Node
 ## Menu -> world at the saved depth. Waypoints only go a depth down; dying
 ## (or Esc) returns to the menu and Play picks up at the same depth. Life carries between worlds;
-## each depth down adds spiders.
+## each depth down adds monsters.
 ## A Home Widget takes the player home (the home chest); the world they left is kept, frozen,
 ## and the home portal brings them back to it exactly as it was. Esc returns to the menu (or closes the
-## skill window). K opens the skill window. Keys 1-9 use the items in the slot bar.
+## skill window). K opens the skill window. Keys 1-4 use the items on the belt.
 ## Left click on a monster, right click or Shift+click fires the selected attack (the plain Shot, or a learned one like Cold Snap); the mouse
-## wheel, Tab or the arrows beside it switch attacks. E casts Frost Aegis once learned. Attacks and
+## wheel, Tab or a click on its square switch attacks. E casts Frost Aegis once learned. Attacks and
 ## abilities may cost energy, which refills over time. XP comes from kills, chests and new depths.
 
 @onready var away = $World      # the world being explored
@@ -16,14 +16,15 @@ extends Node
 
 const MENU_MUSIC := preload("res://Audio/music/old_tower_inn.ogg")
 const HOME_MUSIC := preload("res://Audio/music/bards_tale.ogg")
+const LEVEL_UP_SOUND := preload("res://Audio/sfx/level_up.ogg")
 
 const BITE_DAMAGE := 25
-# How the spiders grow with depth (depth 1 = the first values)
-const FIRST_SPIDERS := 6
-const SPIDERS_PER_DEPTH := 3
-const MAX_SPIDERS := 45
-const FIRST_SPIDER_HEALTH := 3.0  # one shot at depth 1
-const SPIDER_HEALTH_PER_DEPTH := 1.5
+# How the monsters grow with depth (depth 1 = the first values)
+const FIRST_MONSTERS := 6
+const MONSTERS_PER_DEPTH := 3
+const MAX_MONSTERS := 45
+const FIRST_MONSTER_HEALTH := 3.0  # one shot at depth 1
+const MONSTER_HEALTH_PER_DEPTH := 1.5
 # Each monster rolls a grade (normal / lieutenant / veteran by their chances at the depth) and maybe a
 # skin; bosses only come with packs
 const GRADES_DIR := "res://Character/grades/"
@@ -31,13 +32,13 @@ const SKINS_DIR := "res://Character/skins/"
 const NORMAL_GRADE: MonsterGrade = preload("res://Character/grades/normal.tres")
 const BOSS_GRADE: MonsterGrade = preload("res://Character/grades/boss.tres")
 # Tanks: from FIRST_TANK_DEPTH, TANK_WORLD_CHANCE of worlds have one guarding the waypoint down;
-# TANK_HEALTH spiders' worth of health
+# TANK_HEALTH monsters' worth of health
 const FIRST_TANK_DEPTH := 10
 const TANK_WORLD_CHANCE := 0.125
 const TANK_HEALTH := 5.0
 # Packs: from FIRST_PACK_DEPTH one pack per world, and one more every DEPTHS_PER_EXTRA_PACK.
 # A pack is a boss with PACK_SIZE normal minions around it, all in the boss's skin
-const FIRST_PACK_DEPTH := 50
+const FIRST_PACK_DEPTH := 25
 const DEPTHS_PER_EXTRA_PACK := 25
 const PACK_SIZE := Vector2i(4, 6)
 
@@ -62,8 +63,10 @@ func _ready() -> void:
 		w.portal_entered.connect(_on_portal_entered)
 		w.stash_opened.connect(ui.show_inventory.bind(true))
 		w.stash_closed.connect(ui.hide_inventory)
+		w.shop_opened.connect(ui.show_shop)
+		w.shop_closed.connect(ui.hide_shop)
 		w.monster_damaged.connect(_steal_life)
-		w.spider_killed.connect(func(spider): _gain_xp(Stats.XP_SPIDER * spider.xp_multiplier, spider.position))
+		w.monster_killed.connect(func(monster): _gain_xp(Stats.XP_MONSTER * monster.xp_multiplier, monster.position))
 		w.chest_opened.connect(func(chest): _gain_xp(Stats.XP_CHEST, chest.position))
 		w.attack_requested.connect(attack)
 	Stats.leveled_up.connect(_on_leveled_up)
@@ -73,7 +76,8 @@ func _ready() -> void:
 	ui.ability_pressed.connect(func(i): cast(Stats.buffs[i]))
 	ui.attack_cycled.connect(cycle_attack)
 	ui.inventory_close_pressed.connect(_toggle_inventory)
-	ui.set_abilities(Stats.buffs.map(func(b): return "%s  %s" % [OS.get_keycode_string(b.key), b.display_name]))
+	ui.shop_close_pressed.connect(func(): world.close_stash())
+	ui.set_abilities(Stats.buffs)
 	ui.reset_skills_pressed.connect(_reset_skills)
 	_show_menu("Press Play Game to explore depth %d." % Stats.depth)
 
@@ -88,6 +92,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_open_skills()
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_I:
 		_toggle_inventory()
+	elif event.is_action_pressed("ui_cancel") and ui.shop_open():
+		world.close_stash()
 	elif event.is_action_pressed("ui_cancel") and ui.inventory_open():
 		_toggle_inventory()
 	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
@@ -180,9 +186,9 @@ func _travel(step: int) -> void:
 
 func _build(world_seed: int) -> void:
 	var depth := Stats.depth
-	var spiders := {
-		count = mini(FIRST_SPIDERS + SPIDERS_PER_DEPTH * (depth - 1), MAX_SPIDERS),
-		health = FIRST_SPIDER_HEALTH + SPIDER_HEALTH_PER_DEPTH * (depth - 1),
+	var monsters := {
+		count = mini(FIRST_MONSTERS + MONSTERS_PER_DEPTH * (depth - 1), MAX_MONSTERS),
+		health = FIRST_MONSTER_HEALTH + MONSTER_HEALTH_PER_DEPTH * (depth - 1),
 		grades = _grades_at(depth),
 		skins = Stats.load_all(SKINS_DIR),
 		packs = 1 + (depth - FIRST_PACK_DEPTH) / DEPTHS_PER_EXTRA_PACK if depth >= FIRST_PACK_DEPTH else 0,
@@ -190,10 +196,10 @@ func _build(world_seed: int) -> void:
 	}
 	var tanks := {
 		count = 1 if depth >= FIRST_TANK_DEPTH and _has_tanks(world_seed) else 0,
-		health = spiders.health * TANK_HEALTH,
+		health = monsters.health * TANK_HEALTH,
 	}
 	var world_theme: WorldTheme = away.theme_for_depth(depth)
-	away.generate(world_seed, spiders, tanks, world_theme)
+	away.generate(world_seed, monsters, tanks, world_theme)
 	ui.show_hud("Depth: %d  -  %s" % [depth, world_theme.display_name])
 	ui.minimap.show_world(away)
 	_update_sound()
@@ -218,8 +224,8 @@ func _go_home() -> void:
 	ui.show_hud("Home")
 	ui.minimap.show_world(home_world)
 
-func _on_item_collected(item: ItemData) -> void:
-	Inventory.add(item)
+func _on_item_collected(item: ItemData, item_level: int) -> void:
+	Inventory.add(item, 1, item_level)
 	if item.currency:
 		coins_this_world += 1
 
@@ -251,16 +257,17 @@ func _potion_ready(kind: StringName) -> bool:
 func _start_potion_cooldown(kind: StringName) -> void:
 	_potion_ready_ms[kind] = Time.get_ticks_msec() + int(Stats.value(&"potion_cooldown") * 1000)
 
-# Bites are physical damage. Frost Aegis blocks them completely (no knockback either).
+# Bites are physical damage. Frost Aegis takes a share of it away (reduction_per_level per level).
 func _on_player_bitten(from: Vector2) -> void:
 	if life <= 0 or _busy:
 		return
-	if world.player.is_shielded():
-		world.float_text(world.player.position, "Blocked")
-		return
 	if not world.player.hurt(from):
 		return
-	life -= BITE_DAMAGE * Stats.damage_taken(&"physical")
+	var damage := BITE_DAMAGE * Stats.damage_taken(&"physical")
+	if world.player.is_shielded():
+		var aegis: BuffSettings = Stats.buffs[Stats.buffs.find_custom(func(b): return b.id == &"frost_aegis")]
+		damage *= 1.0 - minf(aegis.reduction_per_level * Stats.ability_level(aegis), 1.0)
+	life -= damage
 	_show_life()
 	if life <= 0:
 		_leave.call_deferred("Play to return to depth %d." % Stats.depth,
@@ -283,6 +290,7 @@ func _steal_life(damage: float) -> void:
 		ui.set_life_now(life, _max_life())
 
 func _on_leveled_up(_level: int) -> void:
+	Music.play_sfx(LEVEL_UP_SOUND)
 	if world.visible:
 		world.player.level_up_flash()
 
@@ -315,6 +323,7 @@ func _process(delta: float) -> void:
 	var states := []
 	for b in Stats.buffs:
 		states.append({learned = Stats.has_ability(b), ready_in_ms = _ability_ready_ms.get(b.id, 0) - now,
+			cooldown_ms = Stats.value(b.stat(&"cooldown")) * 1000.0,
 			enough_energy = energy >= Stats.cost(b)})
 	ui.update_abilities(states)
 
@@ -343,7 +352,7 @@ func _check_attack() -> void:
 	if Stats.weapons[_attack].id != Stats.attack:
 		Stats.select_attack(Stats.weapons[_attack].id)  # calls back here once, then matches
 		return
-	ui.show_attack(Stats.weapons[_attack].display_name, _learned_attacks().size() > 1)
+	ui.show_attack(Stats.weapons[_attack], _learned_attacks().size() > 1)
 
 # Fires the selected attack toward `target`, if the shot interval has passed and its energy is there
 func attack(target: Vector2) -> void:
@@ -369,6 +378,7 @@ func cast(buff: BuffSettings) -> void:
 	if not Stats.has_ability(buff) or now < _ability_ready_ms.get(buff.id, 0) or not _spend_energy(Stats.cost(buff)):
 		return
 	_ability_ready_ms[buff.id] = now + int(Stats.value(buff.stat(&"cooldown")) * 1000)
+	Music.play_sfx(buff.sound)
 	match buff.id:
 		&"frost_aegis":
 			world.player.shield(Stats.value(buff.stat(&"seconds")) * Stats.power(buff))

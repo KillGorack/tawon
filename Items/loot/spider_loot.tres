@@ -13,12 +13,6 @@
 [ext_resource type="Resource" uid="uid://dq1he21unoe0c" path="res://Items/data/potion_red_medium.tres" id="30_potion_red_medium"]
 [ext_resource type="Resource" uid="uid://pml76pu0tyhx" path="res://Items/data/potion_red_mega.tres" id="30_potion_red_mega"]
 [ext_resource type="Resource" uid="uid://dcou2n5b5etvt" path="res://Items/data/key.tres" id="40_key"]
-[ext_resource type="Resource" path="res://Items/data/part_weapon_arm.tres" id="50_part_weapon_arm"]
-[ext_resource type="Resource" path="res://Items/data/part_head.tres" id="50_part_head"]
-[ext_resource type="Resource" path="res://Items/data/part_core.tres" id="50_part_core"]
-[ext_resource type="Resource" path="res://Items/data/part_claw_arm.tres" id="50_part_claw_arm"]
-[ext_resource type="Resource" path="res://Items/data/part_left_leg.tres" id="50_part_left_leg"]
-[ext_resource type="Resource" path="res://Items/data/part_right_leg.tres" id="50_part_right_leg"]
 
 [sub_resource type="Resource" id="Entry_bronze"]
 script = ExtResource("2_entry")
@@ -35,6 +29,8 @@ chance = 0.1
 script = ExtResource("2_entry")
 item = ExtResource("5_potion")
 chance = 0.1
+fade_depth = 50
+late_share = 0.3
 
 [sub_resource type="Resource" id="Entry_widget"]
 script = ExtResource("2_entry")
@@ -45,6 +41,8 @@ chance = 0.03
 script = ExtResource("2_entry")
 item = ExtResource("21_blue")
 chance = 0.1
+fade_depth = 50
+late_share = 0.3
 
 [sub_resource type="Resource" id="Entry_token"]
 script = ExtResource("2_entry")
@@ -54,58 +52,36 @@ chance = 0.003
 [sub_resource type="Resource" id="Entry_potion_red_medium"]
 script = ExtResource("2_entry")
 item = ExtResource("30_potion_red_medium")
-chance = 0.03
+chance = 0.05
+first_depth = 8
+full_depth = 30
 
 [sub_resource type="Resource" id="Entry_potion_blue_medium"]
 script = ExtResource("2_entry")
 item = ExtResource("30_potion_blue_medium")
-chance = 0.03
+chance = 0.05
+first_depth = 8
+full_depth = 30
 
 [sub_resource type="Resource" id="Entry_potion_red_mega"]
 script = ExtResource("2_entry")
 item = ExtResource("30_potion_red_mega")
-chance = 0.01
+chance = 0.03
+first_depth = 25
+full_depth = 50
 
 [sub_resource type="Resource" id="Entry_potion_blue_mega"]
 script = ExtResource("2_entry")
 item = ExtResource("30_potion_blue_mega")
-chance = 0.01
+chance = 0.03
+first_depth = 25
+full_depth = 50
 
 [sub_resource type="Resource" id="Entry_key"]
 script = ExtResource("2_entry")
 item = ExtResource("40_key")
 chance = 0.03
 
-[sub_resource type="Resource" id="Entry_part_weapon_arm"]
-script = ExtResource("2_entry")
-item = ExtResource("50_part_weapon_arm")
-chance = 0.01
-
-[sub_resource type="Resource" id="Entry_part_head"]
-script = ExtResource("2_entry")
-item = ExtResource("50_part_head")
-chance = 0.01
-
-[sub_resource type="Resource" id="Entry_part_core"]
-script = ExtResource("2_entry")
-item = ExtResource("50_part_core")
-chance = 0.01
-
-[sub_resource type="Resource" id="Entry_part_claw_arm"]
-script = ExtResource("2_entry")
-item = ExtResource("50_part_claw_arm")
-chance = 0.01
-
-[sub_resource type="Resource" id="Entry_part_left_leg"]
-script = ExtResource("2_entry")
-item = ExtResource("50_part_left_leg")
-chance = 0.01
-
-[sub_resource type="Resource" id="Entry_part_right_leg"]
-script = ExtResource("2_entry")
-item = ExtResource("50_part_right_leg")
-chance = 0.01
-
 [resource]
 script = ExtResource("1_table")
-entries = Array[ExtResource("2_entry")]([SubResource("Entry_bronze"), SubResource("Entry_silver"), SubResource("Entry_potion"), SubResource("Entry_widget"), SubResource("Entry_blue"), SubResource("Entry_token"), SubResource("Entry_potion_red_medium"), SubResource("Entry_potion_blue_medium"), SubResource("Entry_potion_red_mega"), SubResource("Entry_potion_blue_mega"), SubResource("Entry_key"), SubResource("Entry_part_weapon_arm"), SubResource("Entry_part_head"), SubResource("Entry_part_core"), SubResource("Entry_part_claw_arm"), SubResource("Entry_part_left_leg"), SubResource("Entry_part_right_leg")])
+entries = Array[ExtResource("2_entry")]([SubResource("Entry_bronze"), SubResource("Entry_silver"), SubResource("Entry_potion"), SubResource("Entry_widget"), SubResource("Entry_blue"), SubResource("Entry_token"), SubResource("Entry_potion_red_medium"), SubResource("Entry_potion_blue_medium"), SubResource("Entry_potion_red_mega"), SubResource("Entry_potion_blue_mega"), SubResource("Entry_key")])

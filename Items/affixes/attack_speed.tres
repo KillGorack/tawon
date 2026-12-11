@@ -1,10 +1,11 @@
-[gd_resource type="Resource" script_class="AffixData" format=3]
+[gd_resource type="Resource" script_class="AffixData" format=3 uid="uid://drhpow1oukrv6"]
 
-[ext_resource type="Script" path="res://Items/_scripts/affix_data.gd" id="1_affix"]
+[ext_resource type="Script" uid="uid://cggvprob7cdwi" path="res://Items/_scripts/affix_data.gd" id="1_affix"]
 
 [resource]
 script = ExtResource("1_affix")
 stat = &"attack_speed"
+notes = "How fast attacks repeat (base 1.0) for Shot and Cold Snap (weapons with attack_speed_applies); it divides their cooldown. Percent: 0.1 = +10%. All percent bonuses on a stat (parts and skills) add up, then multiply it. cap: the most one roll can be, as a share (0.5 = 50%)."
 label = "attack speed"
 percent = true
 prefix = "Rapid-fire"
@@ -15,3 +16,4 @@ suffix_min = 0.01
 suffix_max = 0.03
 step = 0.01
 color = Color(1, 0.85, 0.2, 1)
+cap = 0.4

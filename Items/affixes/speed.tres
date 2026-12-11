@@ -1,10 +1,11 @@
-[gd_resource type="Resource" script_class="AffixData" format=3]
+[gd_resource type="Resource" script_class="AffixData" format=3 uid="uid://dns70dvfjucwu"]
 
-[ext_resource type="Script" path="res://Items/_scripts/affix_data.gd" id="1_affix"]
+[ext_resource type="Script" uid="uid://cggvprob7cdwi" path="res://Items/_scripts/affix_data.gd" id="1_affix"]
 
 [resource]
 script = ExtResource("1_affix")
 stat = &"speed"
+notes = "Move speed (base 250 px/s). Percent: 0.1 = +10%. All percent bonuses on a stat (parts and skills) add up, then multiply it. cap: the most one roll can be, as a share (0.5 = 50%)."
 label = "move speed"
 percent = true
 prefix = "Speedy"
@@ -14,4 +15,5 @@ prefix_max = 0.1
 suffix_min = 0.01
 suffix_max = 0.03
 step = 0.01
-color = Color(0.7, 0.95, 0.3, 1)
+color = Color(0.25490198, 0.59607846, 1, 1)
+cap = 0.4

@@ -1,18 +1,29 @@
 extends Node2D
-## Frost Aegis: an ice bubble around the robot while it blocks damage. Blinks in its last half
+## Frost Aegis: an ice bubble around the robot while it lowers damage taken. Blinks in its last half
 ## second, then frees itself. The player is shielded as long as this node exists.
 
-const COLOR := Color(0.6, 0.85, 1.0)
+const GLASS := preload("res://Grapics/sprites/bubbles_256.png")  # the resource orbs' glass (its middle frame)
+const SHADER := preload("res://Character/shaders/aegis_bubble.gdshader")
 const RADIUS := 62.0
 const CENTER := Vector2(0, -46)   # around the robot's body, not its feet
 const BLINK_SECONDS := 0.5
 
 var seconds := 2.0
 var _left := 0.0
+var _sphere := Sprite2D.new()
+var _look := ShaderMaterial.new()
 
 func _ready() -> void:
 	_left = seconds
 	z_index = 1
+	var frame := AtlasTexture.new()
+	frame.atlas = GLASS
+	frame.region = Rect2(256, 0, 256, 256)
+	_sphere.texture = frame
+	_sphere.position = CENTER
+	_look.shader = SHADER
+	_sphere.material = _look
+	add_child(_sphere)
 
 func _process(delta: float) -> void:
 	_left -= delta
@@ -20,11 +31,6 @@ func _process(delta: float) -> void:
 		queue_free()
 		return
 	visible = _left > BLINK_SECONDS or int(_left * 12.0) % 2 == 0
-	queue_redraw()
-
-func _draw() -> void:
-	var pulse := 1.0 + 0.04 * sin(Time.get_ticks_msec() / 150.0)
-	var r := RADIUS * pulse
-	draw_circle(CENTER, r, Color(COLOR, 0.16))
-	draw_arc(CENTER, r, 0.0, TAU, 64, Color(COLOR, 0.85), 3.0, true)
-	draw_arc(CENTER, r * 0.82, PI * 1.15, PI * 1.55, 16, Color(Color.WHITE, 0.7), 4.0, true)  # glint
+	var breath := sin(Time.get_ticks_msec() / 150.0)
+	_sphere.scale = Vector2.ONE * RADIUS * 2.0 / 240.0 * (1.0 + 0.03 * breath)  # the glass fills ~240 of 256 px
+	_look.set_shader_parameter("glow", 0.8 + 0.2 * breath)

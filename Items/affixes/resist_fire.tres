@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_affix")
 stat = &"resist_fire"
+notes = "Less fire damage taken. Type 5 for 5% less (not 0.05). All resistances together stop at 75%. Nothing deals fire damage yet. cap: the most one roll can add, also as a plain number."
 label = "% fire resistance"
 percent = false
 prefix = "Waterproof"
@@ -15,3 +16,4 @@ suffix_min = 1
 suffix_max = 4
 step = 1
 color = Color(1, 0.55, 0.15, 1)
+cap = 25

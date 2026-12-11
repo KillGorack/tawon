@@ -1,10 +1,12 @@
 class_name ItemSlot
 extends Button
 ## A slot with an item in it (ui.gd builds the icon and counts). Hovering shows the item's popup:
-## its name and, for a body part, which part it is and its rolled stats.
+## its name and, for a body part, its icon, which part it is and its rolled stats.
 
 const PART_NAMES := {&"head": "Head", &"core": "Core", &"weapon_arm": "Weapon arm", &"claw_arm": "Claw arm",
 	&"left_leg": "Left leg", &"right_leg": "Right leg"}
+
+const ICON_SIZE := Vector2(96, 96)  # a body part's icon on its popup
 
 var item: ItemData
 var rolls := {}  # a body part's (Inventory.Stack.rolls)
@@ -15,7 +17,25 @@ func _make_custom_tooltip(_for_text: String) -> Object:
 	card.theme_type_variation = &"ItemTipBespoke" if bespoke else &"ItemTip"
 	var lines := VBoxContainer.new()
 	lines.add_theme_constant_override("separation", 4)
-	card.add_child(lines)
+	if item is PartData:  # a body part's icon on the left, its lines beside it
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 16)
+		var frame := Panel.new()  # framed like an empty slot
+		frame.theme_type_variation = &"EmptySlot"
+		frame.custom_minimum_size = ICON_SIZE
+		frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		var icon := TextureRect.new()
+		icon.texture = item.icon()
+		icon.material = PartData.tint_material(Inventory.tint(rolls), bespoke)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+		frame.add_child(icon)
+		row.add_child(frame)
+		row.add_child(lines)
+		card.add_child(row)
+	else:
+		card.add_child(lines)
 	var name_line := _line(Inventory.full_name(item, rolls), &"SkillName")
 	var tint := Inventory.tint(rolls)
 	if tint.a > 0.0:  # the name in the part's colour
@@ -29,10 +49,14 @@ func _make_custom_tooltip(_for_text: String) -> Object:
 		if bespoke:
 			part_line.add_theme_color_override("font_color", PartData.BESPOKE_GOLD)
 		lines.add_child(part_line)
-	for stat in Inventory.roll_lines(rolls):
-		lines.add_child(_line(stat, &"Label"))
-	if rolls.has("depth"):
-		lines.add_child(_line("Item level %d  -  found at depth %d" % [rolls.depth, rolls.depth], &"SkillText"))
+	var stats := Inventory.roll_lines(rolls)
+	for i in stats.size():
+		var stat_line := _line(stats[i], &"Label")
+		if rolls.has("inherent") and i == stats.size() - 1:  # the inherent stat, last, in gold
+			stat_line.add_theme_color_override("font_color", PartData.BESPOKE_GOLD)
+		lines.add_child(stat_line)
+	if rolls.has("level"):
+		lines.add_child(_line("Item level %d" % rolls.level, &"SkillText"))
 	return card
 
 func _line(text: String, style: StringName) -> Label:

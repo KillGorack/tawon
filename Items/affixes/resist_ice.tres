@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_affix")
 stat = &"resist_ice"
+notes = "Less ice damage taken. Type 5 for 5% less (not 0.05). All resistances together stop at 75%. Nothing deals ice damage yet. cap: the most one roll can add, also as a plain number."
 label = "% ice resistance"
 percent = false
 prefix = "Smouldering"
@@ -15,3 +16,4 @@ suffix_min = 1
 suffix_max = 4
 step = 1
 color = Color(0.7, 0.9, 1, 1)
+cap = 25

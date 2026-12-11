@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_affix")
 stat = &"shot_cooldown"
+notes = "Shot's time between shots (base 0.25 s; attack speed shortens it too). Percent, negative = lower: -0.1 = 10% less. All percent bonuses on a stat (parts and skills) add up, then multiply it. cap: the most one roll can be, as a share (0.5 = 50%)."
 label = "Shot cooldown"
 percent = true
 prefix = "Semiautomatic"

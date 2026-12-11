@@ -17,3 +17,5 @@ first_depth = 5
 first_chance = 0.03
 chance_per_depth = 0.006
 max_chance = 0.15
+part_chance = 0.1
+item_level_bonus = 5

@@ -76,7 +76,7 @@ func level_up_flash() -> void:
 
 const AegisBubble := preload("res://Character/_scripts/aegis_bubble.gd")
 
-# Frost Aegis: blocks all damage for `seconds` (a new cast replaces the old bubble)
+# Frost Aegis: lowers damage taken for `seconds` (a new cast replaces the old bubble)
 func shield(seconds: float) -> void:
 	var old := get_node_or_null("Aegis")
 	if old:

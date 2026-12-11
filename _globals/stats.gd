@@ -42,7 +42,7 @@ const MAX_RESIST := 75.0  # %
 const TIER_LEVEL := {1: 1, 2: 10, 3: 20}  # level a tier of skills opens at (once its tab is open)
 const XP_FIRST_LEVEL := 100
 const XP_GROWTH := 1.25  # each level needs this much more XP than the last
-const XP_SPIDER := 10
+const XP_MONSTER := 10
 const XP_CHEST := 15
 const XP_DEPTH := 40     # times the depth, the first time it is reached
 
@@ -136,6 +136,10 @@ func bonus_levels(skill: SkillData) -> int:
 # The level the skill works at: points spent and the parts' bonus
 func effective_level(skill: SkillData) -> int:
 	return skill_level(skill) + bonus_levels(skill)
+
+# The level an ability's skill works at (0 for an innate one)
+func ability_level(buff: BuffSettings) -> int:
+	return effective_level(_skills[buff.id]) if _skills.has(buff.id) else 0
 
 # Abilities are learned with their first point
 func knows(id: StringName) -> bool:

@@ -2,11 +2,13 @@
 
 [ext_resource type="Script" uid="uid://btmrsci6vxuof" path="res://Weapons/_scripts/weapon_settings.gd" id="1_weapon"]
 [ext_resource type="AudioStream" uid="uid://oc2x6ddusi2c" path="res://Audio/sfx/frozen_gale.ogg" id="9_sound"]
+[ext_resource type="Texture2D" path="res://Grapics/icons/frozen_gale.tres" id="9_icon"]
 
 [resource]
 script = ExtResource("1_weapon")
 id = &"frozen_gale"
 display_name = "Frozen Gale"
+icon = ExtResource("9_icon")
 sort_order = 2
 element = &"frost"
 stat_prefix = &"wave"

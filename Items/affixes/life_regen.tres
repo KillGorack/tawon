@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_affix")
 stat = &"life_regen"
+notes = "Life refilled per second (base 0). Flat: 1 = +1 life a second. cap: in life per second."
 label = "life per second"
 percent = false
 prefix = "Healing"
@@ -15,3 +16,4 @@ suffix_min = 0.2
 suffix_max = 0.6
 step = 0.1
 color = Color(1, 0.45, 0.55, 1)
+cap = 6

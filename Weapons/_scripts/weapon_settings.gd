@@ -9,6 +9,7 @@ enum Kind { SHOT, RING }  # SHOT: a bolt toward the target. RING: a frost ring a
 @export var id: StringName  # the skill that teaches it; "" = always there (the plain Shot)
 @export var display_name := ""
 @export var sort_order := 0  # order the attack switcher goes through
+@export var icon: Texture2D  # its square on the bottom bar; empty = its name there
 @export var element: StringName  # which Genius skill boosts it ("" = none)
 @export var stat_prefix: StringName
 @export var kind := Kind.SHOT
@@ -17,7 +18,7 @@ enum Kind { SHOT, RING }  # SHOT: a bolt toward the target. RING: a frost ring a
 @export var cooldown := 0.25  # seconds between uses
 @export var attack_speed_applies := false  # attack speed (Agility) shortens the cooldown
 @export var radius := 0.0    # px, RING only
-@export var chills := false  # hits slow spiders (Stats chill_slow / chill_seconds)
+@export var chills := false  # hits slow monsters (Stats chill_slow / chill_seconds)
 @export var sound: AudioStream  # played each time it fires; empty for none
 
 const STATS := [&"damage", &"energy", &"cooldown", &"radius"]

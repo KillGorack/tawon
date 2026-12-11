@@ -7,13 +7,15 @@ extends Node2D
 ## the cursor (hold to keep firing); the game decides with which attack. Hovering a monster lights it up
 ## and shows its name and health. build_home() makes the player's small private room instead.
 
-signal item_collected(item: ItemData)
+signal item_collected(item: ItemData, item_level: int)
 signal player_bitten(from: Vector2)
 signal portal_entered(step: int)  # +1 down, 0 out of home
 signal stash_opened
 signal stash_closed
+signal shop_opened
+signal shop_closed
 signal attack_requested(target: Vector2)  # the game picks what fires
-signal spider_killed(spider: Node2D)
+signal monster_killed(monster: Node2D)
 signal monster_damaged(amount: float)
 signal chest_opened(chest: Node2D)
 
@@ -29,7 +31,7 @@ signal chest_opened(chest: Node2D)
 @export var portal_scene: PackedScene
 @export var stash_scene: PackedScene
 @export var bolt_scene: PackedScene
-@export var spider_safe_cells := 12  # no monsters spawn this close to the player
+@export var monster_safe_cells := 12  # no monsters spawn this close to the player
 
 const TANK_GUARD_CELLS := Vector2(3, 7)  # how far from the waypoint down a tank starts
 const PACK_SPREAD_CELLS := 3  # how far from its boss a pack's minion starts
@@ -89,7 +91,7 @@ var _holding := false
 var _fire_button := MOUSE_BUTTON_NONE  # the button held down to keep attacking
 var _fire_target: Node2D  # the monster clicked: attacks follow it while the button is held
 var _interact_target: Node2D  # a chest or waypoint the player clicked and is walking to
-var _open_stash: Node2D       # the home chest while its panel is open
+var _open_stash: Node2D       # the home chest or shop while its panel is open
 const REACH := 110.0          # how close the player must be to open a chest
 const CLICK_RADIUS := 60.0    # how near a click must land to a chest's body to count as clicking it
 const HOVER_TINT := Color(1.35, 1.35, 1.35)  # a chest, waypoint or monster under the mouse lights up
@@ -99,6 +101,7 @@ var _portals: Array[Node2D] = []
 var portal_cell := Vector2i(-1, -1)  # down
 var map_size := Vector2i.ZERO  # cells in the current map (world or home)
 const HOME_SIZE := Vector2i(13, 13)
+const SHOP_SCENE := preload("res://Items/scenes/shop.tscn")
 # Home decoration (atlas coords): grey brick pieces from row 2, green crystal from row 9
 const HOME_CYLINDER := Vector2i(2, 2)
 const HOME_SLAB := Vector2i(4, 2)       # half-height block: battlements
@@ -133,9 +136,9 @@ func _pick(rng: RandomNumberGenerator, chances: Dictionary, leftover: Resource) 
 func theme_for_depth(depth: int) -> WorldTheme:
 	return themes[(depth - 1) % themes.size()]
 
-# spiders: {count, health, grades: {chances: {MonsterGrade: chance}, normal, boss}, skins: [MonsterSkin],
+# monsters: {count, health, grades: {chances: {MonsterGrade: chance}, normal, boss}, skins: [MonsterSkin],
 # packs, pack_size: Vector2i}; tanks: {count, health}, placed near the waypoint down
-func generate(world_seed: int, spiders: Dictionary, tanks: Dictionary, world_theme: WorldTheme) -> void:
+func generate(world_seed: int, monsters: Dictionary, tanks: Dictionary, world_theme: WorldTheme) -> void:
 	_clear()
 	_use_theme(world_theme)
 	var rng := RandomNumberGenerator.new()
@@ -196,26 +199,26 @@ func generate(world_seed: int, spiders: Dictionary, tanks: Dictionary, world_the
 	var exit: Vector2i = candidates.reduce(func(a, b): return a if reach[a] >= reach[b] else b)
 	portal_cell = _place_portal(exit, 1)
 
-	var far_cells := reach.keys().filter(func(c): return c.distance_to(start) > spider_safe_cells and c != exit)
-	var grades: Dictionary = spiders.grades
-	for i in spiders.count:
+	var far_cells := reach.keys().filter(func(c): return c.distance_to(start) > monster_safe_cells and c != exit)
+	var grades: Dictionary = monsters.grades
+	for i in monsters.count:
 		var grade: MonsterGrade = _pick(rng, grades.chances, grades.normal)
-		var spider := _new_spider(rng, spiders.health, grade, _roll_skin(rng, grade, spiders.skins))
-		_add_monster(spider, far_cells[rng.randi() % far_cells.size()])
-	for i in spiders.packs:  # a boss, and normal minions in its skin on the cells around it
+		var monster := _new_spider(rng, monsters.health, grade, _roll_skin(rng, grade, monsters.skins))
+		_add_monster(monster, far_cells[rng.randi() % far_cells.size()])
+	for i in monsters.packs:  # a boss, and normal minions in its skin on the cells around it
 		var cell: Vector2i = far_cells[rng.randi() % far_cells.size()]
 		var around := far_cells.filter(func(c): return c != cell and c.distance_to(cell) <= PACK_SPREAD_CELLS)
 		if around.is_empty():
 			around = [cell]
-		var skin := _roll_skin(rng, grades.boss, spiders.skins)
-		var pack: Array[Node2D] = [_new_spider(rng, spiders.health, grades.boss, skin)]
-		for j in rng.randi_range(spiders.pack_size.x, spiders.pack_size.y):
-			var minion := _new_spider(rng, spiders.health, grades.normal, skin)
+		var skin := _roll_skin(rng, grades.boss, monsters.skins)
+		var pack: Array[Node2D] = [_new_spider(rng, monsters.health, grades.boss, skin)]
+		for j in rng.randi_range(monsters.pack_size.x, monsters.pack_size.y):
+			var minion := _new_spider(rng, monsters.health, grades.normal, skin)
 			minion.display_name += " Minion"
 			pack.append(minion)
-		for spider in pack:
-			spider.pack = pack
-			_add_monster(spider, cell if spider == pack[0] else around[rng.randi() % around.size()])
+		for monster in pack:
+			monster.pack = pack
+			_add_monster(monster, cell if monster == pack[0] else around[rng.randi() % around.size()])
 	var guard_cells := far_cells.filter(func(c): return c.distance_to(exit) >= TANK_GUARD_CELLS.x and c.distance_to(exit) <= TANK_GUARD_CELLS.y)
 	if guard_cells.is_empty():
 		guard_cells = far_cells
@@ -248,7 +251,7 @@ func _add_monster(monster: Monster, cell: Vector2i) -> void:
 	monster.find_path = path_between
 	monster.random_cell_near = random_cell_near
 	monster.get_node("LootDrop").dropped.connect(_pop_items)
-	monster.died.connect(spider_killed.emit.bind(monster))
+	monster.died.connect(monster_killed.emit.bind(monster))
 	monster.damaged.connect(monster_damaged.emit)
 	objects.add_child(monster)
 
@@ -347,7 +350,7 @@ func _keeps_apart(leg: Array[Vector2i], path: Array[Vector2i], gap: int) -> bool
 				return false
 	return true
 
-# Walled room with the home chest at the back between two pillars, a path to the portal at the
+# Walled room with the home chest at the back between two pillars, the shop in the left wall, a path to the portal at the
 # front, corner towers and battlements on the back walls.
 func build_home() -> void:
 	_clear()
@@ -386,6 +389,11 @@ func build_home() -> void:
 	stash.closed.connect(func(): _open_stash = null; stash_closed.emit())
 	objects.add_child(stash)
 	_grid.set_point_solid(chest_cell, true)
+	var shop := SHOP_SCENE.instantiate()  # in the left wall, next to the chest
+	shop.position = ground.map_to_local(Vector2i(0, middle.y))
+	shop.opened.connect(func(): _open_stash = shop; shop_opened.emit())
+	shop.closed.connect(func(): _open_stash = null; shop_closed.emit())
+	objects.add_child(shop)
 	portal_cell = _place_portal(portal_at, 0)
 	player.position = ground.map_to_local(middle)
 
@@ -445,13 +453,14 @@ func stop_walking() -> void:
 	_interact_target = null
 	player.follow(PackedVector2Array())
 
-func spawn_item(item: ItemData, pos: Vector2) -> Node2D:
+func spawn_item(item: ItemData, pos: Vector2, item_level := Stats.depth) -> Node2D:
 	var pickup := pickup_scene.instantiate()
 	pickup.item = item
+	pickup.item_level = item_level
 	pickup.player = player
 	pickup.position = pos
 	pickup.collected.connect(item_collected.emit)
-	pickup.collected.connect(func(it: ItemData): play_sound(it.sound, pickup.position))
+	pickup.collected.connect(func(it: ItemData, _level: int): play_sound(it.sound, pickup.position))
 	objects.add_child(pickup)
 	return pickup
 
@@ -467,7 +476,7 @@ func play_sound(stream: AudioStream, pos: Vector2) -> void:
 	player_2d.play()
 
 # Drops (from a LootDrop) hop out onto open floor next to where they came from
-func _pop_items(source: Node2D, drops: Array[ItemData]) -> void:
+func _pop_items(source: Node2D, drops: Array[ItemData], item_level: int) -> void:
 	var moves := {}  # item -> how many dropped
 	for item in drops:
 		moves[item] = moves.get(item, 0) + 1
@@ -482,10 +491,10 @@ func _pop_items(source: Node2D, drops: Array[ItemData]) -> void:
 				spots.append(c)
 	for item in drops:
 		if spots.is_empty():  # boxed in: leave it where it came from
-			spawn_item(item, source.position)
+			spawn_item(item, source.position, item_level)
 			continue
 		var jitter := Vector2(randf_range(-20, 20), randf_range(-10, 10))
-		spawn_item(item, source.position).pop_to(ground.map_to_local(spots.pick_random()) + jitter)
+		spawn_item(item, source.position, item_level).pop_to(ground.map_to_local(spots.pick_random()) + jitter)
 
 func random_cell_near(pos: Vector2, cells: int) -> Vector2:
 	var offset := Vector2i(randi_range(-cells, cells), randi_range(-cells, cells))
@@ -563,7 +572,7 @@ func _update_hover() -> void:
 		cursor = Input.CURSOR_POINTING_HAND if _hovered.can_open() else Input.CURSOR_FORBIDDEN
 	Input.set_default_cursor_shape(cursor)
 
-# Close the home chest (the inventory panel closing)
+# Close the home chest or shop (its panel closing)
 func close_stash() -> void:
 	if _open_stash:
 		_open_stash.close()
@@ -595,14 +604,14 @@ func _process(_delta: float) -> void:
 		_show_marker = false
 		_add_to_floor(ClickMarker.new(), path[-1] if not path.is_empty() else player.position)
 
-# A click on a spider's body (drawn above its feet) aims at the spider itself
+# A click on a monster's body (drawn above its feet) aims at the monster itself
 const AIM_ASSIST_PX := 70.0
 
 # Fires one bolt toward `target` (aim assist included). slow_percent > 0 makes it a chilling (frost) bolt.
 func shoot(target: Vector2, damage: float, slow_percent := 0.0, chill_seconds := 0.0) -> void:
-	for spider in objects.get_children().filter(func(n): return n.has_method("hit")):
-		if (spider.position + spider.sprite.position).distance_to(target) < AIM_ASSIST_PX:
-			target = spider.position
+	for monster in objects.get_children().filter(func(n): return n.has_method("hit")):
+		if (monster.position + monster.sprite.position).distance_to(target) < AIM_ASSIST_PX:
+			target = monster.position
 			break
 	var direction := player.position.direction_to(target)
 	player.aim(direction)
@@ -628,7 +637,7 @@ func _fire_shell(from: Vector2, at: Vector2) -> void:
 func _is_wall(pos: Vector2) -> bool:
 	return walls.get_cell_source_id(ground.local_to_map(pos)) != -1
 
-# A ring of frost from the player: hits and chills every spider it passes (Frozen Gale)
+# A ring of frost from the player: hits and chills every monster it passes (Frozen Gale)
 func frost_wave(radius: float, damage: float, slow_percent: float, chill_seconds: float) -> void:
 	var wave := FrostWave.new()
 	wave.radius = radius
@@ -719,7 +728,7 @@ func _place_chests(rng: RandomNumberGenerator, keep_clear: Dictionary) -> void:
 		chest.refused.connect(func(): float_text(chest.position, "Needs a key"))
 		chest.unlocked.connect(func(): float_text(chest.position, "Key used"))
 		chest.get_node("LootDrop").dropped.connect(_pop_items)
-		chest.get_node("LootDrop").dropped.connect(chest_opened.emit.unbind(1))
+		chest.get_node("LootDrop").dropped.connect(chest_opened.emit.unbind(2))
 		objects.add_child(chest)
 		_grid.set_point_solid(cell, true)
 		_face_open_side(rng, chest, cell)

@@ -3,7 +3,7 @@ extends Area2D
 ## pop_to() hops it in an arc to a spot on the floor; it can be picked up once it lands.
 ## Once landed, it slides to the player when they come close. Stays put if the bag is full of it.
 
-signal collected(item: ItemData)
+signal collected(item: ItemData, item_level: int)
 
 const SPIN_FPS := 20.0
 const SIZE := 36.0  # on-screen height in px, whatever the sheet's cell size
@@ -15,6 +15,7 @@ const MAGNET_SPEED := 450.0
 @onready var light: PointLight2D = $PointLight2D
 
 var item: ItemData
+var item_level := 1  # a body part's, rolled when it is picked up (Inventory.add)
 var player: Node2D  # the robot of the world this lies in (set by the world)
 var _spin_dir := 1
 var _spin_offset := 0
@@ -48,5 +49,5 @@ func pop_to(target: Vector2) -> void:
 
 func _on_body_entered(body: Node2D) -> void:
 	if body is Player and Inventory.can_carry(item):
-		collected.emit(item)
+		collected.emit(item, item_level)
 		queue_free()

@@ -8,6 +8,7 @@ signal unlocked  # a key was used on it
 
 const KEY_ITEM := &"key"
 const KEY_BONUS := 0.5  # each item dropped gets this chance of a second copy
+const PART_CHANCE := 0.01  # of a body part (at the depth's item level)
 const KEY_SPIN_FPS := 10.0
 const KEY_SIGN_Y := -112.0  # the spinning key, over the lid
 const GLOW := preload("res://Grapics/glow.tres")
@@ -79,4 +80,4 @@ func interact() -> void:
 	Music.play_sfx(open_sound)
 	var tween := create_tween()
 	tween.tween_property(sprite, "frame", sprite.frame_coords.y * sprite.hframes + sprite.hframes - 1, open_seconds)
-	tween.tween_callback(loot_drop.drop.bind(null, bonus))
+	tween.tween_callback(loot_drop.drop.bind(null, bonus, PART_CHANCE))

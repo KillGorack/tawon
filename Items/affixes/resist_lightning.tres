@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_affix")
 stat = &"resist_lightning"
+notes = "Less lightning damage taken. Type 5 for 5% less (not 0.05). All resistances together stop at 75%. Nothing deals lightning damage yet. cap: the most one roll can add, also as a plain number."
 label = "% lightning resistance"
 percent = false
 prefix = "Rubber"
@@ -15,3 +16,4 @@ suffix_min = 1
 suffix_max = 4
 step = 1
 color = Color(0.75, 0.6, 1, 1)
+cap = 25

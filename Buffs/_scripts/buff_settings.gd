@@ -9,13 +9,16 @@ extends Resource
 @export var innate := false  # known from the start, no skill needed
 @export var display_name := ""
 @export var sort_order := 0
+@export var icon: Texture2D  # its square on the bottom bar; empty = its name there
 @export var key := KEY_E
+@export var sound: AudioStream  # played each time it is cast; empty for none
 @export var element: StringName  # which Genius skill boosts it ("" = none)
 @export var stat_prefix: StringName
 @export var seconds := 0.0   # how long it lasts
 @export var energy := 0.0    # cost
 @export var cooldown := 0.0  # seconds before it can be cast again
 @export var distance := 0.0  # px moved (Dash)
+@export var reduction_per_level := 0.0  # share of damage taken away while it lasts, per skill level (Frost Aegis)
 
 const STATS := [&"seconds", &"energy", &"cooldown", &"distance"]
 

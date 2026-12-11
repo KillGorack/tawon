@@ -2,11 +2,13 @@
 
 [ext_resource type="Script" uid="uid://btmrsci6vxuof" path="res://Weapons/_scripts/weapon_settings.gd" id="1_weapon"]
 [ext_resource type="AudioStream" uid="uid://drpwqjm7fq31r" path="res://Audio/sfx/cold_snap.ogg" id="2_gey5n"]
+[ext_resource type="Texture2D" path="res://Grapics/icons/cold_snap.tres" id="9_icon"]
 
 [resource]
 script = ExtResource("1_weapon")
 id = &"cold_snap"
 display_name = "Cold Snap"
+icon = ExtResource("9_icon")
 sort_order = 1
 element = &"frost"
 stat_prefix = &"cold_snap"

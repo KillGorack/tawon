@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_affix")
 stat = &"max_life"
+notes = "Max life (base 100, plus Vitality). Flat: 20 = +20. cap: flat."
 label = "max life"
 percent = false
 prefix = "Robust"
@@ -15,3 +16,4 @@ suffix_min = 3
 suffix_max = 10
 step = 1
 color = Color(0.85, 0.2, 0.2, 1)
+cap = 100

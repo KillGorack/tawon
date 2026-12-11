@@ -6,6 +6,14 @@ All art is by the author: the robot, the spider, the trees, coins, gems, chests,
 the Home Widget, the resource orbs and the isometric block atlas, with their textures.
 Rendered in [Blender](https://www.blender.org/).
 
+## Skill icons (attribution required)
+
+| File | Pack | Author | Source |
+|---|---|---|---|
+| `Grapics/icons/skill_icons.png` (cut into `Grapics/icons/*.tres`) | Free Fantasy Spell Icons | Bosshogge | [itch.io](https://bosshogge.itch.io/free-fantasy-spell-icons) |
+
+Free with credit (the author's condition: "Just give credit when using them").
+
 ## Music (CC0 / public domain)
 
 | File | Track | Author | Source |
@@ -33,6 +41,13 @@ Converted to Ogg Vorbis and levelled to about the same loudness (forest raised, 
 | `Audio/sfx/chest_creak.ogg` | Creaky Door Hinge (Spooky), trimmed to 1 s by the author | [OpenGameArt](https://opengameart.org/content/creaky-door-hinge-spooky) | opening chests |
 | `Audio/sfx/frozen_gale.ogg` | the author's mix of a dry snow step by Iwan "qubodup" Gabovitch (4 Dry Snow Steps) and Alien Blaster | [4 Dry Snow Steps](https://opengameart.org/content/4-dry-snow-steps) and [Alien Blaster](https://opengameart.org/content/alien-blaster) on OpenGameArt | Frozen Gale |
 | `Audio/sfx/cold_snap.ogg` | all nine wet snow steps by Iwan "qubodup" Gabovitch (9 Wet Snow Steps), layered into one by the author | [9 Wet Snow Steps](https://opengameart.org/content/9-wet-snow-steps) on OpenGameArt | Cold Snap |
+| `Audio/sfx/level_up.ogg` | Level Up, from 7 Assorted Sound Effects (Menu, Level Up) by Joth, converted to Ogg Vorbis | [OpenGameArt](https://opengameart.org/content/7-assorted-sound-effects-menu-level-up) | character level up |
+
+## Sound effects (attribution required)
+
+| File | Sound | Author | License | Source | Used for |
+|---|---|---|---|---|---|
+| `Audio/sfx/dash.ogg` | Whoosh 1, converted to Ogg Vorbis and lowered 8 dB | Bart Kelsey | CC-BY-SA 3.0 | [OpenGameArt](https://opengameart.org/content/whoosh-1) | Dash |
 
 ## Words (CC0 / public domain)
 

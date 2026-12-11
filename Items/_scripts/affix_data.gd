@@ -4,13 +4,14 @@ extends Resource
 ## (the main stat: "Robust Weapon Arm") or the suffix (a smaller one: "... of Longevity").
 ## Values are added to the stat like a skill's: flat, or (percent) as a share, e.g. 0.1 = +10%.
 ## Energy and cooldown affixes roll negative: they lower the number.
-## A roll grows with the depth the part was found at: x(1 + DEPTH_GROWTH per depth past 1), and with its
+## A roll grows with the part's item level: x(1 + LEVEL_GROWTH per level past 1), and with its
 ## grade (boost), up to `cap`.
 
-const DEPTH_GROWTH := 0.03
+const LEVEL_GROWTH := 0.03
 
 @export var stat: StringName   # a key of Stats.BASE, a weapon or ability stat (e.g. wave_damage), or
                                # skills_<tab> / skills_all: levels added to skills (Stats.bonus_levels)
+@export_multiline var notes := ""  # for whoever tunes it: what it does and its units (not shown in game)
 @export var label := ""        # how it reads: "max life"; one starting with "%" reads "+5% fire resistance"
 @export var percent := false
 @export var prefix := ""
@@ -23,9 +24,9 @@ const DEPTH_GROWTH := 0.03
 @export var color := Color(1, 1, 1, 0)  # tints a part with this as its prefix; transparent = no tint
 @export var cap := 0.0         # the most one roll can reach (its size: 0.5 caps -0.6 at -0.5); 0 = no cap
 
-func roll(as_prefix: bool, depth: int, boost := 1.0) -> float:
+func roll(as_prefix: bool, level: int, boost := 1.0) -> float:
 	var value := randf_range(prefix_min, prefix_max) if as_prefix else randf_range(suffix_min, suffix_max)
-	value *= (1.0 + DEPTH_GROWTH * (depth - 1)) * boost
+	value *= (1.0 + LEVEL_GROWTH * (level - 1)) * boost
 	if cap > 0.0:
 		value = clampf(value, -cap, cap)
 	return snappedf(value, step)

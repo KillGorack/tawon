@@ -7,6 +7,7 @@ signal reset_skills_pressed
 signal ability_pressed(index: int)
 signal attack_cycled(step: int)
 signal inventory_close_pressed
+signal shop_close_pressed
 signal death_dismissed
 
 const SKILL_TABS := [&"attributes", &"core", &"frost", &"fire", &"lightning"]
@@ -14,6 +15,7 @@ const TAB_TITLES := {&"attributes": "Attributes", &"core": "Passive", &"frost": 
 const TAB_COLORS := {&"attributes": Color("cfbda8"), &"core": Color("9f7649"), &"frost": Color(0.55, 0.82, 1.0), &"fire": Color(1.0, 0.5, 0.2), &"lightning": Color(0.75, 0.6, 1.0)}
 const FADE_SECONDS := 0.35  # to and from black, between screens
 const SLOT_SIZE := Vector2(72, 72)
+const CREDITS_FILE := "res://ATTRIBUTION.md"  # the one list of credits (exported with the game)
 const CHEST_SLOTS := 24  # shown at least, 6 x 4 (one per kind of item; it grows past that)
 
 @onready var menu: Control = $Menu
@@ -24,9 +26,15 @@ const CHEST_SLOTS := 24  # shown at least, 6 x 4 (one per kind of item; it grows
 func _ready() -> void:
 	%Play.pressed.connect(func(): play_pressed.emit(randi()))
 	%Quit.pressed.connect(func(): await fade_out(); get_tree().quit())
+	%CreditsButton.toggled.connect(func(on):
+		if on and %CreditsList.get_child_count() == 0:
+			_build_credits()
+		%Credits.visible = on)
 	Inventory.changed.connect(_refresh_inventory)
+	Inventory.changed.connect(_refresh_shop)
 	%StoreAll.pressed.connect(func(): _play_sounds(Inventory.store_all()))
 	%CloseInventory.pressed.connect(inventory_close_pressed.emit)
+	%CloseShop.pressed.connect(shop_close_pressed.emit)
 	%DestroyKeep.pressed.connect(%DestroyConfirm.hide)
 	%DestroyYes.pressed.connect(func():
 		%DestroyConfirm.hide()
@@ -34,8 +42,6 @@ func _ready() -> void:
 	Stats.changed.connect(_refresh_level)
 	Stats.changed.connect(_refresh_skills)
 	%CloseSkills.pressed.connect(skills_closed.emit)
-	%AttackPrev.pressed.connect(attack_cycled.emit.bind(-1))
-	%AttackNext.pressed.connect(attack_cycled.emit.bind(1))
 	%Attack.pressed.connect(attack_cycled.emit.bind(1))
 	Inventory.changed.connect(_refresh_skills)  # Reset Token count
 	%ResetSkills.pressed.connect(reset_skills_pressed.emit)
@@ -99,34 +105,30 @@ func set_life_now(amount: float, max_amount: float) -> void:  # every frame (lif
 func set_energy(amount: float, max_amount: float) -> void:
 	%EnergyOrb.set_value_now(amount, max_amount)
 
-# The selected attack, between its < > buttons (hidden while only the plain Shot is learned)
-func show_attack(name: String, can_cycle: bool) -> void:
-	%Attack.text = name
-	%AttackPrev.visible = can_cycle
-	%AttackNext.visible = can_cycle
+# The selected attack's square (Tab, the mouse wheel or a click switch it)
+func show_attack(weapon: WeaponSettings, can_cycle: bool) -> void:
+	%Attack.show_skill(weapon.display_name, weapon.icon)
+	if can_cycle:
+		%Attack.tooltip_text += "\nTab, mouse wheel or click to switch"
 
-# One button per ability ("Q  Frozen Gale"); update_abilities shows the learned ones and their cooldowns
-var _ability_labels: Array = []
+# One square per ability (buffs, Dash); update_abilities shows the learned ones and their cooldowns
+func set_abilities(buffs: Array[BuffSettings]) -> void:
+	for i in buffs.size():
+		var square := SkillSquare.new()
+		square.show_skill(buffs[i].display_name, buffs[i].icon, OS.get_keycode_string(buffs[i].key))
+		square.visible = false
+		square.pressed.connect(ability_pressed.emit.bind(i))
+		%Abilities.add_child(square)
 
-func set_abilities(labels: Array) -> void:
-	_ability_labels = labels
-	for i in labels.size():
-		var button := Button.new()
-		button.custom_minimum_size = Vector2(170, 72)
-		button.focus_mode = Control.FOCUS_NONE
-		button.visible = false
-		button.pressed.connect(ability_pressed.emit.bind(i))
-		%Abilities.add_child(button)
-
-# states: [{learned, ready_in_ms, enough_energy}] in the same order as set_abilities
+# states: [{learned, ready_in_ms, cooldown_ms, enough_energy}] in the same order as set_abilities
 func update_abilities(states: Array) -> void:
 	for i in states.size():
-		var button: Button = %Abilities.get_child(i)
+		var square: SkillSquare = %Abilities.get_child(i)
 		var st: Dictionary = states[i]
-		button.visible = st.learned
-		button.disabled = st.ready_in_ms > 0 or not st.enough_energy
-		var label: String = _ability_labels[i]
-		button.text = label if st.ready_in_ms <= 0 else "%s  %.1f" % [label.get_slice(" ", 0), st.ready_in_ms / 1000.0]
+		square.visible = st.learned
+		square.disabled = st.ready_in_ms > 0 or not st.enough_energy
+		square.set_cooldown(st.ready_in_ms / st.cooldown_ms if st.cooldown_ms > 0 else 0.0)
+	%Abilities.visible = states.any(func(st): return st.learned)
 
 # The belt (bottom bar) and, while open, the inventory panel
 func _refresh_inventory() -> void:
@@ -162,7 +164,7 @@ func _refresh_inventory() -> void:
 		empty.set_drag_forwarding(Callable(), _can_drop.bind(Inventory.CHEST, null), _drop.bind(Inventory.CHEST, null))
 		%ChestGrid.add_child(empty)
 
-# Belt or belly slots. Belt: numbered for keys 1-9, a click uses it, an item at 0 keeps its slot dimmed.
+# Belt or belly slots. Belt: numbered for keys 1-4, a click uses it, an item at 0 keeps its slot dimmed.
 # Belly: at the home chest a click moves one to the chest (Shift+click: all of it).
 func _fill_slots(container: Container, where: StringName) -> void:
 	for child in container.get_children():
@@ -174,6 +176,8 @@ func _fill_slots(container: Container, where: StringName) -> void:
 		var slot: Control
 		if item == null:
 			slot = _empty_slot()
+			if where == Inventory.BELT:
+				slot.theme_type_variation = &"BarEmpty"
 			if key != "":
 				var label := _slot_label(key, Control.PRESET_TOP_LEFT)
 				label.modulate = Color(1, 1, 1, 0.5)
@@ -183,6 +187,7 @@ func _fill_slots(container: Container, where: StringName) -> void:
 			var count: int = stacks[i].n
 			var button := _item_slot(item, count, key, stacks[i].rolls)
 			if where == Inventory.BELT:
+				button.theme_type_variation = &"BarSquare"
 				button.button_mask = MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT  # either click uses it
 				button.pressed.connect(slot_used.emit.bind(i))
 				if count == 0:
@@ -324,6 +329,49 @@ func show_inventory(with_chest: bool) -> void:
 		else "Drag potions, keys and the Home Widget to the belt; parts to the body. Right-click a part or drop it outside to destroy it"
 	_refresh_inventory()
 
+# The home shop: one square per offer with its price under it and how many are left; a click buys one
+func shop_open() -> bool:
+	return %ShopPanel.visible
+
+func show_shop() -> void:
+	%ShopPanel.show()
+	_refresh_shop()
+
+func hide_shop() -> void:
+	%ShopPanel.hide()
+
+func _refresh_shop() -> void:
+	if not %ShopPanel.visible:
+		return
+	for child in %Offers.get_children():
+		child.queue_free()
+	var money := Inventory.money()
+	%Money.text = "%d coins" % money
+	for entry in Inventory.shop_offers():
+		var left := Inventory.shop_left(entry)
+		var offer := VBoxContainer.new()
+		offer.add_theme_constant_override("separation", 4)
+		var slot := _item_slot(entry.item, left)
+		slot.tooltip_text = "%s  -  %d coins" % [entry.item.display_name, entry.price]
+		slot.disabled = left <= 0 or money < entry.price
+		if slot.disabled:
+			slot.modulate = Color(1, 1, 1, 0.4)
+		slot.pressed.connect(func():
+			if Inventory.buy(entry):
+				_play_sounds({entry.item: 1}))
+		offer.add_child(slot)
+		var price := Label.new()
+		price.text = "%d" % entry.price
+		price.theme_type_variation = &"SkillText"
+		price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		offer.add_child(price)
+		%Offers.add_child(offer)
+
+func _process(_delta: float) -> void:
+	if %ShopPanel.visible:  # the restock countdown
+		var seconds := Inventory.shop_restock_seconds()
+		%Restock.text = "Restocks in %d:%02d" % [seconds / 60, seconds % 60]
+
 func hide_inventory() -> void:
 	%InventoryPanel.hide()
 	%DestroyConfirm.hide()
@@ -343,6 +391,79 @@ func _slot_label(text: String, corner: Control.LayoutPreset) -> Label:
 	label.theme_type_variation = &"SlotLabel"
 	label.set_anchors_and_offsets_preset(corner, Control.PRESET_MODE_MINSIZE, 4)
 	return label
+
+# Credits (main menu): ATTRIBUTION.md as a card. Each "## " heading is a section; a table's rows become
+# name - who / where lines (file paths left out); a section without a table shows its first paragraph.
+func _build_credits() -> void:
+	var file := FileAccess.open(CREDITS_FILE, FileAccess.READ)
+	if file == null:
+		%CreditsList.add_child(_credit_text("The credits file is missing."))
+		return
+	var sections := []  # [{title, rows: [[name, who]], text}]
+	var paragraph := ""
+	for raw in file.get_as_text().split("\n"):
+		var line := _plain(raw)
+		if raw.begins_with("## "):
+			sections.append({title = line.substr(3), rows = [], text = ""})
+		elif sections.is_empty():
+			continue
+		elif raw.begins_with("|"):
+			if raw.begins_with("|---") or sections[-1].get("header_done", false) == false:
+				sections[-1].header_done = raw.begins_with("|---")  # the row above |---| is the header
+				continue
+			var cells := Array(raw.split("|")).slice(1, -1).filter(func(c): return not c.strip_edges().begins_with("`"))
+			cells = cells.map(func(c): return _plain(c).strip_edges())
+			if not cells.is_empty():
+				sections[-1].rows.append([cells[0], "  -  ".join(cells.slice(1))])
+		elif line.strip_edges() == "":
+			if paragraph != "" and sections[-1].text == "":
+				sections[-1].text = paragraph
+			paragraph = ""
+		else:
+			paragraph = (paragraph + " " + line.strip_edges()).strip_edges()
+	if paragraph != "" and sections[-1].text == "":
+		sections[-1].text = paragraph
+	for section in sections:
+		var block := VBoxContainer.new()
+		block.add_theme_constant_override("separation", 8)
+		var title := Label.new()
+		title.text = section.title
+		title.theme_type_variation = &"SkillName"
+		title.add_theme_color_override("font_color", TAB_COLORS[&"core"])  # the theme's bronze
+		block.add_child(title)
+		if section.rows.is_empty():
+			block.add_child(_credit_text(section.text))
+		for row in section.rows:
+			var line := HBoxContainer.new()
+			line.add_theme_constant_override("separation", 25)
+			var name := Label.new()
+			name.text = row[0]
+			name.custom_minimum_size.x = 300
+			name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			line.add_child(name)
+			var who := _credit_text(row[1])
+			who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			who.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			name.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			line.add_child(who)
+			block.add_child(line)
+		%CreditsList.add_child(block)
+
+func _credit_text(text: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.theme_type_variation = &"SkillText"
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return label
+
+# Markdown to plain text: links keep their words, `code` and (`paths`) go, **bold** marks go
+static func _plain(text: String) -> String:
+	var regex := RegEx.new()
+	regex.compile("\\s*\\(`[^`]*`\\)")
+	text = regex.sub(text, "", true)
+	regex.compile("\\[([^\\]]+)\\]\\([^)]+\\)")
+	text = regex.sub(text, "$1", true)
+	return text.replace("`", "").replace("**", "")
 
 # Skill window: one tab per element (+ Core); locked tabs say when they open
 func skills_open() -> bool:

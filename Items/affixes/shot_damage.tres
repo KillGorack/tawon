@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_affix")
 stat = &"shot_damage"
+notes = "Shot damage (base 3). Percent: 0.1 = +10%. All percent bonuses on a stat (parts and skills) add up, then multiply it. cap: the most one roll can be, as a share (0.5 = 50%)."
 label = "Shot damage"
 percent = true
 prefix = "Barreled"
@@ -15,3 +16,4 @@ suffix_min = 0.03
 suffix_max = 0.08
 step = 0.01
 color = Color(0.85, 0.7, 0.35, 1)
+cap = 0.75

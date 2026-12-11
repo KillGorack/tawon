@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_affix")
 stat = &"cold_snap_cooldown"
+notes = "Cold Snap's time between uses (base 0.25 s; attack speed shortens it too). Percent, negative = lower: -0.1 = 10% less. All percent bonuses on a stat (parts and skills) add up, then multiply it. cap: the most one roll can be, as a share (0.5 = 50%)."
 label = "Cold Snap cooldown"
 percent = true
 prefix = "Repeating"
