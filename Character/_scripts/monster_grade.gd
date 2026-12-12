@@ -2,9 +2,9 @@ class_name MonsterGrade
 extends Resource
 ## How important a monster is: one file per grade in res://Character/grades/ (see the roller in
 ## world.gd). Its numbers multiply the monster's; its name is "<prefix> <skin> <monster> <suffix>",
-## each part only when there is one. Prefix and suffix words were picked from Corpora
+## each part only when there is one. The veteran's prefix words were picked from Corpora
 ## (github.com/dariusk/corpora, CC0): words/adjs.json, humans/descriptions.json, humans/moods.json
-## and the materials lists.
+## and the materials lists; the boss's words were written for the game.
 
 @export var display_name := ""
 @export var name_color := Color.WHITE

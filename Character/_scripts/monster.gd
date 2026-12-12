@@ -12,14 +12,27 @@ signal damaged(amount: float)  # health it lost to a hit (the player's life stea
 @export var look: CanvasItem
 @export var xp_multiplier := 1  # times Stats.XP_MONSTER when it dies
 @export var hit_stun := 0.2  # seconds it can't move or attack after a hit (its grade shortens it)
+@export var sheet_brightest := 0.17  # its sheet's brightest pixel (near enough), so a skin covers its whole range
 
 @onready var health_bar = $HealthBar
 
+# Elements a monster can be (almost) immune to, each with its line under the name and its colour.
+# An immune monster takes IMMUNE_DAMAGE of that element's damage (a frost-immune one isn't chilled)
+# and drops IMMUNE_LOOT_ROLLS more loot per immunity
+const IMMUNITIES := {
+	&"physical": ["Physical immune", Color(0.65, 0.65, 0.65)],
+	&"frost": ["Cold immune", Color.WHITE],
+	&"fire": ["Fire immune", Color(1, 0.3, 0.2)],
+	&"lightning": ["Lightning immune", Color(0.4, 0.6, 1)],
+}
+const IMMUNE_DAMAGE := 0.2
+const IMMUNE_LOOT_ROLLS := 2
 const CHILL_TINT := Color(1.2, 1.8, 3.0)  # pushed over 1 so dark monsters read icy blue
 const GLOW := preload("res://Grapics/glow.tres")
 
 var grade: MonsterGrade  # empty = as it comes
 var skin: MonsterSkin    # empty = its own colours
+var immune: Array[StringName] = []  # keys of IMMUNITIES (set before it enters the tree)
 
 var health := 3.0
 var max_health := 3.0
@@ -39,15 +52,24 @@ func _ready() -> void:
 	if grade:
 		_apply_grade()
 	if skin:
-		sprite.material = skin.make_material()
+		look.material = skin.make_material(sheet_brightest)  # a look made of several sprites passes it on (use_parent_material)
 	_base_speed = speed
 	max_health = health
 	health_bar.title = display_name
+	for element in immune:
+		health_bar.tags.append(IMMUNITIES[element])
 
-# Damage (and maybe a chill: slow_percent of its speed for chill_seconds); dies at 0 health
-func hit(damage: float, slow_percent := 0.0, chill_seconds := 0.0) -> void:
+# Damage of an element plus any added elemental damage ({element: damage}), each cut by an immunity to
+# it (and maybe a chill: slow_percent of its speed for chill_seconds); dies at 0 health
+func hit(damage: float, slow_percent := 0.0, chill_seconds := 0.0, element := &"physical", added := {}) -> void:
 	if not is_physics_processing():
 		return
+	if element in immune:
+		damage *= IMMUNE_DAMAGE
+		if element == &"frost":
+			slow_percent = 0.0
+	for extra in added:
+		damage += added[extra] * (IMMUNE_DAMAGE if extra in immune else 1.0)
 	damaged.emit(minf(damage, health))
 	health -= damage
 	health_bar.set_fraction(health / max_health)
@@ -77,8 +99,8 @@ func die() -> void:
 func _apply_grade() -> void:
 	health *= grade.health
 	xp_multiplier *= grade.xp
-	sprite.scale *= grade.size
-	sprite.position *= grade.size
+	look.scale *= grade.size
+	look.position *= grade.size
 	health_bar.position *= grade.size
 	base_tint *= grade.tint
 	health_bar.title_color = grade.name_color
@@ -96,7 +118,7 @@ func stunned() -> bool:
 	return Time.get_ticks_msec() < _stun_until
 
 func _drop_loot() -> void:
-	for i in (grade.loot_rolls if grade else 1):
+	for i in (grade.loot_rolls if grade else 1) + IMMUNE_LOOT_ROLLS * immune.size():
 		if i == 0 and grade:  # the one chance of a body part comes with the first roll
 			$LootDrop.drop(null, 0.0, grade.part_chance, grade.item_level_bonus)
 		else:

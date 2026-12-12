@@ -1,5 +1,6 @@
 extends Node2D
-## Small health bar drawn above a creature, with its name just above. Hidden until it has taken damage
+## Small health bar drawn above a creature, with its name just above (and any immunities, smaller, between
+## the two). Hidden until it has taken damage
 ## or the mouse is over it (set_hovered); always hidden once it is dead.
 
 const SIZE := Vector2(48, 6)
@@ -9,10 +10,12 @@ const NAME_SIZE := 16
 const NAME_OUTLINE := 4
 const NAME_GAP := 4  # between the bar's top and the name's baseline
 const GLOW_SPEED := 4.0  # how fast a glowing name pulses
+const TAG_SIZE := 13  # the lines under the name (immunities)
 
 var title := ""
 var title_color := Color.WHITE
 var title_glows := false  # pulses (a boss)
+var tags: Array = []  # [text, colour] lines between the name and the bar, smaller
 var _fraction := 1.0
 var _hovered := false
 
@@ -36,10 +39,17 @@ func _draw() -> void:
 	var rect := Rect2(-SIZE / 2, SIZE)
 	draw_rect(rect.grow(1), BACK)
 	draw_rect(Rect2(rect.position, Vector2(SIZE.x * _fraction, SIZE.y)), FILL)
+	var font := ThemeDB.fallback_font
+	var baseline := rect.grow(1).position.y - NAME_GAP
+	for i in range(tags.size() - 1, -1, -1):  # bottom up, the first just under the name
+		var tag_width := font.get_string_size(tags[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE).x
+		var tag_at := Vector2(-tag_width / 2, baseline)
+		draw_string_outline(font, tag_at, tags[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE, NAME_OUTLINE, BACK)
+		draw_string(font, tag_at, tags[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE, tags[i][1])
+		baseline -= TAG_SIZE + 2
 	if title:
-		var font := ThemeDB.fallback_font
 		var width := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE).x
-		var at := Vector2(-width / 2, rect.grow(1).position.y - NAME_GAP)
+		var at := Vector2(-width / 2, baseline)
 		draw_string_outline(font, at, title, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE, NAME_OUTLINE, BACK)
 		var color := title_color
 		if title_glows:

@@ -18,3 +18,5 @@ tint = Color(1.5, 0.6, 1.9, 1)
 aura_color = Color(0.7, 0.25, 1, 1)
 aura_size = 0.9
 skin_chance = 0.5
+prefixes = PackedStringArray("Abyssal", "Ancient", "Colossal", "Cursed", "Dread", "Elder", "Feral", "Grim", "Hulking", "Monstrous", "Ravenous", "Savage", "Venomous", "Vile", "Wretched")
+suffixes = PackedStringArray("of Doom", "of Ruin", "of Shadows", "of the Deep", "of the Hollow", "of the Pit", "the Devourer", "the Insatiable", "the Ravager", "the Unbroken")

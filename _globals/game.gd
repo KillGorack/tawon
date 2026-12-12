@@ -2,7 +2,7 @@ extends Node
 ## Menu -> world at the saved depth. Waypoints only go a depth down; dying
 ## (or Esc) returns to the menu and Play picks up at the same depth. Life carries between worlds;
 ## each depth down adds monsters.
-## A Home Widget takes the player home (the home chest); the world they left is kept, frozen,
+## A Waypin takes the player home (the home chest); the world they left is kept, frozen,
 ## and the home portal brings them back to it exactly as it was. Esc returns to the menu (or closes the
 ## skill window). K opens the skill window. Keys 1-4 use the items on the belt.
 ## Left click on a monster, right click or Shift+click fires the selected attack (the plain Shot, or a learned one like Cold Snap); the mouse
@@ -34,13 +34,18 @@ const BOSS_GRADE: MonsterGrade = preload("res://Character/grades/boss.tres")
 # Tanks: from FIRST_TANK_DEPTH, TANK_WORLD_CHANCE of worlds have one guarding the waypoint down;
 # TANK_HEALTH monsters' worth of health
 const FIRST_TANK_DEPTH := 10
-const TANK_WORLD_CHANCE := 0.125
+const TANK_WORLD_CHANCE := 0.33
 const TANK_HEALTH := 5.0
 # Packs: from FIRST_PACK_DEPTH one pack per world, and one more every DEPTHS_PER_EXTRA_PACK.
 # A pack is a boss with PACK_SIZE normal minions around it, all in the boss's skin
 const FIRST_PACK_DEPTH := 25
 const DEPTHS_PER_EXTRA_PACK := 25
 const PACK_SIZE := Vector2i(4, 6)
+# Immunities: from FIRST_IMMUNE_DEPTH a monster may resist one element (ONE_IMMUNITY_CHANCE) or two
+# (TWO_IMMUNITIES_CHANCE): see Monster.IMMUNITIES
+const FIRST_IMMUNE_DEPTH := 25
+const ONE_IMMUNITY_CHANCE := 0.125
+const TWO_IMMUNITIES_CHANCE := 0.025
 
 # Weapons (Stats.weapons) are fired with the attack button; buffs (Stats.buffs) are cast with their key.
 
@@ -193,6 +198,7 @@ func _build(world_seed: int) -> void:
 		skins = Stats.load_all(SKINS_DIR),
 		packs = 1 + (depth - FIRST_PACK_DEPTH) / DEPTHS_PER_EXTRA_PACK if depth >= FIRST_PACK_DEPTH else 0,
 		pack_size = PACK_SIZE,
+		immunities = [ONE_IMMUNITY_CHANCE, TWO_IMMUNITIES_CHANCE] if depth >= FIRST_IMMUNE_DEPTH else [0.0, 0.0],
 	}
 	var tanks := {
 		count = 1 if depth >= FIRST_TANK_DEPTH and _has_tanks(world_seed) else 0,
@@ -230,7 +236,7 @@ func _on_item_collected(item: ItemData, item_level: int) -> void:
 		coins_this_world += 1
 
 # Uses one from a belt slot (the only place things are used from). Potions only when they would help
-# (life or energy not full), so none are wasted; the Home Widget only away from home.
+# (life or energy not full), so none are wasted; the Waypin only away from home.
 func use_slot(index: int) -> void:
 	var item := Inventory.item_in(Inventory.BELT, index)
 	if item == null:
@@ -367,11 +373,12 @@ func attack(target: Vector2) -> void:
 		return
 	_next_shot_ms = now + int(n.cooldown * 1000)
 	Music.play_sfx(w.sound)
+	var element := w.element if w.element != &"" else &"physical"
 	match w.kind:
 		WeaponSettings.Kind.RING:  # around the player: the target doesn't matter
-			world.frost_wave(n.radius, n.damage, n.slow, n.chill)
+			world.frost_wave(n.radius, n.damage, n.slow, n.chill, element, n.added)
 		_:
-			world.shoot(target, n.damage, n.slow, n.chill)
+			world.shoot(target, n.damage, n.slow, n.chill, element, n.added)
 
 func cast(buff: BuffSettings) -> void:
 	var now := Time.get_ticks_msec()

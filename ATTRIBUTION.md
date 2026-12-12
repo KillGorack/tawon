@@ -2,8 +2,9 @@
 
 ## Art
 
-All art is by the author: the robot, the spider, the trees, coins, gems, chests, potions,
-the Home Widget, the resource orbs and the isometric block atlas, with their textures.
+All art is by the author: the robot, the spider, the Crystal Bug, the trees, coins, gems, chests,
+potions, the Home Widget, the Waypin, the cogpiece, the reroll die, the inventory panels, the resource
+orbs and the isometric block atlas, with their textures.
 Rendered in [Blender](https://www.blender.org/).
 
 ## Skill icons (attribution required)
@@ -42,6 +43,8 @@ Converted to Ogg Vorbis and levelled to about the same loudness (forest raised, 
 | `Audio/sfx/frozen_gale.ogg` | the author's mix of a dry snow step by Iwan "qubodup" Gabovitch (4 Dry Snow Steps) and Alien Blaster | [4 Dry Snow Steps](https://opengameart.org/content/4-dry-snow-steps) and [Alien Blaster](https://opengameart.org/content/alien-blaster) on OpenGameArt | Frozen Gale |
 | `Audio/sfx/cold_snap.ogg` | all nine wet snow steps by Iwan "qubodup" Gabovitch (9 Wet Snow Steps), layered into one by the author | [9 Wet Snow Steps](https://opengameart.org/content/9-wet-snow-steps) on OpenGameArt | Cold Snap |
 | `Audio/sfx/level_up.ogg` | Level Up, from 7 Assorted Sound Effects (Menu, Level Up) by Joth, converted to Ogg Vorbis | [OpenGameArt](https://opengameart.org/content/7-assorted-sound-effects-menu-level-up) | character level up |
+| `Items/sounds/equip.ogg` | armor-light, from RPG Sound Pack by artisticdude, converted to Ogg Vorbis | [OpenGameArt](https://opengameart.org/content/rpg-sound-pack) | rerolling a part with a Reroll Die |
+| `Items/sounds/shatter.ogg` | metal-ringing, from RPG Sound Pack by artisticdude, converted to Ogg Vorbis | [OpenGameArt](https://opengameart.org/content/rpg-sound-pack) | a reroll that shatters the part |
 
 ## Sound effects (attribution required)
 

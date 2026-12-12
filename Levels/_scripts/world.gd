@@ -27,6 +27,8 @@ signal chest_opened(chest: Node2D)
 @export var pickup_scene: PackedScene
 @export var tree_scene: PackedScene
 @export var spider_scene: PackedScene
+@export var bug_scene: PackedScene  # a Crystal Bug: behaves like a spider (spider.gd)
+@export var bug_chance := 0.33  # of the monsters on their own, and of the packs (boss and minions), that are bugs
 @export var tank_scene: PackedScene
 @export var portal_scene: PackedScene
 @export var stash_scene: PackedScene
@@ -137,7 +139,8 @@ func theme_for_depth(depth: int) -> WorldTheme:
 	return themes[(depth - 1) % themes.size()]
 
 # monsters: {count, health, grades: {chances: {MonsterGrade: chance}, normal, boss}, skins: [MonsterSkin],
-# packs, pack_size: Vector2i}; tanks: {count, health}, placed near the waypoint down
+# packs, pack_size: Vector2i, immunities: [chance of one, chance of two]}; tanks: {count, health},
+# placed near the waypoint down
 func generate(world_seed: int, monsters: Dictionary, tanks: Dictionary, world_theme: WorldTheme) -> void:
 	_clear()
 	_use_theme(world_theme)
@@ -203,7 +206,9 @@ func generate(world_seed: int, monsters: Dictionary, tanks: Dictionary, world_th
 	var grades: Dictionary = monsters.grades
 	for i in monsters.count:
 		var grade: MonsterGrade = _pick(rng, grades.chances, grades.normal)
-		var monster := _new_spider(rng, monsters.health, grade, _roll_skin(rng, grade, monsters.skins))
+		var scene := bug_scene if rng.randf() < bug_chance else spider_scene
+		var monster := _new_monster(rng, scene, monsters.health, grade, _roll_skin(rng, grade, monsters.skins))
+		monster.immune = _roll_immunities(rng, monsters.immunities)
 		_add_monster(monster, far_cells[rng.randi() % far_cells.size()])
 	for i in monsters.packs:  # a boss, and normal minions in its skin on the cells around it
 		var cell: Vector2i = far_cells[rng.randi() % far_cells.size()]
@@ -211,22 +216,38 @@ func generate(world_seed: int, monsters: Dictionary, tanks: Dictionary, world_th
 		if around.is_empty():
 			around = [cell]
 		var skin := _roll_skin(rng, grades.boss, monsters.skins)
-		var pack: Array[Node2D] = [_new_spider(rng, monsters.health, grades.boss, skin)]
+		var kind := bug_scene if rng.randf() < bug_chance else spider_scene
+		var pack: Array[Node2D] = [_new_monster(rng, kind, monsters.health, grades.boss, skin)]
 		for j in rng.randi_range(monsters.pack_size.x, monsters.pack_size.y):
-			var minion := _new_spider(rng, monsters.health, grades.normal, skin)
+			var minion := _new_monster(rng, kind, monsters.health, grades.normal, skin)
 			minion.display_name += " Minion"
 			pack.append(minion)
+		for monster in pack:
+			monster.immune = _roll_immunities(rng, monsters.immunities)
 		for monster in pack:
 			monster.pack = pack
 			_add_monster(monster, cell if monster == pack[0] else around[rng.randi() % around.size()])
 	var guard_cells := far_cells.filter(func(c): return c.distance_to(exit) >= TANK_GUARD_CELLS.x and c.distance_to(exit) <= TANK_GUARD_CELLS.y)
 	if guard_cells.is_empty():
 		guard_cells = far_cells
-	for i in tanks.count:
-		var tank := tank_scene.instantiate()
-		tank.health = tanks.health
+	for i in tanks.count:  # graded, skinned and immune like the rest, but alone
+		var grade: MonsterGrade = _pick(rng, grades.chances, grades.normal)
+		var tank := _new_monster(rng, tank_scene, tanks.health, grade, _roll_skin(rng, grade, monsters.skins))
+		tank.immune = _roll_immunities(rng, monsters.immunities)
 		tank.fire = _fire_shell
 		_add_monster(tank, guard_cells[rng.randi() % guard_cells.size()])
+
+# None, one or two elements a monster resists (Monster.IMMUNITIES), by chances [one, two]
+func _roll_immunities(rng: RandomNumberGenerator, chances: Array) -> Array[StringName]:
+	var r := rng.randf()
+	var count := 2 if r < chances[1] else (1 if r < chances[0] + chances[1] else 0)
+	var elements: Array = Monster.IMMUNITIES.keys()
+	var picked: Array[StringName] = []
+	for i in count:
+		var element: StringName = elements[rng.randi() % elements.size()]
+		elements.erase(element)
+		picked.append(element)
+	return picked
 
 # A skin for a monster of this grade, or none, by the grade's skin_chance
 func _roll_skin(rng: RandomNumberGenerator, grade: MonsterGrade, skins: Array) -> MonsterSkin:
@@ -234,16 +255,17 @@ func _roll_skin(rng: RandomNumberGenerator, grade: MonsterGrade, skins: Array) -
 		return null
 	return skins[rng.randi() % skins.size()]
 
-# A spider of this grade and skin with its rolled name, not yet in the world: set anything else on
-# it, then _add_monster()
-func _new_spider(rng: RandomNumberGenerator, health: float, grade: MonsterGrade, skin: MonsterSkin) -> Node2D:
-	var spider := spider_scene.instantiate()
-	spider.health = health
-	spider.grade = grade
-	spider.skin = skin
-	spider.display_name = grade.roll_name(rng, (skin.display_name + " " if skin else "") + spider.display_name)
-	spider.bit.connect(player_bitten.emit)
-	return spider
+# A monster of this grade and skin with its rolled name,
+# not yet in the world: set anything else on it, then _add_monster()
+func _new_monster(rng: RandomNumberGenerator, scene: PackedScene, health: float, grade: MonsterGrade, skin: MonsterSkin) -> Node2D:
+	var monster := scene.instantiate()
+	monster.health = health
+	monster.grade = grade
+	monster.skin = skin
+	monster.display_name = grade.roll_name(rng, (skin.display_name + " " if skin else "") + monster.display_name)
+	if monster.has_signal(&"bit"):  # biters; a tank shoots instead (its fire is set by the caller)
+		monster.bit.connect(player_bitten.emit)
+	return monster
 
 func _add_monster(monster: Monster, cell: Vector2i) -> void:
 	monster.position = ground.map_to_local(cell)
@@ -429,9 +451,29 @@ func path_between(from: Vector2, to: Vector2) -> PackedVector2Array:
 	if not _grid.is_in_boundsv(start):
 		return path
 	var end := ground.local_to_map(to).clamp(Vector2i.ZERO, map_size - Vector2i.ONE)
-	for step in _grid.get_id_path(start, end, true).slice(1):
+	var first := 1  # the start cell's own centre is skipped
+	if _grid.is_point_solid(start):
+		# Standing on a blocked tile (a dash or knockback onto a tree's tile): start from the
+		# nearest open tile beside it, which is on this side of the trunk
+		start = _open_cell_nearest(start, from)
+		if start == Vector2i(-1, -1):
+			return path
+		first = 0
+	for step in _grid.get_id_path(start, end, true).slice(first):
 		path.append(ground.map_to_local(step))
 	return path
+
+# The open cell next to `cell` closest to `point`; (-1, -1) if all are blocked
+func _open_cell_nearest(cell: Vector2i, point: Vector2) -> Vector2i:
+	var best := Vector2i(-1, -1)
+	for x in range(-1, 2):
+		for y in range(-1, 2):
+			var c := cell + Vector2i(x, y)
+			if not _grid.is_in_boundsv(c) or _grid.is_point_solid(c):
+				continue
+			if best == Vector2i(-1, -1) or point.distance_to(ground.map_to_local(c)) < point.distance_to(ground.map_to_local(best)):
+				best = c
+	return best
 
 # Shown and running, or hidden and frozen as it is. Tile collision is switched too: freezing
 # stops bodies and areas but not tile walls, which would block another world in the same place.
@@ -608,7 +650,7 @@ func _process(_delta: float) -> void:
 const AIM_ASSIST_PX := 70.0
 
 # Fires one bolt toward `target` (aim assist included). slow_percent > 0 makes it a chilling (frost) bolt.
-func shoot(target: Vector2, damage: float, slow_percent := 0.0, chill_seconds := 0.0) -> void:
+func shoot(target: Vector2, damage: float, slow_percent := 0.0, chill_seconds := 0.0, element := &"physical", added := {}) -> void:
 	for monster in objects.get_children().filter(func(n): return n.has_method("hit")):
 		if (monster.position + monster.sprite.position).distance_to(target) < AIM_ASSIST_PX:
 			target = monster.position
@@ -621,6 +663,8 @@ func shoot(target: Vector2, damage: float, slow_percent := 0.0, chill_seconds :=
 	bolt.damage = damage
 	bolt.slow_percent = slow_percent
 	bolt.chill_seconds = chill_seconds
+	bolt.element = element
+	bolt.added = added
 	bolt.is_wall = _is_wall
 	objects.add_child(bolt)
 
@@ -638,8 +682,10 @@ func _is_wall(pos: Vector2) -> bool:
 	return walls.get_cell_source_id(ground.local_to_map(pos)) != -1
 
 # A ring of frost from the player: hits and chills every monster it passes (Frozen Gale)
-func frost_wave(radius: float, damage: float, slow_percent: float, chill_seconds: float) -> void:
+func frost_wave(radius: float, damage: float, slow_percent: float, chill_seconds: float, element := &"frost", added := {}) -> void:
 	var wave := FrostWave.new()
+	wave.element = element
+	wave.added = added
 	wave.radius = radius
 	wave.damage = damage
 	wave.slow_percent = slow_percent

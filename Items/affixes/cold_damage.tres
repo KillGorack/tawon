@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AffixData" format=3]
+
+[ext_resource type="Script" path="res://Items/_scripts/affix_data.gd" id="1_affix"]
+
+[resource]
+script = ExtResource("1_affix")
+stat = &"cold_damage"
+notes = "Flat cold damage added to every hit of every attack (base 0), on top of the attack's own damage; times Strength's damage multiplier and Frost Genius (frost_power). A monster immune to cold takes only Monster.IMMUNE_DAMAGE of it. Whole numbers: 2 = +2 per hit. cap: in damage."
+label = "cold damage"
+prefix = "Frigid"
+suffix = "of Rime"
+prefix_min = 1
+prefix_max = 3
+suffix_min = 1
+suffix_max = 2
+color = Color(0.8, 0.92, 1, 1)
+cap = 20

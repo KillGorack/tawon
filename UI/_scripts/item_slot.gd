@@ -4,7 +4,7 @@ extends Button
 ## its name and, for a body part, its icon, which part it is and its rolled stats.
 
 const PART_NAMES := {&"head": "Head", &"core": "Core", &"weapon_arm": "Weapon arm", &"claw_arm": "Claw arm",
-	&"left_leg": "Left leg", &"right_leg": "Right leg"}
+	&"left_leg": "Left leg", &"right_leg": "Right leg", &"cogpiece": "Cogpiece", &"sprocket": "Sprocket"}
 
 const ICON_SIZE := Vector2(96, 96)  # a body part's icon on its popup
 
@@ -26,7 +26,7 @@ func _make_custom_tooltip(_for_text: String) -> Object:
 		frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		var icon := TextureRect.new()
 		icon.texture = item.icon()
-		icon.material = PartData.tint_material(Inventory.tint(rolls), bespoke)
+		icon.material = PartData.tint_material(Inventory.tint(rolls), bespoke, Inventory.is_shattered(rolls))
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -49,6 +49,10 @@ func _make_custom_tooltip(_for_text: String) -> Object:
 		if bespoke:
 			part_line.add_theme_color_override("font_color", PartData.BESPOKE_GOLD)
 		lines.add_child(part_line)
+	if item.about != "":
+		lines.add_child(_line(item.about, &"SkillText"))
+	if Inventory.is_shattered(rolls):
+		lines.add_child(_line("Shattered: no stats", &"Label"))
 	var stats := Inventory.roll_lines(rolls)
 	for i in stats.size():
 		var stat_line := _line(stats[i], &"Label")

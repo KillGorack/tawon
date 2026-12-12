@@ -8,6 +8,7 @@ uniform float strength = 1.0;   // 1 = all tint, 0 = the part's own colours
 uniform float midtone = 0.45;   // the parts' usual light (copper): it becomes the full colour
 uniform vec4 glow_color : source_color = vec4(0.0);  // alpha 0 = no halo
 uniform float glow_radius = 5.0;  // in texels
+uniform bool grey = false;  // a shattered part: grey and faded, none of its own colour
 
 void fragment() {
 	vec4 tex = texture(TEXTURE, UV);
@@ -16,6 +17,9 @@ void fragment() {
 	tinted = mix(tinted, vec3(1.0), smoothstep(0.6, 1.0, light) * 0.35);
 	// COLOR comes in as the texture times the modulate: multiplying by it is part of the look
 	vec4 part = vec4(mix(tex.rgb, clamp(tinted, 0.0, 1.0), strength), tex.a) * COLOR;
+	if (grey) {
+		part = vec4(vec3(light * 0.8), tex.a * COLOR.a * 0.4);
+	}
 	if (glow_color.a > 0.0) {
 		float near = 0.0;  // how close the part is: 1 next to it, 0 glow_radius away
 		for (int ring = 1; ring <= 3; ring++) {

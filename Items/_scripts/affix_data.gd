@@ -10,7 +10,8 @@ extends Resource
 const LEVEL_GROWTH := 0.03
 
 @export var stat: StringName   # a key of Stats.BASE, a weapon or ability stat (e.g. wave_damage), or
-                               # skills_<tab> / skills_all: levels added to skills (Stats.bonus_levels)
+                               # skills_<tab> / skills_all: levels added to skills (Stats.bonus_levels),
+                               # or resist_all: added to every resistance
 @export_multiline var notes := ""  # for whoever tunes it: what it does and its units (not shown in game)
 @export var label := ""        # how it reads: "max life"; one starting with "%" reads "+5% fire resistance"
 @export var percent := false
@@ -23,6 +24,7 @@ const LEVEL_GROWTH := 0.03
 @export var step := 1.0        # rolls are rounded to this
 @export var color := Color(1, 1, 1, 0)  # tints a part with this as its prefix; transparent = no tint
 @export var cap := 0.0         # the most one roll can reach (its size: 0.5 caps -0.6 at -0.5); 0 = no cap
+@export var inherent_only := false  # never rolled as a prefix or suffix: only a part's inherent stat
 
 func roll(as_prefix: bool, level: int, boost := 1.0) -> float:
 	var value := randf_range(prefix_min, prefix_max) if as_prefix else randf_range(suffix_min, suffix_max)

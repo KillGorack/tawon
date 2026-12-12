@@ -5,13 +5,13 @@ extends Node
 ##   A belt slot keeps its item when it runs out, so pickups of that item refill it.
 ## - the belly: BELLY_SLOTS slots of anything. Emptied slots are freed.
 ## - the body: one slot per body part (BODY_PARTS), each taking only a PartData of that part; an empty
-##   slot shows the robot's own part.
+##   slot shows the robot's own part. Two slots take a sprocket, one beside each arm.
 ## Pickups top up belt slots of the same item first, then the belly; with no room they stay on the floor.
 ## The home chest (the stash) holds any amount of each item.
 ## Body parts (PartData) are one of a kind: each rolls a grade (GRADES) and its affixes (from AFFIXES_DIR)
 ## when it is first carried, kept with it wherever it goes; the chest keeps them one by one.
 ## Stock: a prefix. Tuned: a prefix and a different suffix. Bespoke: both, BESPOKE_BOOST times bigger,
-## and the part's inherent stat (PartData.inherent).
+## and the part's inherent stat (one of PartData.inherents).
 ## The equipped parts' rolls are added to the robot's stats (Stats.set_gear).
 ## Money is the coins and gems carried and in the chest (ItemData.value); the home shop (SHOP) sells
 ## from a stock that refills every restock_minutes.
@@ -26,11 +26,12 @@ const BELT := &"belt"
 const BELLY := &"belly"
 const BODY := &"body"
 const CHEST := &"chest"
-const BODY_PARTS: Array[StringName] = [&"head", &"core", &"weapon_arm", &"claw_arm", &"left_leg", &"right_leg"]
+const BODY_PARTS: Array[StringName] = [&"head", &"core", &"weapon_arm", &"claw_arm", &"left_leg", &"right_leg", &"cogpiece", &"sprocket", &"sprocket"]
 const GRADES := ["Stock", "Tuned", "Bespoke"]
 const GRADE_CHANCES := [0.70, 0.25, 0.05]  # how often a new part rolls each grade
 const BESPOKE := 2  # the grade in GRADES
 const BESPOKE_BOOST := 1.5
+const SHATTER_CHANCE := 0.05  # a reroll shatters the part instead: it keeps its name, grey, with no stats
 const SHOP: ShopData = preload("res://Items/shop/shop.tres")
 var save_path := "user://inventory.cfg"
 
@@ -87,12 +88,18 @@ func rolls_at(where: StringName, key) -> Dictionary:
 	return _slots[where][key].rolls
 
 func is_bespoke(rolls: Dictionary) -> bool:
-	return rolls.get("grade", 0) == BESPOKE
+	return rolls.get("grade", 0) == BESPOKE and not is_shattered(rolls)
+
+# A part a reroll broke (SHATTER_CHANCE): no stats, can't be rerolled again
+func is_shattered(rolls: Dictionary) -> bool:
+	return rolls.get("shattered", false)
 
 # A body part's full name ("Robust Weapon Arm of Longevity"); other items (no rolls): their name
 func full_name(item: ItemData, rolls: Dictionary) -> String:
 	if rolls.is_empty():
 		return item.display_name
+	if is_shattered(rolls):
+		return "Shattered " + item.display_name
 	var text := "%s %s" % [_affixes[rolls.prefix].prefix, item.display_name]
 	return text + " " + _affixes[rolls.suffix].suffix if rolls.has("suffix") else text
 
@@ -113,10 +120,12 @@ func roll_lines(rolls: Dictionary) -> PackedStringArray:
 
 # A new body part's grade and stats, each rolled in its range and grown by its item level (the depth
 # it was found at, more from a big monster: MonsterGrade.item_level_bonus)
-func _roll(part: PartData, level := Stats.depth) -> Dictionary:
-	var grade := _roll_grade()
+# (a reroll passes the part's grade, to keep it)
+func _roll(part: PartData, level := Stats.depth, grade := -1) -> Dictionary:
+	if grade < 0:
+		grade = _roll_grade()
 	var boost := BESPOKE_BOOST if grade == BESPOKE else 1.0
-	var stats := _affixes.keys()
+	var stats := _affixes.keys().filter(func(stat): return not _affixes[stat].inherent_only)
 	stats.shuffle()
 	var rolls := {grade = grade, level = level,
 		prefix = stats[0], prefix_value = _affixes[stats[0]].roll(true, level, boost)}
@@ -128,9 +137,10 @@ func _roll(part: PartData, level := Stats.depth) -> Dictionary:
 
 # A Bespoke part's inherent stat, if its part has one
 func _roll_inherent(rolls: Dictionary, part: PartData) -> void:
-	if rolls.grade == BESPOKE and part.inherent:
-		rolls.inherent = part.inherent.stat
-		rolls.inherent_value = snappedf(randf_range(part.inherent_min, part.inherent_max), part.inherent.step)
+	if rolls.grade == BESPOKE and not part.inherents.is_empty():
+		var affix: AffixData = part.inherents.pick_random()
+		rolls.inherent = affix.stat
+		rolls.inherent_value = snappedf(randf_range(part.inherent_min, part.inherent_max), affix.step)
 
 func _roll_grade() -> int:
 	var r := randf()
@@ -269,6 +279,30 @@ func remove_from_belt(index: int) -> bool:
 	_changed()
 	return true
 
+# A Reroll Die (ItemData.rerolls_parts) at from/from_key dropped on the body part at where/key (places as
+# item_at): spends the die and rolls all the part's stats anew, keeping its grade and item level.
+# False (nothing changes) if it is not a die on a part.
+# returns &"rerolled", &"shattered" (SHATTER_CHANCE) or &"" (nothing done)
+func reroll(from: StringName, from_key, where: StringName, key) -> StringName:
+	var die := item_at(from, from_key)
+	var part := item_at(where, key) as PartData
+	if die == null or not die.rerolls_parts or part == null or is_shattered(rolls_at(where, key)):
+		return &""
+	var old := rolls_at(where, key)
+	var shatters := randf() < SHATTER_CHANCE
+	var rolls := {grade = old.grade, level = old.level, shattered = true} if shatters else _roll(part, old.level, old.grade)
+	if where == CHEST:
+		_stash_parts[key].rolls = rolls
+	else:
+		_slots[where][key].rolls = rolls
+	if from == CHEST:
+		_stash[die.id] -= 1
+	else:
+		_slots[from][from_key].n -= 1
+		_tidy(from)
+	_changed()
+	return &"shattered" if shatters else &"rerolled"
+
 # Destroys the body part at where/key (belly or body slot, or chest part index); other items stay
 func destroy(where: StringName, key: Variant) -> void:
 	if not item_at(where, key) is PartData:
@@ -378,6 +412,49 @@ func store_all() -> Dictionary:
 	_changed()
 	return moves
 
+# The Sort button: the belly's stacks of one item joined (up to its stack_size) and put in order at the
+# front, body parts after them; the chest's body parts put in the same order
+func organize() -> void:
+	var counts := {}  # id -> amount, not body parts
+	var parts: Array = []  # {id, rolls}
+	for s: Stack in _slots[BELLY]:
+		if s.id == &"":
+			continue
+		if _items[s.id] is PartData:
+			parts.append({id = s.id, rolls = s.rolls})
+		else:
+			counts[s.id] = counts.get(s.id, 0) + s.n
+		s.n = 0
+	_tidy(BELLY)
+	var i := 0
+	for item: ItemData in all_items():
+		var left: int = counts.get(item.id, 0)
+		while left > 0:
+			var s: Stack = _slots[BELLY][i]
+			s.id = item.id
+			s.n = mini(left, item.stack_size)
+			left -= s.n
+			i += 1
+	parts.sort_custom(_part_before)
+	for part in parts:
+		var s: Stack = _slots[BELLY][i]
+		s.id = part.id
+		s.n = 1
+		s.rolls = part.rolls
+		i += 1
+	_stash_parts.sort_custom(_part_before)
+	_changed()
+
+# Body parts in order: by part (BODY_PARTS), then best grade, then highest level
+func _part_before(a: Dictionary, b: Dictionary) -> bool:
+	var pa := BODY_PARTS.find(StringName((_items[a.id] as PartData).part))
+	var pb := BODY_PARTS.find(StringName((_items[b.id] as PartData).part))
+	if pa != pb:
+		return pa < pb
+	if a.rolls.get("grade", 0) != b.rolls.get("grade", 0):
+		return a.rolls.get("grade", 0) > b.rolls.get("grade", 0)
+	return a.rolls.get("level", 0) > b.rolls.get("level", 0)
+
 # A belt slot dragged off the belt: what it holds goes to the belly, then the slot is freed (it stays
 # if the belly has no room for all of it)
 func clear_belt_slot(index: int) -> void:
@@ -474,6 +551,8 @@ func load_saved() -> void:
 func _valid_rolls(rolls: Dictionary, item: ItemData) -> Dictionary:
 	if not item is PartData:
 		return {}
+	if is_shattered(rolls):
+		return rolls
 	if rolls.has("prefix") and _affixes.has(rolls.prefix) and _affixes.has(rolls.get("suffix", rolls.prefix)):
 		if not _affixes.has(rolls.get("inherent", rolls.prefix)):
 			rolls.erase("inherent")
@@ -489,7 +568,7 @@ func _valid_rolls(rolls: Dictionary, item: ItemData) -> Dictionary:
 func _push_gear() -> void:
 	var bonuses := []
 	for s: Stack in _slots[BODY]:
-		if not s.rolls.is_empty():
+		if s.rolls.has("prefix"):  # not empty or shattered
 			bonuses.append([s.rolls.prefix, s.rolls.prefix_value, _affixes[s.rolls.prefix].percent])
 			for key in ["suffix", "inherent"]:
 				if s.rolls.has(key):

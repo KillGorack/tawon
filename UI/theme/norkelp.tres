@@ -1,6 +1,8 @@
 [gd_resource type="Theme" format=3 uid="uid://oc1udt1aohpi"]
 
 [ext_resource type="FontFile" uid="uid://bxn8ndvutnvne" path="res://UI/fonts/UncialAntiqua-Regular.ttf" id="1_title_font"]
+[ext_resource type="Texture2D" uid="uid://dno7th6w8i3ag" path="res://Grapics/ui/slot.png" id="2_slot"]
+[ext_resource type="Texture2D" uid="uid://btoxagsv0sf76" path="res://Grapics/ui/panel.png" id="3_panel"]
 
 [sub_resource type="StyleBoxFlat" id="bar_square"]
 bg_color = Color(0, 0, 0, 0.85)
@@ -84,20 +86,28 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
-[sub_resource type="StyleBoxFlat" id="empty_slot"]
-bg_color = Color(0.1059, 0.0627, 0.0392, 0.5)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.3216, 0.2235, 0.1412, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+[sub_resource type="StyleBoxTexture" id="inv_slot"]
+texture = ExtResource("2_slot")
+texture_margin_left = 6.0
+texture_margin_top = 6.0
+texture_margin_right = 6.0
+texture_margin_bottom = 6.0
 
 [sub_resource type="StyleBoxFlat" id="bar"]
 bg_color = Color(0.1059, 0.0627, 0.0392, 0.85)
+
+[sub_resource type="StyleBoxEmpty" id="inv_slot_focus"]
+
+[sub_resource type="StyleBoxTexture" id="inv_slot_hover"]
+texture = ExtResource("2_slot")
+texture_margin_left = 6.0
+texture_margin_top = 6.0
+texture_margin_right = 6.0
+texture_margin_bottom = 6.0
+modulate_color = Color(1.4, 1.3, 1.2, 1)
+
+[sub_resource type="StyleBoxTexture" id="inv_panel"]
+texture = ExtResource("3_panel")
 
 [sub_resource type="StyleBoxFlat" id="item_tip"]
 content_margin_left = 16.0
@@ -146,6 +156,14 @@ corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxTexture" id="panel_stroke"]
+texture = ExtResource("2_slot")
+texture_margin_left = 6.0
+texture_margin_top = 6.0
+texture_margin_right = 6.0
+texture_margin_bottom = 6.0
+draw_center = false
 
 [sub_resource type="StyleBoxFlat" id="bar_bg"]
 bg_color = Color(0.1059, 0.0627, 0.0392, 0.85)
@@ -204,6 +222,39 @@ border_color = Color(0.6235, 0.4627, 0.2863, 1)
 
 [sub_resource type="StyleBoxEmpty" id="tip_none"]
 
+[sub_resource type="StyleBoxFlat" id="scroll_grabber"]
+content_margin_left = 11.0
+content_margin_right = 3.0
+bg_color = Color(0.6235, 0.4627, 0.2863, 1)
+border_width_left = 8
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="scroll_grabber_hover"]
+content_margin_left = 11.0
+content_margin_right = 3.0
+bg_color = Color(0.8118, 0.7412, 0.6588, 1)
+border_width_left = 8
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="scroll_track"]
+content_margin_left = 11.0
+content_margin_right = 3.0
+bg_color = Color(0.1059, 0.0627, 0.0392, 0.85)
+border_width_left = 8
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
 [resource]
 default_font_size = 20
 BarEmpty/base_type = &"Panel"
@@ -227,11 +278,19 @@ Button/styles/hover = SubResource("btn_hover")
 Button/styles/normal = SubResource("btn_normal")
 Button/styles/pressed = SubResource("btn_pressed")
 EmptySlot/base_type = &"Panel"
-EmptySlot/styles/panel = SubResource("empty_slot")
+EmptySlot/styles/panel = SubResource("inv_slot")
 FeedbackBar/base_type = &"PanelContainer"
 FeedbackBar/styles/panel = SubResource("bar")
 HudLabel/base_type = &"Label"
 HudLabel/constants/outline_size = 6
+InvSlot/base_type = &"Button"
+InvSlot/styles/disabled = SubResource("inv_slot")
+InvSlot/styles/focus = SubResource("inv_slot_focus")
+InvSlot/styles/hover = SubResource("inv_slot_hover")
+InvSlot/styles/normal = SubResource("inv_slot")
+InvSlot/styles/pressed = SubResource("inv_slot_hover")
+InventoryPanel/base_type = &"PanelContainer"
+InventoryPanel/styles/panel = SubResource("inv_panel")
 ItemTip/base_type = &"PanelContainer"
 ItemTip/styles/panel = SubResource("item_tip")
 ItemTipBespoke/base_type = &"PanelContainer"
@@ -240,6 +299,8 @@ Label/colors/font_color = Color(0.8118, 0.7412, 0.6588, 1)
 Label/colors/font_outline_color = Color(0.1059, 0.0627, 0.0392, 1)
 LineEdit/colors/font_color = Color(0.8118, 0.7412, 0.6588, 1)
 LineEdit/styles/normal = SubResource("line_edit")
+PanelStroke/base_type = &"Panel"
+PanelStroke/styles/panel = SubResource("panel_stroke")
 ProgressBar/styles/background = SubResource("bar_bg")
 ProgressBar/styles/fill = SubResource("bar_fill")
 Sidebar/base_type = &"PanelContainer"
@@ -266,3 +327,8 @@ TitleLabel/constants/outline_size = 10
 TitleLabel/font_sizes/font_size = 56
 TitleLabel/fonts/font = ExtResource("1_title_font")
 TooltipPanel/styles/panel = SubResource("tip_none")
+VScrollBar/styles/grabber = SubResource("scroll_grabber")
+VScrollBar/styles/grabber_highlight = SubResource("scroll_grabber_hover")
+VScrollBar/styles/grabber_pressed = SubResource("scroll_grabber_hover")
+VScrollBar/styles/scroll = SubResource("scroll_track")
+VScrollBar/styles/scroll_focus = SubResource("scroll_track")

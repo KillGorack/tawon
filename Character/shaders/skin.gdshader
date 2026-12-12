@@ -3,7 +3,7 @@ shader_type canvas_item;
 // spots (the spider's red mark) keep their own colour, brightened to stand out on the new skin.
 
 uniform sampler2D ramp : repeat_disable, filter_linear;
-uniform float sheet_brightest = 0.17;  // the base sheet's brightest pixel (the spider is near black)
+uniform float sheet_brightest = 0.17;  // the base sheet's brightest pixel (Monster.sheet_brightest)
 
 varying vec4 tint;  // modulate: hit flashes, chill, grade tint
 

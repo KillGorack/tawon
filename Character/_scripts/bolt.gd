@@ -15,6 +15,8 @@ var direction := Vector2.RIGHT
 var damage := 1.0
 var slow_percent := 0.0  # Frostshot: chills what it hits
 var chill_seconds := 0.0
+var element := &"physical"  # its damage's element (Monster.IMMUNITIES)
+var added := {}  # added elemental damage: {element: damage}
 var is_wall: Callable  # (pos: Vector2) -> bool
 var hostile := false
 var hit_player: Callable  # hostile only: (from: Vector2) -> void
@@ -38,7 +40,7 @@ func _on_body_entered(body: Node2D) -> void:
 	if body is Player or body is TileMapLayer:  # walls are checked by cell; water is flown over
 		return
 	if body.has_method("hit"):
-		body.hit.call_deferred(damage, slow_percent, chill_seconds)  # after the physics step: dying spawns loot
+		body.hit.call_deferred(damage, slow_percent, chill_seconds, element, added)  # after the physics step: dying spawns loot
 	queue_free()
 
 func _ready() -> void:

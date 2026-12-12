@@ -1,17 +1,17 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bevh1d3drulnj"]
 
-[ext_resource type="Script" path="res://Character/_scripts/tank.gd" id="1_tank"]
-[ext_resource type="Texture2D" path="res://Grapics/spritesheets/tank_body.png" id="2_body"]
-[ext_resource type="Texture2D" path="res://Grapics/spritesheets/tank_turret.png" id="3_turret"]
-[ext_resource type="Script" path="res://Items/_scripts/loot_drop.gd" id="4_drop"]
-[ext_resource type="Resource" path="res://Items/loot/chest_loot.tres" id="5_loot"]
-[ext_resource type="Script" path="res://Character/_scripts/health_bar.gd" id="6_bar"]
-[ext_resource type="Texture2D" path="res://Grapics/glow.tres" id="7_glow"]
+[ext_resource type="Script" uid="uid://d100vd83p2522" path="res://Character/_scripts/tank.gd" id="1_tank"]
+[ext_resource type="Texture2D" uid="uid://ciwvu7dxtuexe" path="res://Grapics/spritesheets/tank_body.png" id="2_body"]
+[ext_resource type="Texture2D" uid="uid://vl5dm13l2c35" path="res://Grapics/spritesheets/tank_turret.png" id="3_turret"]
+[ext_resource type="Script" uid="uid://bwh3cpofmddy7" path="res://Items/_scripts/loot_drop.gd" id="4_drop"]
+[ext_resource type="Resource" uid="uid://bqoost4d5p2m2" path="res://Items/loot/chest_loot.tres" id="5_loot"]
+[ext_resource type="Script" uid="uid://bea0er3i618x0" path="res://Character/_scripts/health_bar.gd" id="6_bar"]
+[ext_resource type="Texture2D" uid="uid://bxctrvibm80m0" path="res://Grapics/glow.tres" id="7_glow"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_body"]
 radius = 36.0
 
-[node name="Tank" type="CharacterBody2D" node_paths=PackedStringArray("look", "sprite")]
+[node name="Tank" type="CharacterBody2D" unique_id=967745504 node_paths=PackedStringArray("look", "sprite")]
 collision_layer = 2
 script = ExtResource("1_tank")
 display_name = "Tank"
@@ -20,35 +20,35 @@ xp_multiplier = 5
 speed = 90.0
 sprite = NodePath("Visual/Body")
 frames_per_angle = 1
+sheet_brightest = 0.9
 idle_frames = Array[int]([0])
 
-[node name="Glow" type="PointLight2D" parent="."]
+[node name="Glow" type="PointLight2D" parent="." unique_id=1931137784]
 scale = Vector2(1, 0.57)
 color = Color(0.4, 0.75, 1, 1)
 texture = ExtResource("7_glow")
 texture_scale = 0.7
 
-[node name="Visual" type="Node2D" parent="."]
+[node name="Visual" type="Node2D" parent="." unique_id=1937674872]
 
-[node name="Body" type="Sprite2D" parent="Visual"]
-position = Vector2(0, -38)
+[node name="Body" type="Sprite2D" parent="Visual" unique_id=308880190]
+use_parent_material = true
 texture = ExtResource("2_body")
 hframes = 8
 
-[node name="Turret" type="Sprite2D" parent="Visual"]
-position = Vector2(0, -38)
+[node name="Turret" type="Sprite2D" parent="Visual" unique_id=1793283538]
+use_parent_material = true
 texture = ExtResource("3_turret")
 hframes = 8
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1511795157]
 shape = SubResource("CircleShape2D_body")
 
-[node name="LootDrop" type="Node" parent="."]
+[node name="LootDrop" type="Node" parent="." unique_id=191851688]
 script = ExtResource("4_drop")
 loot = ExtResource("5_loot")
 
-[node name="HealthBar" type="Node2D" parent="."]
-visible = false
+[node name="HealthBar" type="Node2D" parent="." unique_id=1595680057]
 z_index = 1
-position = Vector2(0, -105)
+position = Vector2(0, -67)
 script = ExtResource("6_bar")

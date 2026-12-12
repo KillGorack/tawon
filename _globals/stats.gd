@@ -26,6 +26,9 @@ const BASE := {
 	&"life_steal": 0.0,      # % of the damage dealt that comes back as life
 	&"attack_speed": 1.0,    # 1.5 = 50% faster (Agility), for weapons with attack_speed_applies
 	&"damage": 1.0,          # multiplies every attack's damage (Strength)
+	&"fire_damage": 0.0,     # flat damage of that element added to every hit (body parts)
+	&"cold_damage": 0.0,
+	&"lightning_damage": 0.0,
 	&"resist_physical": 0.0, # % less damage of each type (capped at MAX_RESIST)
 	&"resist_ice": 0.0,
 	&"resist_fire": 0.0,
@@ -39,6 +42,7 @@ const ATTRIBUTES := &"attributes"  # the tab whose points come from ATTRIBUTE_PO
 const ATTRIBUTE_POINTS_PER_LEVEL := 5
 const TAB_UNLOCK_LEVEL := {ATTRIBUTES: 1, &"core": 2, &"frost": 5, &"fire": 5, &"lightning": 5}  # all elements open together: pick one
 const MAX_RESIST := 75.0  # %
+const ADDED_DAMAGE := {&"fire": &"fire_damage", &"frost": &"cold_damage", &"lightning": &"lightning_damage"}  # element -> stat
 const TIER_LEVEL := {1: 1, 2: 10, 3: 20}  # level a tier of skills opens at (once its tab is open)
 const XP_FIRST_LEVEL := 100
 const XP_GROWTH := 1.25  # each level needs this much more XP than the last
@@ -190,20 +194,34 @@ func cost(entry: Resource) -> float:
 func power(entry: Resource) -> float:
 	return value(&"frost_power") if entry.element == &"frost" else 1.0
 
-# What one use of a weapon does now, with every bonus: damage, cooldown (s), energy, radius (px),
-# slow (% of speed) and chill (s); the attack and the skill window both use this
+# What one use of a weapon does now, with every bonus: damage, added ({element: damage} from the parts'
+# added elemental damage), cooldown (s), energy, radius (px), slow (% of speed) and chill (s); the
+# attack and the skill window both use this
 func attack_numbers(w: WeaponSettings) -> Dictionary:
 	var cooldown := value(w.stat(&"cooldown"))
 	if w.attack_speed_applies:
 		cooldown /= value(&"attack_speed")
 	return {
 		damage = value(w.stat(&"damage")) * power(w) * value(&"damage"),
+		added = added_damage(),
 		cooldown = cooldown,
 		energy = cost(w),
 		radius = value(w.stat(&"radius")),
 		slow = value(&"chill_slow") if w.chills else 0.0,
 		chill = value(&"chill_seconds") * power(w) if w.chills else 0.0,
 	}
+
+# The parts' added elemental damage on each hit: {element: damage}, only those above 0
+# (Frost Genius boosts the cold, as it does Frost skills)
+func added_damage() -> Dictionary:
+	var added := {}
+	for element in ADDED_DAMAGE:
+		var amount: float = value(ADDED_DAMAGE[element]) * value(&"damage")
+		if element == &"frost":
+			amount *= value(&"frost_power")
+		if amount > 0.0:
+			added[element] = amount
+	return added
 
 # The selected weapon (the plain Shot if none is selected)
 func selected_weapon() -> WeaponSettings:
@@ -264,7 +282,7 @@ func _recalculate() -> void:
 		var flat := 0.0
 		var pct := 0.0
 		for bonus in bonuses:
-			if bonus[0] == stat:
+			if bonus[0] == stat or (bonus[0] == &"resist_all" and stat.begins_with("resist_")):
 				if bonus[2]:
 					pct += bonus[1]
 				else:

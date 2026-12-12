@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://Items/scenes/chest.tscn" id="4_chest"]
 [ext_resource type="PackedScene" path="res://Items/scenes/tree.tscn" id="5_tree"]
 [ext_resource type="PackedScene" path="res://Character/scenes/spider.tscn" id="6_spider"]
+[ext_resource type="PackedScene" path="res://Character/scenes/crystal_bug.tscn" id="7_bug"]
 [ext_resource type="PackedScene" path="res://Character/scenes/tank.tscn" id="20_tank"]
 [ext_resource type="PackedScene" path="res://Items/scenes/pickup.tscn" id="7_pickup"]
 [ext_resource type="PackedScene" path="res://Levels/scenes/portal.tscn" id="9_portal"]
@@ -33,6 +34,7 @@ stash_scene = ExtResource("11_stash")
 themes = Array[ExtResource("15_theme")]([ExtResource("12_ruins"), ExtResource("16_meadow"), ExtResource("13_frost"), ExtResource("17_dunes"), ExtResource("14_ember")])
 tree_scene = ExtResource("5_tree")
 spider_scene = ExtResource("6_spider")
+bug_scene = ExtResource("7_bug")
 tank_scene = ExtResource("20_tank")
 
 [node name="Ground" type="TileMapLayer" parent="."]

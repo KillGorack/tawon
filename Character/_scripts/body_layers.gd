@@ -44,7 +44,8 @@ func _show_sheets() -> void:
 		var slot := Inventory.BODY_PARTS.find(part)
 		var fitted := Inventory.item_in(Inventory.BODY, slot) as PartData
 		var sheet: Texture2D = null
-		layer.material = PartData.tint_material(Inventory.tint(Inventory.rolls_at(Inventory.BODY, slot))) if fitted else null
+		var rolls := Inventory.rolls_at(Inventory.BODY, slot)
+		layer.material = PartData.tint_material(Inventory.tint(rolls), false, Inventory.is_shattered(rolls)) if fitted else null
 		if fitted:
 			sheet = {&"run": fitted.run_sheet, &"run_shoot": fitted.run_shoot_sheet, &"idle": fitted.idle_sheet,
 				&"dash": fitted.dash_sheet}[animation]

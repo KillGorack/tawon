@@ -5,6 +5,7 @@ extends Resource
 
 @export var id: StringName
 @export var display_name := ""
+@export_multiline var about := ""  # a line under its name in the hover popup
 @export var texture: Texture2D
 @export var columns := 16
 @export var rows := 8
@@ -17,6 +18,7 @@ extends Resource
 @export var energy := 0  # energy restored when used
 @export var teleports_home := false  # using it takes the player to their home space
 @export var opens_locks := false  # a key: one is spent opening a locked chest (chest.gd)
+@export var rerolls_parts := false  # a Reroll Die: one is spent dropped on a body part, rolling its stats anew (Inventory.reroll)
 @export var light_color := Color(0, 0, 0, 0)  # glow on the floor; transparent = no light
 @export var sound: AudioStream  # played when it drops out of something, is picked up, used or moved to/from the home chest
 @export var sound_many: AudioStream  # instead of `sound` when more than one moves at once; empty = `sound`

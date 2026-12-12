@@ -9,8 +9,10 @@ const SHADER := preload("res://Character/shaders/skin.gdshader")
 @export var ramp: GradientTexture1D  # the sheet's darkest to lightest becomes this
 @export var extra_loot: LootTable    # rolled once more when it dies; empty = none
 
-func make_material() -> ShaderMaterial:
+# `brightest`: the sheet's brightest pixel (Monster.sheet_brightest)
+func make_material(brightest: float) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = SHADER
 	material.set_shader_parameter("ramp", ramp)
+	material.set_shader_parameter("sheet_brightest", brightest)
 	return material

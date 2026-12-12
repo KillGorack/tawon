@@ -13,6 +13,9 @@
 [ext_resource type="Resource" uid="uid://dq1he21unoe0c" path="res://Items/data/potion_red_medium.tres" id="30_potion_red_medium"]
 [ext_resource type="Resource" uid="uid://pml76pu0tyhx" path="res://Items/data/potion_red_mega.tres" id="30_potion_red_mega"]
 [ext_resource type="Resource" uid="uid://dcou2n5b5etvt" path="res://Items/data/key.tres" id="40_key"]
+[ext_resource type="Resource" path="res://Items/data/reroll_die.tres" id="50_die"]
+[ext_resource type="Resource" path="res://Items/data/cogpiece.tres" id="51_cog"]
+[ext_resource type="Resource" path="res://Items/data/sprocket.tres" id="52_sprocket"]
 
 [sub_resource type="Resource" id="Entry_bronze"]
 script = ExtResource("2_entry")
@@ -82,6 +85,21 @@ script = ExtResource("2_entry")
 item = ExtResource("40_key")
 chance = 0.03
 
+[sub_resource type="Resource" id="Entry_die"]
+script = ExtResource("2_entry")
+item = ExtResource("50_die")
+chance = 0.005
+
+[sub_resource type="Resource" id="Entry_cog"]
+script = ExtResource("2_entry")
+item = ExtResource("51_cog")
+chance = 0.002
+
+[sub_resource type="Resource" id="Entry_sprocket"]
+script = ExtResource("2_entry")
+item = ExtResource("52_sprocket")
+chance = 0.002
+
 [resource]
 script = ExtResource("1_table")
-entries = Array[ExtResource("2_entry")]([SubResource("Entry_bronze"), SubResource("Entry_silver"), SubResource("Entry_potion"), SubResource("Entry_widget"), SubResource("Entry_blue"), SubResource("Entry_token"), SubResource("Entry_potion_red_medium"), SubResource("Entry_potion_blue_medium"), SubResource("Entry_potion_red_mega"), SubResource("Entry_potion_blue_mega"), SubResource("Entry_key")])
+entries = Array[ExtResource("2_entry")]([SubResource("Entry_bronze"), SubResource("Entry_silver"), SubResource("Entry_potion"), SubResource("Entry_widget"), SubResource("Entry_blue"), SubResource("Entry_token"), SubResource("Entry_potion_red_medium"), SubResource("Entry_potion_blue_medium"), SubResource("Entry_potion_red_mega"), SubResource("Entry_potion_blue_mega"), SubResource("Entry_key"), SubResource("Entry_die"), SubResource("Entry_cog"), SubResource("Entry_sprocket")])

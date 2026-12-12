@@ -10,6 +10,8 @@ const KNOCKBACK := 350.0  # px/s outward, dying away (Walker.PUSH_DECAY): about 
 
 var radius := 260.0
 var damage := 2.0
+var element := &"frost"
+var added := {}  # added elemental damage: {element: damage}
 var slow_percent := 15.0
 var chill_seconds := 2.0
 var targets: Array  # monsters to check
@@ -33,7 +35,7 @@ func _process(_delta: float) -> void:
 			var offset: Vector2 = monster.position - position
 			if Vector2(offset.x, offset.y / FLATTEN).length() <= reach:
 				_hit[monster] = true
-				monster.hit(damage, slow_percent, chill_seconds)
+				monster.hit(damage, slow_percent, chill_seconds, element, added)
 				monster.push = offset.normalized() * KNOCKBACK
 	queue_redraw()
 

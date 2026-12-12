@@ -15,6 +15,8 @@ const TAB_TITLES := {&"attributes": "Attributes", &"core": "Passive", &"frost": 
 const TAB_COLORS := {&"attributes": Color("cfbda8"), &"core": Color("9f7649"), &"frost": Color(0.55, 0.82, 1.0), &"fire": Color(1.0, 0.5, 0.2), &"lightning": Color(0.75, 0.6, 1.0)}
 const FADE_SECONDS := 0.35  # to and from black, between screens
 const SLOT_SIZE := Vector2(72, 72)
+const SHATTER_SOUND := preload("res://Items/sounds/shatter.ogg")  # a reroll that broke the part
+const BODY_SLOT_SIZE := Vector2(112, 112)  # the body's slots, above the belly
 const CREDITS_FILE := "res://ATTRIBUTION.md"  # the one list of credits (exported with the game)
 const CHEST_SLOTS := 24  # shown at least, 6 x 4 (one per kind of item; it grows past that)
 
@@ -33,6 +35,7 @@ func _ready() -> void:
 	Inventory.changed.connect(_refresh_inventory)
 	Inventory.changed.connect(_refresh_shop)
 	%StoreAll.pressed.connect(func(): _play_sounds(Inventory.store_all()))
+	%Organize.pressed.connect(Inventory.organize)
 	%CloseInventory.pressed.connect(inventory_close_pressed.emit)
 	%CloseShop.pressed.connect(shop_close_pressed.emit)
 	%DestroyKeep.pressed.connect(%DestroyConfirm.hide)
@@ -40,6 +43,7 @@ func _ready() -> void:
 		%DestroyConfirm.hide()
 		Inventory.destroy(_to_destroy.where, _to_destroy.key))
 	Stats.changed.connect(_refresh_level)
+	Stats.changed.connect(_refresh_stats)
 	Stats.changed.connect(_refresh_skills)
 	%CloseSkills.pressed.connect(skills_closed.emit)
 	%Attack.pressed.connect(attack_cycled.emit.bind(1))
@@ -137,6 +141,7 @@ func _refresh_inventory() -> void:
 		return
 	_fill_slots(%BellyGrid, Inventory.BELLY)
 	_fill_body()
+	_refresh_stats()
 	for child in %ChestGrid.get_children():
 		child.queue_free()
 	if not %Chest.visible:
@@ -156,7 +161,7 @@ func _refresh_inventory() -> void:
 			var free := Inventory.slots(Inventory.BELLY).find_custom(func(st): return st.id == &"")
 			if free != -1:
 				_play_sounds({item: Inventory.move(Inventory.CHEST, i, Inventory.BELLY, free)}))
-		slot.set_drag_forwarding(_slot_drag.bind(Inventory.CHEST, i), _can_drop.bind(Inventory.CHEST, null), _drop.bind(Inventory.CHEST, null))
+		slot.set_drag_forwarding(_slot_drag.bind(Inventory.CHEST, i), _can_drop.bind(Inventory.CHEST, i), _drop.bind(Inventory.CHEST, i))
 		_right_click_destroys(slot, Inventory.CHEST, i)
 		%ChestGrid.add_child(slot)
 	for i in maxi(CHEST_SLOTS - stashed.size() - parts.size(), 0):
@@ -203,8 +208,10 @@ func _fill_slots(container: Container, where: StringName) -> void:
 		container.add_child(slot)
 
 # The body slots, placed like the robot (seen from behind: its left on the left); an empty slot
-# says which part goes there
+# says which part goes there. The jewellery's slots are small ones around it (in %Cogs, by body slot).
 const BODY_LAYOUT := [&"", &"head", &"", &"weapon_arm", &"core", &"claw_arm", &"left_leg", &"", &"right_leg"]
+const JEWELLERY_SLOTS := {6: ^"%Cogpiece", 7: ^"%LeftSprocket", 8: ^"%RightSprocket"}  # body slot -> its place
+const SLOT_LABELS := {&"cogpiece": "Cog-\npiece", &"sprocket": "Sprock-\net"}  # where the name won't fit
 
 func _fill_body() -> void:
 	for child in %BodyGrid.get_children():
@@ -212,24 +219,93 @@ func _fill_body() -> void:
 	for part in BODY_LAYOUT:
 		if part == &"":
 			var gap := Control.new()
-			gap.custom_minimum_size = SLOT_SIZE
+			gap.custom_minimum_size = BODY_SLOT_SIZE
 			%BodyGrid.add_child(gap)
 			continue
-		var i := Inventory.BODY_PARTS.find(part)
-		var item := Inventory.item_in(Inventory.BODY, i)
-		var slot: Control
-		if item:
-			slot = _item_slot(item, 1, "", Inventory.rolls_at(Inventory.BODY, i))
-			slot.set_drag_forwarding(_slot_drag.bind(Inventory.BODY, i), _can_drop.bind(Inventory.BODY, i), _drop.bind(Inventory.BODY, i))
-			_right_click_destroys(slot, Inventory.BODY, i)
-		else:
-			slot = _empty_slot()
-			var label := _slot_label(ItemSlot.PART_NAMES[part].replace(" ", "\n"), Control.PRESET_CENTER)
-			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			label.modulate = Color(1, 1, 1, 0.5)
-			slot.add_child(label)
-			slot.set_drag_forwarding(Callable(), _can_drop.bind(Inventory.BODY, i), _drop.bind(Inventory.BODY, i))
+		var slot := _body_slot(Inventory.BODY_PARTS.find(part))
+		slot.custom_minimum_size = BODY_SLOT_SIZE
 		%BodyGrid.add_child(slot)
+	for i in JEWELLERY_SLOTS:
+		var place := get_node(JEWELLERY_SLOTS[i])
+		for child in place.get_children():
+			child.queue_free()
+		var slot := _body_slot(i)
+		slot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		place.add_child(slot)
+
+func _body_slot(i: int) -> Control:
+	var part := Inventory.BODY_PARTS[i]
+	var item := Inventory.item_in(Inventory.BODY, i)
+	var slot: Control
+	if item:
+		slot = _item_slot(item, 1, "", Inventory.rolls_at(Inventory.BODY, i))
+		slot.set_drag_forwarding(_slot_drag.bind(Inventory.BODY, i), _can_drop.bind(Inventory.BODY, i), _drop.bind(Inventory.BODY, i))
+		_right_click_destroys(slot, Inventory.BODY, i)
+	else:
+		slot = _empty_slot()
+		var label := _slot_label(SLOT_LABELS.get(part, ItemSlot.PART_NAMES[part].replace(" ", "\n")), Control.PRESET_CENTER)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.modulate = Color(1, 1, 1, 0.5)
+		slot.add_child(label)
+		slot.set_drag_forwarding(Callable(), _can_drop.bind(Inventory.BODY, i), _drop.bind(Inventory.BODY, i))
+	return slot
+
+# The stats panel, beside the inventory (not at the home chest): the robot's numbers with every bonus
+func _refresh_stats() -> void:
+	if not %StatsPanel.is_visible_in_tree():
+		return
+	for child in %StatsList.get_children():
+		child.queue_free()
+	var w := Stats.selected_weapon()
+	var n := Stats.attack_numbers(w)
+	var resist := func(type): return "%d%%" % roundi(minf(Stats.value(StringName("resist_" + type)), Stats.MAX_RESIST))
+	_stats_section("Character", [
+		["Level", str(Stats.level)],
+		["XP", "%d / %d" % [Stats.xp, Stats.xp_to_next()]]])
+	var offense := [["Weapon", w.display_name], ["Damage per hit", "%.1f" % n.damage]]
+	var per_hit: float = n.damage
+	for element in n.added:
+		offense.append(["Added %s damage" % {&"fire": "fire", &"frost": "cold", &"lightning": "lightning"}[element], "%.1f" % n.added[element]])
+		per_hit += n.added[element]
+	offense.append_array([
+		["Attacks per second", "%.2f" % (1.0 / n.cooldown)],
+		["Damage per second", "%.1f" % (per_hit / n.cooldown)],
+		["Life steal", "%d%%" % roundi(Stats.value(&"life_steal"))]])
+	_stats_section("Offense", offense)
+	_stats_section("Defense", [
+		["Max life", "%d" % roundi(Stats.value(&"max_life"))],
+		["Life regen", "%.1f /s" % Stats.value(&"life_regen")],
+		["Physical resistance", resist.call("physical")],
+		["Ice resistance", resist.call("ice")],
+		["Fire resistance", resist.call("fire")],
+		["Lightning resistance", resist.call("lightning")]])
+	_stats_section("Energy and more", [
+		["Max energy", "%d" % roundi(Stats.value(&"max_energy"))],
+		["Energy regen", "%.1f /s" % Stats.value(&"energy_regen")],
+		["Move speed", "%d" % roundi(Stats.value(&"speed"))],
+		["Pickup range", "%d" % roundi(Stats.value(&"magnet_range"))],
+		["Potion cooldown", "%.1f s" % Stats.value(&"potion_cooldown")]])
+
+# One group of the stats panel: its title, then a line per [name, value]
+func _stats_section(title: String, rows: Array) -> void:
+	var section := VBoxContainer.new()
+	section.add_theme_constant_override("separation", 0)
+	var head := Label.new()
+	head.text = title
+	head.theme_type_variation = &"SkillName"
+	section.add_child(head)
+	for row in rows:
+		var line := HBoxContainer.new()
+		var name_label := Label.new()
+		name_label.text = row[0]
+		name_label.theme_type_variation = &"SkillText"
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(name_label)
+		var value := Label.new()
+		value.text = row[1]
+		line.add_child(value)
+		section.add_child(line)
+	%StatsList.add_child(section)
 
 # A body part's slot: right-click asks to destroy the part
 func _right_click_destroys(slot: Control, where: StringName, key: Variant) -> void:
@@ -250,7 +326,7 @@ func _ask_destroy(where: StringName, key: Variant) -> void:
 	%DestroyConfirm.show()
 
 # Drag a slot onto another slot, or onto the chest. A belt slot let go anywhere else comes off the belt
-# (what it holds goes to the belly); a body part let go outside the panel (on the ground) is destroyed.
+# (what it holds goes to the belly); a body part let go outside the panels (on the ground) is destroyed.
 var _dragged := {}  # {where, key} while dragging a slot
 
 func _slot_drag(_at: Vector2, where: StringName, key: Variant) -> Variant:
@@ -267,6 +343,8 @@ func _slot_drag(_at: Vector2, where: StringName, key: Variant) -> Variant:
 func _can_drop(_at: Vector2, data: Variant, where: StringName, key: Variant) -> bool:
 	if not (data is Dictionary and data.has("where")):
 		return false
+	if _is_reroll(data, where, key):
+		return true
 	if where == Inventory.CHEST:
 		return data.where != Inventory.CHEST
 	var item: ItemData = Inventory.item_at(data.where, data.key)
@@ -274,16 +352,30 @@ func _can_drop(_at: Vector2, data: Variant, where: StringName, key: Variant) -> 
 
 func _drop(_at: Vector2, data: Variant, where: StringName, key: Variant) -> void:
 	var item: ItemData = Inventory.item_at(data.where, data.key)
+	if _is_reroll(data, where, key):
+		match Inventory.reroll(data.where, data.key, where, key):
+			&"rerolled":
+				_play_sounds({item: 1})  # the die's sound
+			&"shattered":
+				_play_stream(SHATTER_SOUND)
+		return
 	var moved := Inventory.move(data.where, data.key, where, key)
 	if Inventory.CHEST in [where, data.where]:
 		_play_sounds({item: moved})
+
+# A Reroll Die dragged onto a body part (a chest slot with no key is the chest itself)
+func _is_reroll(data: Dictionary, where: StringName, key: Variant) -> bool:
+	if key == null:
+		return false
+	return Inventory.item_at(data.where, data.key).rerolls_parts and Inventory.item_at(where, key) is PartData \
+		and not Inventory.is_shattered(Inventory.rolls_at(where, key))
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_DRAG_END and not _dragged.is_empty():
 		if not get_viewport().gui_is_drag_successful():  # let go off a slot
 			if _dragged.where == Inventory.BELT:
 				Inventory.clear_belt_slot(_dragged.key)
-			elif not $"%InventoryPanel/Panel".get_global_rect().has_point(get_viewport().get_mouse_position()):
+			elif not $"%InventoryPanel/Wrap".get_global_rect().has_point(get_viewport().get_mouse_position()):
 				_ask_destroy(_dragged.where, _dragged.key)
 		_dragged = {}
 
@@ -296,6 +388,7 @@ func _empty_slot() -> Panel:
 # One item as a square slot: icon, count bottom-right, optional key top-left
 func _item_slot(item: ItemData, count: int, key := "", rolls := {}) -> Button:
 	var slot := ItemSlot.new()
+	slot.theme_type_variation = &"InvSlot"
 	slot.item = item
 	slot.rolls = rolls
 	slot.custom_minimum_size = SLOT_SIZE
@@ -303,7 +396,7 @@ func _item_slot(item: ItemData, count: int, key := "", rolls := {}) -> Button:
 	slot.tooltip_text = item.display_name  # any text turns the hover popup on (ItemSlot draws it)
 	var icon := TextureRect.new()
 	icon.texture = item.icon()
-	icon.material = PartData.tint_material(Inventory.tint(rolls), Inventory.is_bespoke(rolls))
+	icon.material = PartData.tint_material(Inventory.tint(rolls), Inventory.is_bespoke(rolls), Inventory.is_shattered(rolls))
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -323,10 +416,8 @@ func inventory_open() -> bool:
 func show_inventory(with_chest: bool) -> void:
 	%InventoryPanel.show()
 	%Chest.visible = with_chest
-	%StoreAll.visible = with_chest
-	%PanelTitle.text = "Home Chest" if with_chest else "Inventory"
-	%Hint.text = "Drag between belt, belly and chest.   Click: move one   Shift+click: all   Right-click a part: destroy it" if with_chest \
-		else "Drag potions, keys and the Home Widget to the belt; parts to the body. Right-click a part or drop it outside to destroy it"
+	%StatsPanel.visible = not with_chest  # at the home chest the chest takes its place
+	%CloseInventory.reparent(%ChestCorner if with_chest else %OwnCorner, false)  # in the rightmost panel
 	_refresh_inventory()
 
 # The home shop: one square per offer with its price under it and how many are left; a click buys one
@@ -379,11 +470,14 @@ func hide_inventory() -> void:
 # Item sounds for a move to or from the home chest (item -> amount moved)
 func _play_sounds(moves: Dictionary) -> void:
 	for stream in ItemData.sounds_for(moves):
-		var player := AudioStreamPlayer.new()
-		player.stream = stream
-		player.finished.connect(player.queue_free)
-		add_child(player)
-		player.play()
+		_play_stream(stream)
+
+func _play_stream(stream: AudioStream) -> void:
+	var player := AudioStreamPlayer.new()
+	player.stream = stream
+	player.finished.connect(player.queue_free)
+	add_child(player)
+	player.play()
 
 func _slot_label(text: String, corner: Control.LayoutPreset) -> Label:
 	var label := Label.new()

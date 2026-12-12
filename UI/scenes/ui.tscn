@@ -262,103 +262,182 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Panel" type="PanelContainer" parent="HUD/InventoryPanel"]
+[node name="Wrap" type="MarginContainer" parent="HUD/InventoryPanel"]
 layout_mode = 2
-theme_type_variation = &"Sidebar"
 
-[node name="Margin" type="MarginContainer" parent="HUD/InventoryPanel/Panel"]
+[node name="Panels" type="HBoxContainer" parent="HUD/InventoryPanel/Wrap"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="StatsPanel" type="PanelContainer" parent="HUD/InventoryPanel/Wrap/Panels"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"InventoryPanel"
+
+[node name="Margin" type="MarginContainer" parent="HUD/InventoryPanel/Wrap/Panels/StatsPanel"]
 layout_mode = 2
 theme_override_constants/margin_left = 25
 theme_override_constants/margin_top = 25
 theme_override_constants/margin_right = 25
 theme_override_constants/margin_bottom = 25
 
-[node name="Rows" type="VBoxContainer" parent="HUD/InventoryPanel/Panel/Margin"]
+[node name="StatsList" type="VBoxContainer" parent="HUD/InventoryPanel/Wrap/Panels/StatsPanel/Margin"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Stroke" type="Panel" parent="HUD/InventoryPanel/Wrap/Panels/StatsPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"PanelStroke"
+
+[node name="Own" type="PanelContainer" parent="HUD/InventoryPanel/Wrap/Panels"]
+layout_mode = 2
+theme_type_variation = &"InventoryPanel"
+
+[node name="Margin" type="MarginContainer" parent="HUD/InventoryPanel/Wrap/Panels/Own"]
+layout_mode = 2
+theme_override_constants/margin_left = 25
+theme_override_constants/margin_top = 25
+theme_override_constants/margin_right = 25
+theme_override_constants/margin_bottom = 25
+
+[node name="Rows" type="VBoxContainer" parent="HUD/InventoryPanel/Wrap/Panels/Own/Margin"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="PanelTitle" type="Label" parent="HUD/InventoryPanel/Panel/Margin/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Inventory"
-
-[node name="Grids" type="HBoxContainer" parent="HUD/InventoryPanel/Panel/Margin/Rows"]
-layout_mode = 2
-theme_override_constants/separation = 25
-
-[node name="Body" type="VBoxContainer" parent="HUD/InventoryPanel/Panel/Margin/Rows/Grids"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Label" type="Label" parent="HUD/InventoryPanel/Panel/Margin/Rows/Grids/Body"]
-layout_mode = 2
-text = "Body"
-
-[node name="Figure" type="CenterContainer" parent="HUD/InventoryPanel/Panel/Margin/Rows/Grids/Body"]
-custom_minimum_size = Vector2(232, 312)
+[node name="Figure" type="CenterContainer" parent="HUD/InventoryPanel/Wrap/Panels/Own/Margin/Rows"]
 layout_mode = 2
 
-[node name="BodyGrid" type="GridContainer" parent="HUD/InventoryPanel/Panel/Margin/Rows/Grids/Body/Figure"]
+[node name="BodyGrid" type="GridContainer" parent="HUD/InventoryPanel/Wrap/Panels/Own/Margin/Rows/Figure"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 3
 
-[node name="Belly" type="VBoxContainer" parent="HUD/InventoryPanel/Panel/Margin/Rows/Grids"]
+[node name="Cogs" type="Control" parent="HUD/InventoryPanel/Wrap/Panels/Own/Margin/Rows/Figure"]
+custom_minimum_size = Vector2(632, 352)
 layout_mode = 2
-theme_override_constants/separation = 8
+mouse_filter = 2
 
-[node name="Label" type="Label" parent="HUD/InventoryPanel/Panel/Margin/Rows/Grids/Belly"]
-layout_mode = 2
-text = "Belly"
+[node name="Cogpiece" type="Control" parent="HUD/InventoryPanel/Wrap/Panels/Own/Margin/Rows/Figure/Cogs"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 388.0
+offset_top = 20.0
+offset_right = 460.0
+offset_bottom = 92.0
+mouse_filter = 2
 
-[node name="BellyGrid" type="GridContainer" parent="HUD/InventoryPanel/Panel/Margin/Rows/Grids/Belly"]
+[node name="LeftSprocket" type="Control" parent="HUD/InventoryPanel/Wrap/Panels/Own/Margin/Rows/Figure/Cogs"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 52.0
+offset_top = 140.0
+offset_right = 124.0
+offset_bottom = 212.0
+mouse_filter = 2
+
+[node name="RightSprocket" type="Control" parent="HUD/InventoryPanel/Wrap/Panels/Own/Margin/Rows/Figure/Cogs"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 508.0
+offset_top = 140.0
+offset_right = 580.0
+offset_bottom = 212.0
+mouse_filter = 2
+
+[node name="BellyGrid" type="GridContainer" parent="HUD/InventoryPanel/Wrap/Panels/Own/Margin/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 8
 
-[node name="Chest" type="VBoxContainer" parent="HUD/InventoryPanel/Panel/Margin/Rows/Grids"]
+[node name="Stroke" type="Panel" parent="HUD/InventoryPanel/Wrap/Panels/Own"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"PanelStroke"
+
+[node name="OwnCorner" type="Control" parent="HUD/InventoryPanel/Wrap/Panels/Own"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 8
+mouse_filter = 2
 
-[node name="Label" type="Label" parent="HUD/InventoryPanel/Panel/Margin/Rows/Grids/Chest"]
+[node name="Organize" type="Button" parent="HUD/InventoryPanel/Wrap/Panels/Own/OwnCorner"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 76.0
+offset_bottom = 44.0
+focus_mode = 0
+tooltip_text = "Organize the belly and the chest's parts"
+text = "Sort"
+
+[node name="CloseInventory" type="Button" parent="HUD/InventoryPanel/Wrap/Panels/Own/OwnCorner"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -44.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = 44.0
+grow_horizontal = 0
+focus_mode = 0
+tooltip_text = "Close (I)"
+text = "X"
+
+[node name="Chest" type="PanelContainer" parent="HUD/InventoryPanel/Wrap/Panels"]
+unique_name_in_owner = true
 layout_mode = 2
-text = "In the chest"
+theme_type_variation = &"InventoryPanel"
 
-[node name="ChestGrid" type="GridContainer" parent="HUD/InventoryPanel/Panel/Margin/Rows/Grids/Chest"]
+[node name="Margin" type="MarginContainer" parent="HUD/InventoryPanel/Wrap/Panels/Chest"]
+layout_mode = 2
+theme_override_constants/margin_left = 25
+theme_override_constants/margin_top = 60
+theme_override_constants/margin_right = 25
+theme_override_constants/margin_bottom = 25
+
+[node name="Rows" type="VBoxContainer" parent="HUD/InventoryPanel/Wrap/Panels/Chest/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="ChestScroll" type="ScrollContainer" parent="HUD/InventoryPanel/Wrap/Panels/Chest/Margin/Rows"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="ChestGrid" type="GridContainer" parent="HUD/InventoryPanel/Wrap/Panels/Chest/Margin/Rows/ChestScroll"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 6
 
-[node name="Footer" type="HBoxContainer" parent="HUD/InventoryPanel/Panel/Margin/Rows"]
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="Hint" type="Label" parent="HUD/InventoryPanel/Panel/Margin/Rows/Footer"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-
-[node name="StoreAll" type="Button" parent="HUD/InventoryPanel/Panel/Margin/Rows/Footer"]
+[node name="StoreAll" type="Button" parent="HUD/InventoryPanel/Wrap/Panels/Chest/Margin/Rows"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 48)
 layout_mode = 2
+size_flags_horizontal = 8
+size_flags_vertical = 8
 focus_mode = 0
 text = "Store all"
 
-[node name="CloseInventory" type="Button" parent="HUD/InventoryPanel/Panel/Margin/Rows/Footer"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(160, 48)
+[node name="Stroke" type="Panel" parent="HUD/InventoryPanel/Wrap/Panels/Chest"]
 layout_mode = 2
-focus_mode = 0
-text = "Close (I)"
+mouse_filter = 2
+theme_type_variation = &"PanelStroke"
+
+[node name="ChestCorner" type="Control" parent="HUD/InventoryPanel/Wrap/Panels/Chest"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
 
 [node name="ShopPanel" type="CenterContainer" parent="HUD"]
 unique_name_in_owner = true
@@ -373,7 +452,7 @@ mouse_filter = 2
 
 [node name="Panel" type="PanelContainer" parent="HUD/ShopPanel"]
 layout_mode = 2
-theme_type_variation = &"Sidebar"
+theme_type_variation = &"InventoryPanel"
 
 [node name="Margin" type="MarginContainer" parent="HUD/ShopPanel/Panel"]
 layout_mode = 2
@@ -390,14 +469,24 @@ theme_override_constants/separation = 16
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Title" type="Label" parent="HUD/ShopPanel/Panel/Margin/Rows/Header"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Shop"
-
 [node name="Money" type="Label" parent="HUD/ShopPanel/Panel/Margin/Rows/Header"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Restock" type="Label" parent="HUD/ShopPanel/Panel/Margin/Rows/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SkillText"
+
+[node name="CloseShop" type="Button" parent="HUD/ShopPanel/Panel/Margin/Rows/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+tooltip_text = "Close"
+text = "X"
 
 [node name="Offers" type="GridContainer" parent="HUD/ShopPanel/Panel/Margin/Rows"]
 unique_name_in_owner = true
@@ -406,23 +495,10 @@ theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 8
 
-[node name="Footer" type="HBoxContainer" parent="HUD/ShopPanel/Panel/Margin/Rows"]
+[node name="Stroke" type="Panel" parent="HUD/ShopPanel/Panel"]
 layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="Restock" type="Label" parent="HUD/ShopPanel/Panel/Margin/Rows/Footer"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-theme_type_variation = &"SkillText"
-
-[node name="CloseShop" type="Button" parent="HUD/ShopPanel/Panel/Margin/Rows/Footer"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(160, 48)
-layout_mode = 2
-focus_mode = 0
-text = "Close"
+mouse_filter = 2
+theme_type_variation = &"PanelStroke"
 
 [node name="DestroyConfirm" type="CenterContainer" parent="HUD"]
 unique_name_in_owner = true
