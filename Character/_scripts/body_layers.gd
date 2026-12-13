@@ -5,7 +5,7 @@ extends Node2D
 ## A part equipped in the inventory's body slots replaces its layer; an empty slot shows the robot's own.
 ## Set `animation` (run / run_shoot / idle / dash) and `frame` as on an AnimatedSprite2D.
 
-const SHEETS_DIR := "res://Grapics/spritesheets/grunch/"
+const SHEETS_DIR := "res://Graphics/spritesheets/grunch/"
 const PARTS := [&"core", &"left_leg", &"right_leg", &"claw_arm", &"weapon_arm", &"head"]  # bottom to top
 const ANIMATIONS := [&"run", &"run_shoot", &"idle", &"dash"]
 const COLUMNS := 13

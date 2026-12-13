@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://Levels/_scripts/portal.gd" id="1_portal"]
-[ext_resource type="Texture2D" path="res://Grapics/spritesheets/waypoint.png" id="2_waypoint"]
-[ext_resource type="Texture2D" path="res://Grapics/glow.tres" id="9_glow"]
+[ext_resource type="Texture2D" path="res://Graphics/spritesheets/world/waypoint.png" id="2_waypoint"]
+[ext_resource type="Texture2D" path="res://Graphics/glow.tres" id="9_glow"]
 [ext_resource type="Shader" path="res://Levels/shaders/waypoint_swirl.gdshader" id="3_swirl"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_swirl"]

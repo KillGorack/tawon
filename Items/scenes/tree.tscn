@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" uid="uid://c5slnl5mme2p4" path="res://Grapics/spritesheets/tree_sheet.png" id="1_tree"]
+[ext_resource type="Texture2D" uid="uid://c5slnl5mme2p4" path="res://Graphics/spritesheets/world/tree_sheet.png" id="1_tree"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_tree"]
 radius = 12.0

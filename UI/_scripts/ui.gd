@@ -262,7 +262,12 @@ func _refresh_stats() -> void:
 	_stats_section("Character", [
 		["Level", str(Stats.level)],
 		["XP", "%d / %d" % [Stats.xp, Stats.xp_to_next()]]])
-	var offense := [["Weapon", w.display_name], ["Damage per hit", "%.1f" % n.damage]]
+	var offense := [["Weapon", w.display_name]]
+	var skill := Stats.skill(w.id)
+	if skill:  # its level as it works now, and how much of that the parts add
+		var bonus := Stats.bonus_levels(skill)
+		offense.append(["Skill level", "%d (+%d)" % [Stats.effective_level(skill), bonus] if bonus > 0 else str(Stats.effective_level(skill))])
+	offense.append(["Damage per hit", "%.1f" % n.damage])
 	var per_hit: float = n.damage
 	for element in n.added:
 		offense.append(["Added %s damage" % {&"fire": "fire", &"frost": "cold", &"lightning": "lightning"}[element], "%.1f" % n.added[element]])

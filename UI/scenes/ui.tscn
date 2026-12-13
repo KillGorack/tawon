@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://ucabdyrsn7bt"]
 
 [ext_resource type="Script" uid="uid://bvqr5p7y0rmua" path="res://UI/_scripts/ui.gd" id="1_ynxo7"]
-[ext_resource type="Texture2D" path="res://Grapics/menu_background.png" id="2_background"]
+[ext_resource type="Texture2D" path="res://Graphics/menu_background.png" id="2_background"]
 [ext_resource type="PackedScene" path="res://UI/scenes/resource_orb.tscn" id="3_orb"]
 [ext_resource type="Script" path="res://UI/_scripts/minimap.gd" id="4_minimap"]
 [ext_resource type="Script" path="res://UI/_scripts/skill_square.gd" id="5_square"]

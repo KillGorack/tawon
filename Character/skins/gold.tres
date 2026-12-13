@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="MonsterSkin" format=3]
 
 [ext_resource type="Script" path="res://Character/_scripts/monster_skin.gd" id="1_skin"]
-[ext_resource type="Resource" path="res://Items/loot/gold_spider_loot.tres" id="2_loot"]
+[ext_resource type="Resource" path="res://Items/loot/gold_skin_loot.tres" id="2_loot"]
 
 [sub_resource type="Gradient" id="Gradient_ramp"]
 offsets = PackedFloat32Array(0, 0.25, 0.5, 0.75, 1)

@@ -11,7 +11,7 @@ const KEY_BONUS := 0.5  # each item dropped gets this chance of a second copy
 const PART_CHANCE := 0.01  # of a body part (at the depth's item level)
 const KEY_SPIN_FPS := 10.0
 const KEY_SIGN_Y := -112.0  # the spinning key, over the lid
-const GLOW := preload("res://Grapics/glow.tres")
+const GLOW := preload("res://Graphics/glow.tres")
 
 @export var open_seconds := 0.6
 @export var open_sound: AudioStream

@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="BuffSettings" format=3]
 
 [ext_resource type="Script" path="res://Buffs/_scripts/buff_settings.gd" id="1_buff"]
-[ext_resource type="Texture2D" path="res://Grapics/icons/dash.tres" id="9_icon"]
+[ext_resource type="Texture2D" path="res://Graphics/icons/dash.tres" id="9_icon"]
 [ext_resource type="AudioStream" path="res://Audio/sfx/dash.ogg" id="10_sound"]
 
 [resource]

@@ -1,12 +1,12 @@
 [gd_scene format=3 uid="uid://bevh1d3drulnj"]
 
 [ext_resource type="Script" uid="uid://d100vd83p2522" path="res://Character/_scripts/tank.gd" id="1_tank"]
-[ext_resource type="Texture2D" uid="uid://ciwvu7dxtuexe" path="res://Grapics/spritesheets/tank_body.png" id="2_body"]
-[ext_resource type="Texture2D" uid="uid://vl5dm13l2c35" path="res://Grapics/spritesheets/tank_turret.png" id="3_turret"]
+[ext_resource type="Texture2D" uid="uid://ciwvu7dxtuexe" path="res://Graphics/spritesheets/monsters/tank_body.png" id="2_body"]
+[ext_resource type="Texture2D" uid="uid://vl5dm13l2c35" path="res://Graphics/spritesheets/monsters/tank_turret.png" id="3_turret"]
 [ext_resource type="Script" uid="uid://bwh3cpofmddy7" path="res://Items/_scripts/loot_drop.gd" id="4_drop"]
 [ext_resource type="Resource" uid="uid://bqoost4d5p2m2" path="res://Items/loot/chest_loot.tres" id="5_loot"]
 [ext_resource type="Script" uid="uid://bea0er3i618x0" path="res://Character/_scripts/health_bar.gd" id="6_bar"]
-[ext_resource type="Texture2D" uid="uid://bxctrvibm80m0" path="res://Grapics/glow.tres" id="7_glow"]
+[ext_resource type="Texture2D" uid="uid://bxctrvibm80m0" path="res://Graphics/glow.tres" id="7_glow"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_body"]
 radius = 36.0

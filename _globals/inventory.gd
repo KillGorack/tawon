@@ -32,6 +32,7 @@ const GRADE_CHANCES := [0.70, 0.25, 0.05]  # how often a new part rolls each gra
 const BESPOKE := 2  # the grade in GRADES
 const BESPOKE_BOOST := 1.5
 const SHATTER_CHANCE := 0.05  # a reroll shatters the part instead: it keeps its name, grey, with no stats
+const CRACK_CHANCE := 0.1  # a full reroll (ItemData.rerolls_grade) that survives: one of its stats comes out doubled, unmarked
 const SHOP: ShopData = preload("res://Items/shop/shop.tres")
 var save_path := "user://inventory.cfg"
 
@@ -290,7 +291,11 @@ func reroll(from: StringName, from_key, where: StringName, key) -> StringName:
 		return &""
 	var old := rolls_at(where, key)
 	var shatters := randf() < SHATTER_CHANCE
-	var rolls := {grade = old.grade, level = old.level, shattered = true} if shatters else _roll(part, old.level, old.grade)
+	var grade: int = -1 if die.rerolls_grade else old.grade  # -1: a new grade too
+	var rolls := {grade = old.grade, level = old.level, shattered = true} if shatters else _roll(part, old.level, grade)
+	if die.rerolls_grade and not shatters and randf() < CRACK_CHANCE:
+		var doubled: String = ["prefix_value", "suffix_value", "inherent_value"].filter(func(k): return rolls.has(k)).pick_random()
+		rolls[doubled] *= 2.0
 	if where == CHEST:
 		_stash_parts[key].rolls = rolls
 	else:

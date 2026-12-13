@@ -62,7 +62,7 @@ const LAYOUT_LIGHT := {
 	Layout.WIDE_PATH: {ambient = 0.6, reach = 800.0},
 	Layout.PATH: {ambient = 0.35, reach = 600.0},
 }
-const LANTERN := preload("res://Grapics/lantern.tres")
+const LANTERN := preload("res://Graphics/lantern.tres")
 const LANTERN_SQUASH := 0.57  # lies on the isometric floor, like the waypoint's glow
 const PATH_TURNS := Vector2i(4, 5)     # turns, from-to
 const PATH_DIRECTIONS: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]

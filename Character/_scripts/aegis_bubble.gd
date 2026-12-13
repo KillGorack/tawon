@@ -2,7 +2,7 @@ extends Node2D
 ## Frost Aegis: an ice bubble around the robot while it lowers damage taken. Blinks in its last half
 ## second, then frees itself. The player is shielded as long as this node exists.
 
-const GLASS := preload("res://Grapics/sprites/bubbles_256.png")  # the resource orbs' glass (its middle frame)
+const GLASS := preload("res://Graphics/sprites/bubbles_256.png")  # the resource orbs' glass (its middle frame)
 const SHADER := preload("res://Character/shaders/aegis_bubble.gdshader")
 const RADIUS := 62.0
 const CENTER := Vector2(0, -46)   # around the robot's body, not its feet

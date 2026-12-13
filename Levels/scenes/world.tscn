@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://Levels/_scripts/world.gd" id="1_world"]
-[ext_resource type="TileSet" uid="uid://bpja0d6nupqii" path="res://Grapics/tilesets/standard_builder.tres" id="2_tiles"]
+[ext_resource type="TileSet" uid="uid://bpja0d6nupqii" path="res://Graphics/tilesets/standard_builder.tres" id="2_tiles"]
 [ext_resource type="PackedScene" uid="uid://dqp3koxevnhjm" path="res://Character/scenes/character.tscn" id="3_player"]
 [ext_resource type="PackedScene" path="res://Items/scenes/chest.tscn" id="4_chest"]
 [ext_resource type="PackedScene" path="res://Items/scenes/tree.tscn" id="5_tree"]

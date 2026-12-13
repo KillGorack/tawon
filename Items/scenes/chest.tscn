@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://Items/_scripts/chest.gd" id="1_chest"]
-[ext_resource type="Texture2D" uid="uid://3dsumqkj0my4" path="res://Grapics/spritesheets/treasure_chest.png" id="2_chest"]
+[ext_resource type="Texture2D" uid="uid://3dsumqkj0my4" path="res://Graphics/spritesheets/world/treasure_chest.png" id="2_chest"]
 [ext_resource type="Resource" path="res://Items/loot/chest_loot.tres" id="3_loot"]
 [ext_resource type="Script" path="res://Items/_scripts/loot_drop.gd" id="4_drop"]
 [ext_resource type="AudioStream" uid="uid://d0rjxa8swaxui" path="res://Audio/sfx/chest_creak.ogg" id="9_creak"]

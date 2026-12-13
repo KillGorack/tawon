@@ -28,7 +28,7 @@ const IMMUNITIES := {
 const IMMUNE_DAMAGE := 0.2
 const IMMUNE_LOOT_ROLLS := 2
 const CHILL_TINT := Color(1.2, 1.8, 3.0)  # pushed over 1 so dark monsters read icy blue
-const GLOW := preload("res://Grapics/glow.tres")
+const GLOW := preload("res://Graphics/glow.tres")
 
 var grade: MonsterGrade  # empty = as it comes
 var skin: MonsterSkin    # empty = its own colours

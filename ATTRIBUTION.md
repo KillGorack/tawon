@@ -3,7 +3,7 @@
 ## Art
 
 All art is by the author: the robot, the spider, the Crystal Bug, the trees, coins, gems, chests,
-potions, the Home Widget, the Waypin, the cogpiece, the reroll die, the inventory panels, the resource
+potions, the Home Widget, the Waypin, the cogpiece, the reroll die, the d20 (Whippoorwill's Karma), the inventory panels, the resource
 orbs and the isometric block atlas, with their textures.
 Rendered in [Blender](https://www.blender.org/).
 
@@ -11,7 +11,7 @@ Rendered in [Blender](https://www.blender.org/).
 
 | File | Pack | Author | Source |
 |---|---|---|---|
-| `Grapics/icons/skill_icons.png` (cut into `Grapics/icons/*.tres`) | Free Fantasy Spell Icons | Bosshogge | [itch.io](https://bosshogge.itch.io/free-fantasy-spell-icons) |
+| `Graphics/icons/skill_icons.png` (cut into `Graphics/icons/*.tres`) | Free Fantasy Spell Icons | Bosshogge | [itch.io](https://bosshogge.itch.io/free-fantasy-spell-icons) |
 
 Free with credit (the author's condition: "Just give credit when using them").
 

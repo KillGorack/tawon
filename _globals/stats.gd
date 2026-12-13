@@ -123,6 +123,10 @@ func skills_in(tab: StringName) -> Array[SkillData]:
 	list.sort_custom(func(a, b): return a.sort_order < b.sort_order)
 	return list
 
+# The skill with this id (a weapon's or ability's own skill), or null (an innate one, like Shot)
+func skill(id: StringName) -> SkillData:
+	return _skills.get(id)
+
 # Points spent in the skill
 func skill_level(skill: SkillData) -> int:
 	return _levels.get(skill.id, 0)

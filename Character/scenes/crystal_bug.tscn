@@ -1,11 +1,11 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://Character/_scripts/spider.gd" id="1_spider"]
-[ext_resource type="Texture2D" path="res://Grapics/spritesheets/crystal_bug.png" id="2_bug"]
+[ext_resource type="Texture2D" path="res://Graphics/spritesheets/monsters/crystal_bug.png" id="2_bug"]
 [ext_resource type="Script" path="res://Items/_scripts/loot_drop.gd" id="3_drop"]
 [ext_resource type="Script" path="res://Character/_scripts/health_bar.gd" id="5_bar"]
 [ext_resource type="Resource" path="res://Items/loot/monster_loot.tres" id="4_loot"]
-[ext_resource type="Texture2D" path="res://Grapics/glow.tres" id="6_glow"]
+[ext_resource type="Texture2D" path="res://Graphics/glow.tres" id="6_glow"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_body"]
 radius = 14.0
