@@ -61,6 +61,8 @@ func _make_custom_tooltip(_for_text: String) -> Object:
 		lines.add_child(stat_line)
 	if rolls.has("level"):
 		lines.add_child(_line("Item level %d" % rolls.level, &"SkillText"))
+	if rolls.has("depth"):  # a Depth Map
+		lines.add_child(_line("Depth %d" % rolls.depth, &"Label"))
 	return card
 
 func _line(text: String, style: StringName) -> Label:

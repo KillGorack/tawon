@@ -52,8 +52,13 @@ var save_path := "user://progress.cfg"
 var level := 1
 var xp := 0
 var points := 0  # skill points; attribute points are attribute_points()
-var depth := 1
+var depth := 1  # the stitched path's: kept whatever maps are played
 var max_depth := 1
+var map_depth := 0  # a Depth Map being played: its depth (0: the stitched path); not saved
+
+# The depth of the world being played: a map's, else the path's
+func world_depth() -> int:
+	return map_depth if map_depth > 0 else depth
 var attack: StringName = &""  # id of the selected weapon; "" = the plain Shot
 var weapons: Array[WeaponSettings] = []  # by sort_order
 var buffs: Array[BuffSettings] = []

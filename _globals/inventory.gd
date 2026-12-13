@@ -9,10 +9,12 @@ extends Node
 ## Pickups top up belt slots of the same item first, then the belly; with no room they stay on the floor.
 ## The home chest (the stash) holds any amount of each item.
 ## Body parts (PartData) are one of a kind: each rolls a grade (GRADES) and its affixes (from AFFIXES_DIR)
-## when it is first carried, kept with it wherever it goes; the chest keeps them one by one.
+## when it is first carried, kept with it wherever it goes; the chest keeps them one by one. Depth Maps
+## too, each with the depth it opens (ItemData.keeps_rolls).
 ## Stock: a prefix. Tuned: a prefix and a different suffix. Bespoke: both, BESPOKE_BOOST times bigger,
 ## and the part's inherent stat (one of PartData.inherents).
 ## The equipped parts' rolls are added to the robot's stats (Stats.set_gear).
+## - the Map Table (at home): one slot, the Depth Map to open (MAP)
 ## - the Transmuter (at home): TRANSMUTER_SLOTS slots of anything; transmute() turns them into a recipe's
 ##   output (RECIPES_DIR) when they match one exactly. What is left in it stays there (it is saved).
 ## Money is the coins and gems carried and in the chest (ItemData.value); the home shop (SHOP) sells
@@ -32,6 +34,9 @@ const BODY := &"body"
 const CHEST := &"chest"
 const TRANSMUTER := &"transmuter"
 const TRANSMUTER_SLOTS := 9
+const MAP := &"map"  # the home Map Table's one slot: the Depth Map to open
+const MAP_SPREAD := 5  # a map's depth is the depth it dropped at, give or take at most this
+const MAP_SPREAD_SD := 2.0  # how far it usually strays (a bell curve): +/-1 and 2 common, 4 and 5 rare
 const BODY_PARTS: Array[StringName] = [&"head", &"core", &"weapon_arm", &"claw_arm", &"left_leg", &"right_leg", &"cogpiece", &"sprocket", &"sprocket"]
 const GRADES := ["Stock", "Tuned", "Bespoke"]
 const GRADE_CHANCES := [0.70, 0.25, 0.05]  # how often a new part rolls each grade
@@ -52,7 +57,7 @@ var _items := {}  # id -> ItemData
 var _affixes := {}  # stat -> AffixData
 var _stash := {}  # id -> int (not body parts)
 var _stash_parts: Array = []  # body parts in the chest: {id, rolls} each
-var _slots := {BELT: [], BELLY: [], BODY: [], TRANSMUTER: []}  # where -> Array of Stack
+var _slots := {BELT: [], BELLY: [], BODY: [], TRANSMUTER: [], MAP: []}  # where -> Array of Stack
 var _recipes: Array[RecipeData] = []
 var _shop_left := {}  # item id -> how many the shop has left (not there = its full stock)
 var _shop_restock_at := 0  # unix time
@@ -106,9 +111,9 @@ func is_bespoke(rolls: Dictionary) -> bool:
 func is_shattered(rolls: Dictionary) -> bool:
 	return rolls.get("shattered", false)
 
-# A body part's full name ("Robust Weapon Arm of Longevity"); other items (no rolls): their name
+# A body part's full name ("Robust Weapon Arm of Longevity"); other items: their name
 func full_name(item: ItemData, rolls: Dictionary) -> String:
-	if rolls.is_empty():
+	if rolls.is_empty() or not item is PartData:
 		return item.display_name
 	if is_shattered(rolls):
 		return "Shattered " + item.display_name
@@ -133,7 +138,28 @@ func roll_lines(rolls: Dictionary) -> PackedStringArray:
 # A new body part's grade and stats, each rolled in its range and grown by its item level (the depth
 # it was found at, more from a big monster: MonsterGrade.item_level_bonus)
 # (a reroll passes the part's grade, to keep it)
-func _roll(part: PartData, level := Stats.depth, grade := -1) -> Dictionary:
+# A new one's rolls, for an item that keeps them (keeps_rolls): a body part's at `level`, a map's depth
+# (the depth being played, give or take: MAP_SPREAD); {} for others
+func new_rolls(item: ItemData, level := Stats.world_depth()) -> Dictionary:
+	if item is PartData:
+		return roll_part(item as PartData, level)
+	if item.opens_map:
+		var off := clampi(roundi(randfn(0.0, MAP_SPREAD_SD)), -MAP_SPREAD, MAP_SPREAD)
+		return {depth = maxi(1, Stats.world_depth() + off)}
+	return {}
+
+# The Map Table's map is used up: its depth (0 if there is none)
+func take_map() -> int:
+	var s: Stack = _slots[MAP][0]
+	if s.id == &"":
+		return 0
+	var depth: int = s.rolls.get("depth", 1)
+	s.n = 0
+	_tidy(MAP)
+	_changed()
+	return depth
+
+func roll_part(part: PartData, level := Stats.depth, grade := -1) -> Dictionary:
 	if grade < 0:
 		grade = _roll_grade()
 	var boost := BESPOKE_BOOST if grade == BESPOKE else 1.0
@@ -185,9 +211,10 @@ func all_items() -> Array[ItemData]:
 	return list
 
 # A pickup: tops up the belt, then the belly; returns how many fit
-# (a body part's stats are rolled now, at `item_level`: the depth, or more from a big monster)
-func add(item: ItemData, amount := 1, item_level := Stats.depth) -> int:
-	var fits := _put(item, amount, item_level)
+# (a body part keeps `rolls` when given, rolled when it dropped; otherwise its stats are rolled now,
+# at `item_level`: the depth, or more from a big monster)
+func add(item: ItemData, amount := 1, item_level := Stats.depth, rolls := {}) -> int:
+	var fits := _put(item, amount, item_level, rolls)
 	if fits > 0:
 		_changed()
 	return fits
@@ -303,7 +330,7 @@ func reroll(from: StringName, from_key, where: StringName, key) -> StringName:
 	var old := rolls_at(where, key)
 	var shatters := randf() < SHATTER_CHANCE
 	var grade: int = -1 if die.rerolls_grade else old.grade  # -1: a new grade too
-	var rolls := {grade = old.grade, level = old.level, shattered = true} if shatters else _roll(part, old.level, grade)
+	var rolls := {grade = old.grade, level = old.level, shattered = true} if shatters else roll_part(part, old.level, grade)
 	if die.rerolls_grade and not shatters and randf() < CRACK_CHANCE:
 		var doubled: String = ["prefix_value", "suffix_value", "inherent_value"].filter(func(k): return rolls.has(k)).pick_random()
 		rolls[doubled] *= 2.0
@@ -319,9 +346,9 @@ func reroll(from: StringName, from_key, where: StringName, key) -> StringName:
 	_changed()
 	return &"shattered" if shatters else &"rerolled"
 
-# Destroys the body part at where/key (belly or body slot, or chest part index); other items stay
+# Destroys the body part or Depth Map at where/key (belly or body slot, or chest index); other items stay
 func destroy(where: StringName, key: Variant) -> void:
-	if not item_at(where, key) is PartData:
+	if not item_at(where, key).keeps_rolls():
 		return
 	if where == CHEST:
 		_stash_parts.remove_at(key)
@@ -337,6 +364,8 @@ func fits(where: StringName, index: int, item: ItemData) -> bool:
 			return item.is_usable()
 		BODY:
 			return item is PartData and item.part == BODY_PARTS[index]
+		MAP:
+			return item.opens_map
 	return true
 
 # The slot in `where` that `item` would go to: one of the same item with room, else the first empty
@@ -414,7 +443,7 @@ func move(from: StringName, from_key, to: StringName, to_key, amount := -1) -> i
 	if to == CHEST:
 		if from == CHEST:
 			return 0
-		if item is PartData:
+		if item.keeps_rolls():
 			_stash_parts.append({id = src.id, rolls = src.rolls})
 		else:
 			_stash[src.id] = stashed(item) + n
@@ -469,7 +498,7 @@ func store_all() -> Dictionary:
 	for s: Stack in _slots[BELLY]:
 		if s.id != &"":
 			moves[_items[s.id]] = moves.get(_items[s.id], 0) + s.n
-			if _items[s.id] is PartData:
+			if _items[s.id].keeps_rolls():
 				_stash_parts.append({id = s.id, rolls = s.rolls})
 			else:
 				_stash[s.id] = _stash.get(s.id, 0) + s.n
@@ -486,7 +515,7 @@ func organize() -> void:
 	for s: Stack in _slots[BELLY]:
 		if s.id == &"":
 			continue
-		if _items[s.id] is PartData:
+		if _items[s.id].keeps_rolls():
 			parts.append({id = s.id, rolls = s.rolls})
 		else:
 			counts[s.id] = counts.get(s.id, 0) + s.n
@@ -513,6 +542,10 @@ func organize() -> void:
 
 # Body parts in order: by part (BODY_PARTS), then best grade, then highest level
 func _part_before(a: Dictionary, b: Dictionary) -> bool:
+	if not (_items[a.id] is PartData and _items[b.id] is PartData):  # maps after the parts, deepest first
+		if (_items[a.id] is PartData) != (_items[b.id] is PartData):
+			return _items[a.id] is PartData
+		return a.rolls.get("depth", 0) > b.rolls.get("depth", 0)
 	var pa := BODY_PARTS.find(StringName((_items[a.id] as PartData).part))
 	var pb := BODY_PARTS.find(StringName((_items[b.id] as PartData).part))
 	if pa != pb:
@@ -545,17 +578,17 @@ func _room(item: ItemData) -> int:
 	return room
 
 # Belt slots of the item, then the belly; returns how many fit
-func _put(item: ItemData, amount: int, item_level := Stats.depth) -> int:
+func _put(item: ItemData, amount: int, item_level := Stats.depth, rolls := {}) -> int:
 	var fits := 0
 	for s: Stack in _slots[BELT]:
 		if s.id == item.id:
 			var n := mini(amount - fits, item.stack_size - s.n)
 			s.n += n
 			fits += n
-	return fits + _put_in(BELLY, item, amount - fits, item_level)
+	return fits + _put_in(BELLY, item, amount - fits, item_level, rolls)
 
 # Into stacks of the item first, then empty slots
-func _put_in(where: StringName, item: ItemData, amount: int, item_level := Stats.depth) -> int:
+func _put_in(where: StringName, item: ItemData, amount: int, item_level := Stats.depth, rolls := {}) -> int:
 	var fits := 0
 	for empty in [false, true]:
 		for s: Stack in _slots[where]:
@@ -564,13 +597,13 @@ func _put_in(where: StringName, item: ItemData, amount: int, item_level := Stats
 				s.id = item.id
 				s.n += n
 				fits += n
-				if item is PartData and s.rolls.is_empty():  # a new one: its stats are rolled now
-					s.rolls = _roll(item as PartData, item_level)
+				if item.keeps_rolls() and s.rolls.is_empty():  # a new one: the rolls it dropped with, or rolled now
+					s.rolls = rolls if not rolls.is_empty() else new_rolls(item, item_level)
 	return fits
 
 # Belly and body slots at 0 are freed (belt slots keep their item)
 func _tidy(where: StringName) -> void:
-	if where in [BELLY, BODY, TRANSMUTER]:
+	if where in [BELLY, BODY, TRANSMUTER, MAP]:
 		for s: Stack in _slots[where]:
 			if s.n <= 0:
 				s.id = &""
@@ -584,7 +617,7 @@ func load_saved() -> void:
 	_shop_restock_at = 0
 	for where in _slots:
 		_slots[where].clear()
-		for i in {BELT: BELT_SLOTS, BELLY: BELLY_SLOTS, BODY: BODY_PARTS.size(), TRANSMUTER: TRANSMUTER_SLOTS}[where]:
+		for i in {BELT: BELT_SLOTS, BELLY: BELLY_SLOTS, BODY: BODY_PARTS.size(), TRANSMUTER: TRANSMUTER_SLOTS, MAP: 1}[where]:
 			_slots[where].append(Stack.new())
 	var file := ConfigFile.new()
 	if file.load(save_path) == OK:
@@ -611,6 +644,7 @@ func load_saved() -> void:
 		_tidy(BELLY)
 		_tidy(BODY)
 		_tidy(TRANSMUTER)
+		_tidy(MAP)
 	else:  # no save: a new player
 		var i := 0
 		for id in STARTING_BELT:
@@ -628,6 +662,8 @@ func reset() -> void:
 
 # Saved rolls, if they still name affixes that exist; a body part without them rolls new ones
 func _valid_rolls(rolls: Dictionary, item: ItemData) -> Dictionary:
+	if item.opens_map:
+		return rolls if rolls.has("depth") else new_rolls(item)
 	if not item is PartData:
 		return {}
 	if is_shattered(rolls):
@@ -641,7 +677,7 @@ func _valid_rolls(rolls: Dictionary, item: ItemData) -> Dictionary:
 		if not rolls.has("inherent"):  # Bespoke parts found before inherent stats (or after a change)
 			_roll_inherent(rolls, item as PartData)
 		return rolls
-	return _roll(item as PartData)
+	return roll_part(item as PartData)
 
 # The equipped parts' rolls -> the robot's stats
 func _push_gear() -> void:

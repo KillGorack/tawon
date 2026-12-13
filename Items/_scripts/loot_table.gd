@@ -8,7 +8,7 @@ extends Resource
 func roll() -> Array[ItemData]:
 	var drops: Array[ItemData] = []
 	for entry in entries:
-		if randf() < entry.chance_at(Stats.depth):
+		if randf() < entry.chance_at(Stats.world_depth()):
 			for i in randi_range(entry.min_amount, entry.max_amount):
 				drops.append(entry.item)
 	return drops

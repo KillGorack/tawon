@@ -57,6 +57,7 @@ var _ability_ready_ms := {}  # ability id -> when it can be cast again
 var _potion_ready_ms := {}   # &"life" / &"energy" -> when that kind of potion works again
 var coins_this_world := 0
 var at_home := false
+var _rebuild_away := false  # a Depth Map was played: the stitched path gets a new world at its depth
 var _busy := false  # a screen fade is running: no input, no travel, no damage
 
 func _ready() -> void:
@@ -81,6 +82,8 @@ func _ready() -> void:
 	ui.shop_close_pressed.connect(_close_shop)
 	ui.shop_icon_pressed.connect(ui.show_shop)
 	ui.transmuter_icon_pressed.connect(func(): world.close_stash(); ui.show_inventory(false, true))
+	ui.map_icon_pressed.connect(func(): world.close_stash(); ui.show_inventory(false, false, true))
+	ui.map_open_pressed.connect(_open_map)
 	ui.set_abilities(Stats.buffs)
 	ui.reset_skills_pressed.connect(_reset_skills)
 	_show_menu("Press Play Game to explore depth %d." % Stats.depth)
@@ -155,6 +158,8 @@ func _start(world_seed: int) -> void:
 		return
 	_busy = true
 	await ui.fade_out()
+	Stats.map_depth = 0  # Play: always the stitched path
+	_rebuild_away = false
 	coins_this_world = 0
 	life = _max_life()
 	energy = Stats.value(&"max_energy")
@@ -185,15 +190,40 @@ func _through_black(change: Callable) -> void:
 func _travel(step: int) -> void:
 	if at_home:
 		at_home = false
+		if _rebuild_away:  # after a map: a new world on the stitched path, at its depth
+			_rebuild_away = false
+			_build(randi())
+			_switch_to(away)
+			return
 		_switch_to(away)
-		ui.show_hud("Depth: %d  -  %s" % [Stats.depth, away.theme.display_name])
+		ui.show_hud(_depth_text(away.theme))
 		ui.minimap.show_world(away, false)
+		return
+	if Stats.map_depth > 0:  # a map's waypoint: the map is done, home (the path's depth stays)
+		_go_home()
 		return
 	Stats.change_depth(step)
 	_build(randi())
 
+# The HUD's line for the world being played
+func _depth_text(world_theme: WorldTheme) -> String:
+	return "%s %d  -  %s" % ["Map depth" if Stats.map_depth > 0 else "Depth:", Stats.world_depth(), world_theme.display_name]
+
+# The Map Table's Open: its map is spent, and that depth's world is played; it ends at home
+func _open_map() -> void:
+	var depth := Inventory.take_map()
+	if depth < 1:
+		return
+	ui.hide_inventory()
+	Stats.map_depth = depth
+	_through_black(func():
+		at_home = false
+		coins_this_world = 0
+		_build(randi())
+		_switch_to(away))
+
 func _build(world_seed: int) -> void:
-	var depth := Stats.depth
+	var depth := Stats.world_depth()
 	var monsters := {
 		count = mini(FIRST_MONSTERS + MONSTERS_PER_DEPTH * (depth - 1), MAX_MONSTERS),
 		health = FIRST_MONSTER_HEALTH + MONSTER_HEALTH_PER_DEPTH * (depth - 1),
@@ -209,7 +239,7 @@ func _build(world_seed: int) -> void:
 	}
 	var world_theme: WorldTheme = away.theme_for_depth(depth)
 	away.generate(world_seed, monsters, tanks, world_theme)
-	ui.show_hud("Depth: %d  -  %s" % [depth, world_theme.display_name])
+	ui.show_hud(_depth_text(world_theme))
 	ui.minimap.show_world(away)
 	_update_sound()
 
@@ -227,14 +257,17 @@ func _grades_at(depth: int) -> Dictionary:
 	return {chances = chances, normal = NORMAL_GRADE, boss = BOSS_GRADE}
 
 func _go_home() -> void:
+	if Stats.map_depth > 0:  # coming home ends a map
+		Stats.map_depth = 0
+		_rebuild_away = true
 	at_home = true
 	home_world.build_home()
 	_switch_to(home_world)
 	ui.show_hud("Home")
 	ui.minimap.show_world(home_world)
 
-func _on_item_collected(item: ItemData, item_level: int) -> void:
-	Inventory.add(item, 1, item_level)
+func _on_item_collected(item: ItemData, item_level: int, rolls: Dictionary) -> void:
+	Inventory.add(item, 1, item_level, rolls)
 	if item.currency:
 		coins_this_world += 1
 
@@ -278,9 +311,23 @@ func _on_player_bitten(from: Vector2) -> void:
 		damage *= 1.0 - minf(aegis.reduction_per_level * Stats.ability_level(aegis), 1.0)
 	life -= damage
 	_show_life()
-	if life <= 0:
+	if life <= 0 and Stats.map_depth > 0:
+		_die_in_map.call_deferred()
+	elif life <= 0:
 		_leave.call_deferred("Play to return to depth %d." % Stats.depth,
 			"Depth %d  -  %d coins found" % [Stats.depth, coins_this_world])
+
+# Dying in a map: home, the map lost (the stitched path is as it was), life full again
+func _die_in_map() -> void:
+	_busy = true
+	world.process_mode = Node.PROCESS_MODE_DISABLED
+	await ui.fade_out(1.0)
+	await ui.show_death("Map depth %d  -  %d coins found" % [Stats.map_depth, coins_this_world])
+	life = _max_life()
+	_show_life()
+	_go_home()
+	await ui.fade_in()
+	_busy = false
 
 func _gain_xp(amount: int, where: Vector2) -> void:
 	Stats.add_xp(amount)

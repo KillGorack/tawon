@@ -7,7 +7,7 @@ extends Node2D
 ## the cursor (hold to keep firing); the game decides with which attack. Hovering a monster lights it up
 ## and shows its name and health. build_home() makes the player's small private room instead.
 
-signal item_collected(item: ItemData, item_level: int)
+signal item_collected(item: ItemData, item_level: int, rolls: Dictionary)
 signal player_bitten(from: Vector2)
 signal portal_entered(step: int)  # +1 down, 0 out of home
 signal stash_opened
@@ -486,14 +486,14 @@ func stop_walking() -> void:
 	_interact_target = null
 	player.follow(PackedVector2Array())
 
-func spawn_item(item: ItemData, pos: Vector2, item_level := Stats.depth) -> Node2D:
+func spawn_item(item: ItemData, pos: Vector2, item_level := Stats.world_depth()) -> Node2D:
 	var pickup := pickup_scene.instantiate()
 	pickup.item = item
 	pickup.item_level = item_level
 	pickup.player = player
 	pickup.position = pos
 	pickup.collected.connect(item_collected.emit)
-	pickup.collected.connect(func(it: ItemData, _level: int): play_sound(it.sound, pickup.position))
+	pickup.collected.connect(func(it: ItemData, _level: int, _rolls: Dictionary): play_sound(it.sound, pickup.position))
 	objects.add_child(pickup)
 	return pickup
 
@@ -565,7 +565,7 @@ func _monster_at(pos: Vector2) -> Monster:
 			best = node
 	return best
 
-# The chest or waypoint (anything with interact()) under `pos`, nearest first
+# The chest, waypoint or Bespoke part (anything with interact()) under `pos`, nearest first
 func _interactable_at(pos: Vector2) -> Node2D:
 	var best: Node2D = null
 	for node in (objects.get_children() + _portals).filter(func(n): return n.has_method("interact") and n.can_interact()):

@@ -23,6 +23,9 @@ const BESPOKE_GOLD := Color(1.0, 0.78, 0.25)  # a Bespoke part's icon glow and p
 func _init() -> void:
 	stack_size = 1
 
+func keeps_rolls() -> bool:
+	return true
+
 # A material that tints a part's sprite (its layer on the robot, its icon) with `color`, with
 # `glow` a gold halo around it, with `grey` grey and faded (shattered); null for none of them
 static func tint_material(color: Color, glow := false, grey := false) -> ShaderMaterial:

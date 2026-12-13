@@ -19,4 +19,4 @@ func drop(table: LootTable = null, bonus := 0.0, part_chance := 0.0, level_bonus
 			items.append(item)
 	if randf() < part_chance:
 		items.append(Inventory.all_items().filter(func(item): return item is PartData and not item.part in PartData.JEWELLERY).pick_random())
-	dropped.emit(get_parent(), items, maxi(1, Stats.depth + level_bonus + randi_range(-LEVEL_SPREAD, LEVEL_SPREAD)))
+	dropped.emit(get_parent(), items, maxi(1, Stats.world_depth() + level_bonus + randi_range(-LEVEL_SPREAD, LEVEL_SPREAD)))

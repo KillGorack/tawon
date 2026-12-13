@@ -20,6 +20,7 @@ extends Resource
 @export var opens_locks := false  # a key: one is spent opening a locked chest (chest.gd)
 @export var rerolls_parts := false  # a Reroll Die: one is spent dropped on a body part, rolling its stats anew (Inventory.reroll)
 @export var rerolls_grade := false  # with rerolls_parts: the part's grade (Stock/Tuned/Bespoke) is rolled anew too
+@export var opens_map := false  # a Depth Map: opened at the home Map Table (Inventory.MAP); its depth is in its rolls
 @export var light_color := Color(0, 0, 0, 0)  # glow on the floor; transparent = no light
 @export var sound: AudioStream  # played when it drops out of something, is picked up, used or moved to/from the home chest
 @export var sound_many: AudioStream  # instead of `sound` when more than one moves at once; empty = `sound`
@@ -51,6 +52,10 @@ func icon() -> Texture2D:
 	atlas.atlas = texture
 	atlas.region = Rect2(Vector2(0, row * cell_size().y), cell_size())
 	return atlas
+
+# Each one carries its own rolls (a body part's stats, a map's depth): kept one per slot, not stacked by id
+func keeps_rolls() -> bool:
+	return opens_map
 
 # Can go on the belt and be used from there (a key: spent from the belt on a locked chest)
 func is_usable() -> bool:

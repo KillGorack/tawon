@@ -10,6 +10,8 @@ signal inventory_close_pressed
 signal shop_close_pressed
 signal shop_icon_pressed        # the home icons (shown at home only)
 signal transmuter_icon_pressed
+signal map_icon_pressed
+signal map_open_pressed  # the Map Table's Open
 signal death_dismissed
 
 const SKILL_TABS := [&"attributes", &"core", &"frost", &"fire", &"lightning"]
@@ -53,6 +55,8 @@ func _ready() -> void:
 			_play_sounds({recipe.output: recipe.output_count}))
 	%ShopIcon.pressed.connect(shop_icon_pressed.emit)
 	%TransmuterIcon.pressed.connect(transmuter_icon_pressed.emit)
+	%MapIcon.pressed.connect(map_icon_pressed.emit)
+	%OpenMap.pressed.connect(map_open_pressed.emit)
 	%CloseInventory.pressed.connect(inventory_close_pressed.emit)
 	%CloseShop.pressed.connect(shop_close_pressed.emit)
 	%DestroyKeep.pressed.connect(%DestroyConfirm.hide)
@@ -191,6 +195,9 @@ func _refresh_inventory() -> void:
 	if %Transmuter.visible:
 		_fill_slots(%TransmuterGrid, Inventory.TRANSMUTER)
 		%Transmute.disabled = Inventory.transmuter_recipe() == null  # lights up when the cells match a recipe
+	if %MapTable.visible:
+		_fill_slots(%MapGrid, Inventory.MAP)
+		%OpenMap.disabled = Inventory.item_in(Inventory.MAP, 0) == null
 	for child in %ChestGrid.get_children():
 		child.queue_free()
 	if not %Chest.visible:
@@ -252,8 +259,9 @@ func _fill_slots(container: Container, where: StringName) -> void:
 					var amount := -1 if Input.is_key_pressed(KEY_SHIFT) else 1
 					if %Chest.visible:
 						_play_sounds({item: Inventory.move(where, i, Inventory.CHEST, null, amount)})
-					elif %Transmuter.visible:  # belly <-> Transmuter
-						var to := Inventory.TRANSMUTER if where == Inventory.BELLY else Inventory.BELLY
+					elif %Transmuter.visible or %MapTable.visible:  # belly <-> Transmuter or Map Table
+						var table := Inventory.TRANSMUTER if %Transmuter.visible else Inventory.MAP
+						var to := table if where == Inventory.BELLY else Inventory.BELLY
 						var at := Inventory.slot_for(to, item)
 						if at != -1:
 							Inventory.move(where, i, to, at, amount))
@@ -368,26 +376,28 @@ func _stats_section(title: String, rows: Array) -> void:
 		section.add_child(line)
 	%StatsList.add_child(section)
 
-# A body part's slot: right-click asks to destroy the part
+# A body part's or Depth Map's slot: right-click asks to destroy it
 func _right_click_destroys(slot: Control, where: StringName, key: Variant) -> void:
-	if Inventory.item_at(where, key) is PartData:
+	if Inventory.item_at(where, key).keeps_rolls():
 		slot.gui_input.connect(func(event: InputEvent):
 			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
 				_ask_destroy(where, key))
 
 var _to_destroy := {}  # {where, key} of the part the warning asks about
 
-# Asks before destroying the part at where/key (other items: nothing)
+# Asks before destroying the part or map at where/key (other items: nothing)
 func _ask_destroy(where: StringName, key: Variant) -> void:
 	var item := Inventory.item_at(where, key)
-	if not item is PartData:
+	if not item.keeps_rolls():
 		return
 	_to_destroy = {where = where, key = key}
-	%DestroyText.text = "Destroy %s?\nIt is gone for good." % Inventory.full_name(item, Inventory.rolls_at(where, key))
+	var rolls := Inventory.rolls_at(where, key)
+	var what := Inventory.full_name(item, rolls) + (" (depth %d)" % rolls.depth if rolls.has("depth") else "")
+	%DestroyText.text = "Destroy %s?\nIt is gone for good." % what
 	%DestroyConfirm.show()
 
 # Drag a slot onto another slot, or onto the chest. A belt slot let go anywhere else comes off the belt
-# (what it holds goes to the belly); a body part let go outside the panels (on the ground) is destroyed.
+# (what it holds goes to the belly); a body part or map let go outside the panels (on the ground) is destroyed.
 var _dragged := {}  # {where, key} while dragging a slot
 
 func _slot_drag(_at: Vector2, where: StringName, key: Variant) -> Variant:
@@ -474,22 +484,29 @@ func _item_slot(item: ItemData, count: int, key := "", rolls := {}) -> Button:
 func inventory_open() -> bool:
 	return %InventoryPanel.visible
 
-# with_transmuter: the Transmuter's panel instead (opened from its home icon)
-func show_inventory(with_chest: bool, with_transmuter := false) -> void:
+# with_transmuter / with_map: the Transmuter's or the Map Table's panel instead (opened from their home icons)
+func show_inventory(with_chest: bool, with_transmuter := false, with_map := false) -> void:
 	%InventoryPanel.show()
 	%Chest.visible = with_chest
 	%Transmuter.visible = with_transmuter
-	%StatsPanel.visible = not (with_chest or with_transmuter)  # the chest or Transmuter takes its place
-	var corner: Control = %ChestCorner if with_chest else (%TransmuterCorner if with_transmuter else %OwnCorner)
+	%MapTable.visible = with_map
+	%StatsPanel.visible = not (with_chest or with_transmuter or with_map)  # one of them takes its place
+	var corner: Control = %OwnCorner
+	if with_chest:
+		corner = %ChestCorner
+	elif with_transmuter:
+		corner = %TransmuterCorner
+	elif with_map:
+		corner = %MapCorner
 	%CloseInventory.reparent(corner, false)  # in the rightmost panel
 	_refresh_inventory()
 
-# The home icons (Shop, Transmuter): shown only at home
+# The home icons (Shop, Transmuter, Map Table): shown only at home
 func show_home_icons(shown: bool) -> void:
 	%HomeIcons.visible = shown
 	if not shown:  # leaving home closes what they opened
 		hide_shop()
-		if %Transmuter.visible:
+		if %Transmuter.visible or %MapTable.visible:
 			hide_inventory()
 
 
@@ -604,9 +621,9 @@ func _build_controls() -> void:
 			["Right click, or Shift + left click", "Attack toward the pointer (hold to keep attacking)"],
 			["Mouse wheel", "Change attack"]],
 		"Inventory": [["Drag", "Move an item or part"],
-			["Click", "Move one to or from the chest or Transmuter"],
+			["Click", "Move one to or from the chest, Transmuter or Map Table"],
 			["Shift + click", "Move the whole stack"],
-			["Right click a part", "Destroy it (asks first)"]],
+			["Right click a part or map", "Destroy it (asks first)"]],
 	}
 	var groups: Array[String] = ["Moving", "Fighting", "Abilities", "Belt", "Screens", "Inventory", "Other"]
 	for group in groups:

@@ -98,7 +98,7 @@ func die() -> void:
 
 # Its level: the depth, more for a big grade (the level of the parts it drops)
 func level() -> int:
-	return Stats.depth + (grade.item_level_bonus if grade else 0)
+	return Stats.world_depth() + (grade.item_level_bonus if grade else 0)
 
 func _apply_grade() -> void:
 	health *= grade.health

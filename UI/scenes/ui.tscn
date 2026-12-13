@@ -2,6 +2,7 @@
 
 [ext_resource type="Texture2D" path="res://Graphics/icons/ui/shop.svg" id="40_shop_icon"]
 [ext_resource type="Texture2D" path="res://Graphics/icons/ui/transmuter.svg" id="41_transmuter_icon"]
+[ext_resource type="Texture2D" path="res://Graphics/icons/ui/maps.svg" id="42_map_icon"]
 [ext_resource type="Script" uid="uid://bvqr5p7y0rmua" path="res://UI/_scripts/ui.gd" id="1_ynxo7"]
 [ext_resource type="Texture2D" path="res://Graphics/menu_background.png" id="2_background"]
 [ext_resource type="PackedScene" path="res://UI/scenes/resource_orb.tscn" id="3_orb"]
@@ -516,6 +517,47 @@ unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 
+[node name="MapTable" type="PanelContainer" parent="HUD/InventoryPanel/Wrap/Panels"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"InventoryPanel"
+
+[node name="Margin" type="MarginContainer" parent="HUD/InventoryPanel/Wrap/Panels/MapTable"]
+layout_mode = 2
+theme_override_constants/margin_left = 25
+theme_override_constants/margin_top = 60
+theme_override_constants/margin_right = 25
+theme_override_constants/margin_bottom = 25
+
+[node name="Rows" type="VBoxContainer" parent="HUD/InventoryPanel/Wrap/Panels/MapTable/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="MapGrid" type="GridContainer" parent="HUD/InventoryPanel/Wrap/Panels/MapTable/Margin/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="OpenMap" type="Button" parent="HUD/InventoryPanel/Wrap/Panels/MapTable/Margin/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(232, 48)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "Open map"
+
+[node name="Stroke" type="Panel" parent="HUD/InventoryPanel/Wrap/Panels/MapTable"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"PanelStroke"
+
+[node name="MapCorner" type="Control" parent="HUD/InventoryPanel/Wrap/Panels/MapTable"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
 [node name="ShopPanel" type="CenterContainer" parent="HUD"]
 unique_name_in_owner = true
 visible = false
@@ -823,6 +865,19 @@ theme_override_colors/icon_normal_color = Color(1, 1, 1, 1)
 theme_override_colors/icon_hover_color = Color(1.35, 1.3, 1.2, 1)
 theme_override_colors/icon_pressed_color = Color(0.8, 0.75, 0.7, 1)
 icon = ExtResource("41_transmuter_icon")
+flat = true
+icon_alignment = 1
+
+[node name="MapIcon" type="Button" parent="HUD/HomeIcons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Map Table"
+theme_override_colors/icon_normal_color = Color(1, 1, 1, 1)
+theme_override_colors/icon_hover_color = Color(1.35, 1.3, 1.2, 1)
+theme_override_colors/icon_pressed_color = Color(0.8, 0.75, 0.7, 1)
+icon = ExtResource("42_map_icon")
 flat = true
 icon_alignment = 1
 
