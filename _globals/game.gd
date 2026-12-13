@@ -81,7 +81,9 @@ func _ready() -> void:
 	ui.ability_pressed.connect(func(i): cast(Stats.buffs[i]))
 	ui.attack_cycled.connect(cycle_attack)
 	ui.inventory_close_pressed.connect(_toggle_inventory)
-	ui.shop_close_pressed.connect(func(): world.close_stash())
+	ui.shop_close_pressed.connect(_close_shop)
+	ui.shop_icon_pressed.connect(ui.show_shop)
+	ui.transmuter_icon_pressed.connect(func(): world.close_stash(); ui.show_inventory(false, true))
 	ui.set_abilities(Stats.buffs)
 	ui.reset_skills_pressed.connect(_reset_skills)
 	_show_menu("Press Play Game to explore depth %d." % Stats.depth)
@@ -98,7 +100,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_I:
 		_toggle_inventory()
 	elif event.is_action_pressed("ui_cancel") and ui.shop_open():
-		world.close_stash()
+		_close_shop()
 	elif event.is_action_pressed("ui_cancel") and ui.inventory_open():
 		_toggle_inventory()
 	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
@@ -128,6 +130,7 @@ func _switch_to(target: Node2D) -> void:
 			w.set_active(false)
 	world = target
 	world.set_active(true)
+	ui.show_home_icons(world == home_world)
 	_update_sound()
 
 # Home: its music. A world: its theme's ambience (worlds have no music yet). Called whenever the
@@ -301,6 +304,11 @@ func _on_leveled_up(_level: int) -> void:
 		world.player.level_up_flash()
 
 # The inventory panel (I) does not pause; closing it at the home chest closes the chest too
+# The shop, opened by walking up to it or from its home icon
+func _close_shop() -> void:
+	world.close_stash()
+	ui.hide_shop()
+
 func _toggle_inventory() -> void:
 	if ui.inventory_open():
 		world.close_stash()

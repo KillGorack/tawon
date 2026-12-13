@@ -2,10 +2,11 @@
 
 ## Art
 
-All art is by the author: the robot, the spider, the Crystal Bug, the trees, coins, gems, chests,
-potions, the Home Widget, the Waypin, the cogpiece, the reroll die, the d20 (Whippoorwill's Karma), the inventory panels, the resource
-orbs and the isometric block atlas, with their textures.
-Rendered in [Blender](https://www.blender.org/).
+Unless stated otherwise below, all art is by the author, rendered in [Blender](https://www.blender.org/).
+
+## Audio
+
+Unless stated otherwise below, all audio is by the author.
 
 ## Skill icons (attribution required)
 
@@ -14,6 +15,28 @@ Rendered in [Blender](https://www.blender.org/).
 | `Graphics/icons/skill_icons.png` (cut into `Graphics/icons/*.tres`) | Free Fantasy Spell Icons | Bosshogge | [itch.io](https://bosshogge.itch.io/free-fantasy-spell-icons) |
 
 Free with credit (the author's condition: "Just give credit when using them").
+
+## Interface icons (ISC License)
+
+The interface icons (`Graphics/icons/ui/`) are from [Lucide](https://lucide.dev), recoloured and resized.
+
+```
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+```
 
 ## Music (CC0 / public domain)
 
@@ -56,7 +79,8 @@ Converted to Ogg Vorbis and levelled to about the same loudness (forest raised, 
 
 The prefix and suffix words in monster names (in `Character/grades/*.tres`) were picked from
 [Corpora](https://github.com/dariusk/corpora) by Darius Kazemi: `words/adjs.json`,
-`humans/descriptions.json` and `humans/moods.json`.
+`humans/descriptions.json` and `humans/moods.json` (prefixes), and `archetypes/character.json`
+(the boss suffixes, as "the Tyrant", "the Hunter" and so on).
 
 ## Fonts (SIL Open Font License 1.1)
 
@@ -65,7 +89,7 @@ The prefix and suffix words in monster names (in `Character/grades/*.tres`) were
 | Uncial Antiqua (`UI/fonts/UncialAntiqua-Regular.ttf`) | the title | Copyright (c) 2011 Brian J. Bonislawsky DBA Astigmatic (AOETI). Reserved Font Name "Uncial Antiqua". |
 | Open Sans SemiBold (built into Godot) | all other text | Copyright 2020 The Open Sans Project Authors |
 
-The OFL text should ship with the fonts (add `UI/fonts/OFL.txt`).
+The font's OFL text ships with the game as `UI/fonts/OFL.txt`. Godot's own licence and notices cover Open Sans.
 
 ## Engine
 

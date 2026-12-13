@@ -8,6 +8,8 @@ signal ability_pressed(index: int)
 signal attack_cycled(step: int)
 signal inventory_close_pressed
 signal shop_close_pressed
+signal shop_icon_pressed        # the home icons (shown at home only)
+signal transmuter_icon_pressed
 signal death_dismissed
 
 const SKILL_TABS := [&"attributes", &"core", &"frost", &"fire", &"lightning"]
@@ -36,6 +38,12 @@ func _ready() -> void:
 	Inventory.changed.connect(_refresh_shop)
 	%StoreAll.pressed.connect(func(): _play_sounds(Inventory.store_all()))
 	%Organize.pressed.connect(Inventory.organize)
+	%Transmute.pressed.connect(func():
+		var recipe := Inventory.transmute()
+		if recipe:
+			_play_sounds({recipe.output: recipe.output_count}))
+	%ShopIcon.pressed.connect(shop_icon_pressed.emit)
+	%TransmuterIcon.pressed.connect(transmuter_icon_pressed.emit)
 	%CloseInventory.pressed.connect(inventory_close_pressed.emit)
 	%CloseShop.pressed.connect(shop_close_pressed.emit)
 	%DestroyKeep.pressed.connect(%DestroyConfirm.hide)
@@ -142,6 +150,9 @@ func _refresh_inventory() -> void:
 	_fill_slots(%BellyGrid, Inventory.BELLY)
 	_fill_body()
 	_refresh_stats()
+	if %Transmuter.visible:
+		_fill_slots(%TransmuterGrid, Inventory.TRANSMUTER)
+		%Transmute.disabled = Inventory.transmuter_recipe() == null  # lights up when the cells match a recipe
 	for child in %ChestGrid.get_children():
 		child.queue_free()
 	if not %Chest.visible:
@@ -170,7 +181,8 @@ func _refresh_inventory() -> void:
 		%ChestGrid.add_child(empty)
 
 # Belt or belly slots. Belt: numbered for keys 1-4, a click uses it, an item at 0 keeps its slot dimmed.
-# Belly: at the home chest a click moves one to the chest (Shift+click: all of it).
+# Belly: at the home chest a click moves one to the chest, with the Transmuter open one into it, and back
+# from the Transmuter (Shift+click: the whole stack).
 func _fill_slots(container: Container, where: StringName) -> void:
 	for child in container.get_children():
 		child.queue_free()
@@ -199,8 +211,14 @@ func _fill_slots(container: Container, where: StringName) -> void:
 					button.modulate = Color(1, 1, 1, 0.4)
 			else:
 				button.pressed.connect(func():
+					var amount := -1 if Input.is_key_pressed(KEY_SHIFT) else 1
 					if %Chest.visible:
-						_play_sounds({item: Inventory.move(where, i, Inventory.CHEST, null, -1 if Input.is_key_pressed(KEY_SHIFT) else 1)}))
+						_play_sounds({item: Inventory.move(where, i, Inventory.CHEST, null, amount)})
+					elif %Transmuter.visible:  # belly <-> Transmuter
+						var to := Inventory.TRANSMUTER if where == Inventory.BELLY else Inventory.BELLY
+						var at := Inventory.slot_for(to, item)
+						if at != -1:
+							Inventory.move(where, i, to, at, amount))
 			slot = button
 			slot.set_drag_forwarding(_slot_drag.bind(where, i), _can_drop.bind(where, i), _drop.bind(where, i))
 			if where == Inventory.BELLY:
@@ -418,12 +436,24 @@ func _item_slot(item: ItemData, count: int, key := "", rolls := {}) -> Button:
 func inventory_open() -> bool:
 	return %InventoryPanel.visible
 
-func show_inventory(with_chest: bool) -> void:
+# with_transmuter: the Transmuter's panel instead (opened from its home icon)
+func show_inventory(with_chest: bool, with_transmuter := false) -> void:
 	%InventoryPanel.show()
 	%Chest.visible = with_chest
-	%StatsPanel.visible = not with_chest  # at the home chest the chest takes its place
-	%CloseInventory.reparent(%ChestCorner if with_chest else %OwnCorner, false)  # in the rightmost panel
+	%Transmuter.visible = with_transmuter
+	%StatsPanel.visible = not (with_chest or with_transmuter)  # the chest or Transmuter takes its place
+	var corner: Control = %ChestCorner if with_chest else (%TransmuterCorner if with_transmuter else %OwnCorner)
+	%CloseInventory.reparent(corner, false)  # in the rightmost panel
 	_refresh_inventory()
+
+# The home icons (Shop, Transmuter): shown only at home
+func show_home_icons(shown: bool) -> void:
+	%HomeIcons.visible = shown
+	if not shown:  # leaving home closes what they opened
+		hide_shop()
+		if %Transmuter.visible:
+			hide_inventory()
+
 
 # The home shop: one square per offer with its price under it and how many are left; a click buys one
 func shop_open() -> bool:

@@ -13,6 +13,8 @@ extends Node
 ## Stock: a prefix. Tuned: a prefix and a different suffix. Bespoke: both, BESPOKE_BOOST times bigger,
 ## and the part's inherent stat (one of PartData.inherents).
 ## The equipped parts' rolls are added to the robot's stats (Stats.set_gear).
+## - the Transmuter (at home): TRANSMUTER_SLOTS slots of anything; transmute() turns them into a recipe's
+##   output (RECIPES_DIR) when they match one exactly. What is left in it stays there (it is saved).
 ## Money is the coins and gems carried and in the chest (ItemData.value); the home shop (SHOP) sells
 ## from a stock that refills every restock_minutes.
 
@@ -20,12 +22,15 @@ signal changed
 
 const ITEMS_DIR := "res://Items/data/"
 const AFFIXES_DIR := "res://Items/affixes/"
+const RECIPES_DIR := "res://Items/recipes/"
 const BELT_SLOTS := 4
 const BELLY_SLOTS := 32
 const BELT := &"belt"
 const BELLY := &"belly"
 const BODY := &"body"
 const CHEST := &"chest"
+const TRANSMUTER := &"transmuter"
+const TRANSMUTER_SLOTS := 9
 const BODY_PARTS: Array[StringName] = [&"head", &"core", &"weapon_arm", &"claw_arm", &"left_leg", &"right_leg", &"cogpiece", &"sprocket", &"sprocket"]
 const GRADES := ["Stock", "Tuned", "Bespoke"]
 const GRADE_CHANCES := [0.70, 0.25, 0.05]  # how often a new part rolls each grade
@@ -46,7 +51,8 @@ var _items := {}  # id -> ItemData
 var _affixes := {}  # stat -> AffixData
 var _stash := {}  # id -> int (not body parts)
 var _stash_parts: Array = []  # body parts in the chest: {id, rolls} each
-var _slots := {BELT: [], BELLY: [], BODY: []}  # where -> Array of Stack
+var _slots := {BELT: [], BELLY: [], BODY: [], TRANSMUTER: []}  # where -> Array of Stack
+var _recipes: Array[RecipeData] = []
 var _shop_left := {}  # item id -> how many the shop has left (not there = its full stock)
 var _shop_restock_at := 0  # unix time
 
@@ -59,6 +65,10 @@ func _ready() -> void:
 		var affix := load(AFFIXES_DIR + file) as AffixData
 		if affix:
 			_affixes[affix.stat] = affix
+	for file in ResourceLoader.list_directory(RECIPES_DIR):
+		var recipe := load(RECIPES_DIR + file) as RecipeData
+		if recipe:
+			_recipes.append(recipe)
 	load_saved()
 
 func get_item(id: StringName) -> ItemData:
@@ -328,6 +338,56 @@ func fits(where: StringName, index: int, item: ItemData) -> bool:
 			return item is PartData and item.part == BODY_PARTS[index]
 	return true
 
+# The slot in `where` that `item` would go to: one of the same item with room, else the first empty
+# one; -1 if neither
+func slot_for(where: StringName, item: ItemData) -> int:
+	var stacks: Array = _slots[where]
+	var same := stacks.find_custom(func(s): return s.id == item.id and s.n < item.stack_size and item.stack_size > 1)
+	return same if same != -1 else stacks.find_custom(func(s): return s.id == &"")
+
+# The recipe the Transmuter's cells hold: exactly its kinds of item (in any order) and at least one
+# batch of it (`batches`: how many times over); null if none
+func transmuter_recipe() -> RecipeData:
+	return _transmuter_match()[0]
+
+# [recipe or null, batches]
+func _transmuter_match() -> Array:
+	var have := {}
+	for s: Stack in _slots[TRANSMUTER]:
+		if s.id != &"":
+			have[s.id] = have.get(s.id, 0) + s.n
+	for recipe in _recipes:
+		var needs := {}
+		for item in recipe.inputs:
+			needs[item.id] = needs.get(item.id, 0) + 1
+		if needs.keys().size() != have.keys().size() or not needs.keys().all(func(id): return have.has(id)):
+			continue
+		var batches: int = needs.keys().map(func(id): return have[id] / needs[id]).min()
+		if batches > 0:
+			return [recipe, batches]
+	return [null, 0]
+
+# The Transmuter's cells -> as many of their recipe's output as they make (what is left over stays);
+# the recipe, or null if none matched
+func transmute() -> RecipeData:
+	var found := _transmuter_match()
+	var recipe: RecipeData = found[0]
+	if recipe == null:
+		return null
+	for item in recipe.inputs:  # one of each listed input per batch
+		var left: int = found[1]
+		for s: Stack in _slots[TRANSMUTER]:
+			if s.id == item.id and left > 0:
+				var n := mini(left, s.n)
+				s.n -= n
+				left -= n
+	_tidy(TRANSMUTER)
+	var made: int = recipe.output_count * found[1]
+	var fits := _put_in(TRANSMUTER, recipe.output, made)
+	_put(recipe.output, made - fits)  # no room left in the cells: carried instead
+	_changed()
+	return recipe
+
 # Moves a stack (or `amount` of it; -1 = all) from a belt, belly or body slot (key: its index) or from the
 # chest (key: the item id, or a body part's index in stash_parts) to another slot or the chest (key
 # ignored). Onto the same item it tops it up; onto an empty slot it moves there; slot onto slot with
@@ -509,7 +569,7 @@ func _put_in(where: StringName, item: ItemData, amount: int, item_level := Stats
 
 # Belly and body slots at 0 are freed (belt slots keep their item)
 func _tidy(where: StringName) -> void:
-	if where in [BELLY, BODY]:
+	if where in [BELLY, BODY, TRANSMUTER]:
 		for s: Stack in _slots[where]:
 			if s.n <= 0:
 				s.id = &""
@@ -523,7 +583,7 @@ func load_saved() -> void:
 	_shop_restock_at = 0
 	for where in _slots:
 		_slots[where].clear()
-		for i in {BELT: BELT_SLOTS, BELLY: BELLY_SLOTS, BODY: BODY_PARTS.size()}[where]:
+		for i in {BELT: BELT_SLOTS, BELLY: BELLY_SLOTS, BODY: BODY_PARTS.size(), TRANSMUTER: TRANSMUTER_SLOTS}[where]:
 			_slots[where].append(Stack.new())
 	var file := ConfigFile.new()
 	if file.load(save_path) == OK:
@@ -549,6 +609,7 @@ func load_saved() -> void:
 		_shop_restock_at = file.get_value("shop", "restock_at", 0)
 		_tidy(BELLY)
 		_tidy(BODY)
+		_tidy(TRANSMUTER)
 	_push_gear()
 	changed.emit()
 
