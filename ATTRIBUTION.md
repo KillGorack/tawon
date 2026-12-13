@@ -87,9 +87,9 @@ The prefix and suffix words in monster names (in `Character/grades/*.tres`) were
 | Font | Used for | Copyright |
 |---|---|---|
 | Uncial Antiqua (`UI/fonts/UncialAntiqua-Regular.ttf`) | the title | Copyright (c) 2011 Brian J. Bonislawsky DBA Astigmatic (AOETI). Reserved Font Name "Uncial Antiqua". |
-| Open Sans SemiBold (built into Godot) | all other text | Copyright 2020 The Open Sans Project Authors |
+| D-DIN (`UI/fonts/D-DIN.otf`) | interface text | Copyright (C) 2017 Datto Inc. Reserved Font Name "D-DIN". |
 
-The font's OFL text ships with the game as `UI/fonts/OFL.txt`. Godot's own licence and notices cover Open Sans.
+The fonts' OFL texts ship with the game as `UI/fonts/OFL.txt` (Uncial Antiqua) and `UI/fonts/D-DIN_OFL.txt` (D-DIN).
 
 ## Engine
 

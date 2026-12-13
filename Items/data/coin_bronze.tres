@@ -9,6 +9,7 @@
 script = ExtResource("1_item")
 id = &"coin_bronze"
 display_name = "Bronze Coin"
+sort_order = 21
 texture = ExtResource("2_tex")
 rows = 13
 stack_size = 9999

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="WeaponSettings" format=3]
+
+[ext_resource type="Script" uid="uid://btmrsci6vxuof" path="res://Weapons/_scripts/weapon_settings.gd" id="1_weapon"]
+[ext_resource type="Texture2D" path="res://Graphics/icons/arc_fork.tres" id="9_icon"]
+
+[resource]
+script = ExtResource("1_weapon")
+id = &"arc_fork"
+display_name = "Arc Fork"
+sort_order = 4
+icon = ExtResource("9_icon")
+element = &"lightning"
+stat_prefix = &"arc_fork"
+kind = 3
+damage = 8.0
+energy = 20.0
+cooldown = 0.8
+attack_speed_applies = true
+radius = 350.0
+jumps = 3

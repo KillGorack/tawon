@@ -25,6 +25,6 @@ id = &"part_claw_arm"
 display_name = "Claw Arm"
 texture = ExtResource("2_spin")
 rows = 1
-sort_order = 33
+sort_order = 28
 stack_size = 1
 sound = ExtResource("3_sound")

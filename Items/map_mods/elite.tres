@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MapMod" format=3]
+
+[ext_resource type="Script" path="res://Items/_scripts/map_mod.gd" id="1_mod"]
+
+[resource]
+script = ExtResource("1_mod")
+id = &"elite"
+display_name = "Elite"
+about = "Lieutenants and Veterans 2.5 times as often; +25% body parts"
+elite_chance = 2.5
+part_chance = 1.25

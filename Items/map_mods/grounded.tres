@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MapMod" format=3]
+
+[ext_resource type="Script" path="res://Items/_scripts/map_mod.gd" id="1_mod"]
+
+[resource]
+script = ExtResource("1_mod")
+id = &"grounded"
+display_name = "Grounded"
+about = "Every monster is lightning immune; +20% items"
+immune_to = &"lightning"
+item_quantity = 0.2

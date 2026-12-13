@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuffSettings" format=3]
+
+[ext_resource type="Script" path="res://Buffs/_scripts/buff_settings.gd" id="1_buff"]
+[ext_resource type="Texture2D" path="res://Graphics/icons/riposte.tres" id="9_icon"]
+
+[resource]
+script = ExtResource("1_buff")
+id = &"riposte"
+display_name = "Riposte"
+icon = ExtResource("9_icon")
+sort_order = 1
+element = &"lightning"
+stat_prefix = &"riposte"
+seconds = 4.0
+energy = 25.0
+cooldown = 12.0
+reduction_per_level = 0.03
+damage = 8.0

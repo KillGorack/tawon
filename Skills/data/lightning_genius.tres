@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://Skills/_scripts/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"lightning_genius"
+display_name = "Lightning Genius"
+description = "Makes every Lightning skill stronger: more damage and a lower energy cost. Also boosts the parts' added lightning damage."
+tab = &"lightning"
+sort_order = 2
+stat = &"lightning_power"
+stat_label = "lightning damage"
+per_level = 0.08
+percent = true

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://Skills/_scripts/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"riposte"
+display_name = "Riposte"
+description = "A buff (E; Shift+Tab picks which buff E casts): for 4 s, a ring of lightning crackles at your feet, every hit you take is 3% weaker per level, and lightning arcs back at whoever hit you. Costs 25 energy."
+tab = &"lightning"
+tier = 1
+sort_order = 1
+stat = &"riposte_damage"
+stat_label = "damage arced back"
+per_level = 0.15
+percent = true
+stat_2 = &"riposte_seconds"
+stat_label_2 = "s longer"
+per_level_2 = 0.3
+percent_2 = false

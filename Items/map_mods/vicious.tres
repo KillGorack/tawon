@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MapMod" format=3]
+
+[ext_resource type="Script" path="res://Items/_scripts/map_mod.gd" id="1_mod"]
+
+[resource]
+script = ExtResource("1_mod")
+id = &"vicious"
+display_name = "Vicious"
+about = "Monsters hit 40% harder; +2 item level"
+monster_damage = 1.4
+item_level = 2

@@ -8,6 +8,7 @@ const WALL_COLOR := Color("523924")    # Dark Copper
 const WATER_COLOR := Color(0.2, 0.42, 0.65)
 const PLAYER_COLOR := Color("cfbda8")  # Soft Sand
 const PORTAL_COLOR := Color(1.0, 1.0, 1.0)
+const BACK_COLOR := Color(0.1059, 0.0627, 0.0392, 0.85)  # the diamond's backing; outside it the screen shows through
 
 var world: Node2D
 var _image: Image
@@ -68,11 +69,14 @@ func _draw() -> void:
 	if not world:
 		return
 	var t := _cell_transform()
+	var s := Vector2(world.map_size)
+	var diamond := PackedVector2Array([t * Vector2.ZERO, t * Vector2(s.x, 0), t * s, t * Vector2(0, s.y)])
+	draw_colored_polygon(diamond, BACK_COLOR)
 	draw_set_transform_matrix(t)
 	draw_texture(_texture, Vector2.ZERO)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
-	var s := Vector2(world.map_size)
-	draw_polyline(PackedVector2Array([t * Vector2.ZERO, t * Vector2(s.x, 0), t * s, t * Vector2(0, s.y), t * Vector2.ZERO]), WALL_COLOR, 1.0, true)
+	diamond.append(diamond[0])
+	draw_polyline(diamond, WALL_COLOR, 1.0, true)
 	if _seen.has(world.portal_cell):
 		draw_circle(t * (Vector2(world.portal_cell) + Vector2(0.5, 0.5)), 4.0, PORTAL_COLOR)
 	draw_circle(t * (Vector2(_last_cell) + Vector2(0.5, 0.5)), 4.0, PLAYER_COLOR)

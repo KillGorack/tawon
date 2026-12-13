@@ -4,7 +4,7 @@ extends Node
 ## each depth down adds monsters.
 ## A Waypin takes the player home (the home chest); the world they left is kept, frozen,
 ## and the home portal brings them back to it exactly as it was. Esc returns to the menu (or closes the
-## skill window). K opens the skill window. Keys 1-4 use the items on the belt.
+## skill window). K opens the skill window. Keys 1-5 use the items on the belt.
 ## Left click on a monster, right click or Shift+click fires the selected attack (the plain Shot, or a learned one like Cold Snap); the mouse
 ## wheel, Tab or a click on its square switch attacks. E casts Frost Aegis once learned. Attacks and
 ## abilities may cost energy, which refills over time. XP comes from kills, chests and new depths.
@@ -58,6 +58,7 @@ var _potion_ready_ms := {}   # &"life" / &"energy" -> when that kind of potion w
 var coins_this_world := 0
 var at_home := false
 var _rebuild_away := false  # a Depth Map was played: the stitched path gets a new world at its depth
+var _map_theme: WorldTheme  # the Depth Map being played's theme (null: the depth's own)
 var _busy := false  # a screen fade is running: no input, no travel, no damage
 
 func _ready() -> void:
@@ -75,6 +76,7 @@ func _ready() -> void:
 	Stats.leveled_up.connect(_on_leveled_up)
 	Stats.changed.connect(_show_life)  # Vitality changes max life
 	Stats.changed.connect(_check_attack)  # a reset can take away the selected attack
+	Stats.changed.connect(_check_buff)    # ... or the selected buff; the first one learned is selected
 	ui.skills_closed.connect(_close_skills)
 	ui.ability_pressed.connect(func(i): cast(Stats.buffs[i]))
 	ui.attack_cycled.connect(cycle_attack)
@@ -82,6 +84,7 @@ func _ready() -> void:
 	ui.shop_close_pressed.connect(_close_shop)
 	ui.shop_icon_pressed.connect(ui.show_shop)
 	ui.transmuter_icon_pressed.connect(func(): world.close_stash(); ui.show_inventory(false, true))
+	ui.skills_icon_pressed.connect(_open_skills)
 	ui.map_icon_pressed.connect(func(): world.close_stash(); ui.show_inventory(false, false, true))
 	ui.map_open_pressed.connect(_open_map)
 	ui.set_abilities(Stats.buffs)
@@ -105,13 +108,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_inventory()
 	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		cycle_attack(1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
+	elif event.is_action_pressed(&"change_buff"):  # before cycle_attack: Shift+Tab is a Tab too
+		cycle_buff()
 	elif event.is_action_pressed(&"cycle_attack"):
 		cycle_attack(1)
 	elif event.is_action_pressed(&"close"):
 		_leave("You left depth %d with %d coins found. Play to return there." % [Stats.depth, coins_this_world])
 	else:
 		for buff in Stats.buffs:
-			if event.is_action_pressed(Controls.ability_action(buff)):
+			if (buff.innate or buff.id == Stats.buff) and event.is_action_pressed(Controls.ability_action(buff)):
 				cast(buff)
 				return
 		for slot in Inventory.BELT_SLOTS:
@@ -158,7 +163,7 @@ func _start(world_seed: int) -> void:
 		return
 	_busy = true
 	await ui.fade_out()
-	Stats.map_depth = 0  # Play: always the stitched path
+	_end_map()  # Play: always the stitched path
 	_rebuild_away = false
 	coins_this_world = 0
 	life = _max_life()
@@ -196,7 +201,7 @@ func _travel(step: int) -> void:
 			_switch_to(away)
 			return
 		_switch_to(away)
-		ui.show_hud(_depth_text(away.theme))
+		_show_place(away.theme)
 		ui.minimap.show_world(away, false)
 		return
 	if Stats.map_depth > 0:  # a map's waypoint: the map is done, home (the path's depth stays)
@@ -205,17 +210,24 @@ func _travel(step: int) -> void:
 	Stats.change_depth(step)
 	_build(randi())
 
-# The HUD's line for the world being played
-func _depth_text(world_theme: WorldTheme) -> String:
-	return "%s %d  -  %s" % ["Map depth" if Stats.map_depth > 0 else "Depth:", Stats.world_depth(), world_theme.display_name]
+func _end_map() -> void:
+	Stats.map_depth = 0
+	Stats.map_mods = []
+	_map_theme = null
+
+# The minimap's corners: the world's name ("Ruins", or "Ember Depths Map" in a map) and its depth
+func _show_place(world_theme: WorldTheme) -> void:
+	ui.show_hud(world_theme.display_name + (" Map" if Stats.map_depth > 0 else ""), "Depth %d" % Stats.world_depth())
 
 # The Map Table's Open: its map is spent, and that depth's world is played; it ends at home
 func _open_map() -> void:
-	var depth := Inventory.take_map()
-	if depth < 1:
+	var rolls := Inventory.take_map()
+	if rolls.is_empty():
 		return
 	ui.hide_inventory()
-	Stats.map_depth = depth
+	Stats.map_depth = rolls.depth
+	Stats.map_mods = Inventory.map_mods(rolls)
+	_map_theme = Inventory.map_theme(rolls)
 	_through_black(func():
 		at_home = false
 		coins_this_world = 0
@@ -237,9 +249,20 @@ func _build(world_seed: int) -> void:
 		count = 1 if depth >= FIRST_TANK_DEPTH and _has_tanks(world_seed) else 0,
 		health = monsters.health * TANK_HEALTH,
 	}
-	var world_theme: WorldTheme = away.theme_for_depth(depth)
-	away.generate(world_seed, monsters, tanks, world_theme)
-	ui.show_hud(_depth_text(world_theme))
+	var mods := Stats.map_mods  # a Depth Map's modifiers make it harder
+	monsters.count = roundi(monsters.count * MapMod.product(mods, &"monster_count"))
+	monsters.health *= MapMod.product(mods, &"monster_health")
+	tanks.health *= MapMod.product(mods, &"monster_health")
+	monsters.speed = MapMod.product(mods, &"monster_speed")
+	monsters.packs += int(MapMod.sum(mods, &"extra_packs"))
+	monsters.pack_size += Vector2i.ONE * int(MapMod.sum(mods, &"extra_minions"))
+	tanks.count += int(MapMod.sum(mods, &"extra_tanks"))
+	for grade in monsters.grades.chances:
+		monsters.grades.chances[grade] *= MapMod.product(mods, &"elite_chance")
+	monsters.immune_to = mods.map(func(m): return m.immune_to).filter(func(e): return e != &"")
+	var world_theme: WorldTheme = _map_theme if _map_theme else away.theme_for_depth(depth)
+	away.generate(world_seed, monsters, tanks, world_theme, MapMod.product(mods, &"size"))
+	_show_place(world_theme)
 	ui.minimap.show_world(away)
 	_update_sound()
 
@@ -258,7 +281,7 @@ func _grades_at(depth: int) -> Dictionary:
 
 func _go_home() -> void:
 	if Stats.map_depth > 0:  # coming home ends a map
-		Stats.map_depth = 0
+		_end_map()
 		_rebuild_away = true
 	at_home = true
 	home_world.build_home()
@@ -277,13 +300,17 @@ func use_slot(index: int) -> void:
 	var item := Inventory.item_in(Inventory.BELT, index)
 	if item == null:
 		return
-	if item.life > 0 and life < _max_life() and _potion_ready(&"life") and Inventory.remove_from_belt(index):
-		_start_potion_cooldown(&"life")
-		life = minf(life + item.life, _max_life())
-		_show_life()
-	elif item.energy > 0 and energy < Stats.value(&"max_energy") and _potion_ready(&"energy") and Inventory.remove_from_belt(index):
-		_start_potion_cooldown(&"energy")
-		energy = minf(energy + item.energy, Stats.value(&"max_energy"))
+	# a pink potion does both: each half that would help and is off cooldown
+	var heals := item.life > 0 and life < _max_life() and _potion_ready(&"life")
+	var fills := item.energy > 0 and energy < Stats.value(&"max_energy") and _potion_ready(&"energy")
+	if (heals or fills) and Inventory.remove_from_belt(index):
+		if heals:
+			_start_potion_cooldown(&"life")
+			life = minf(life + item.life, _max_life())
+			_show_life()
+		if fills:
+			_start_potion_cooldown(&"energy")
+			energy = minf(energy + item.energy, Stats.value(&"max_energy"))
 	elif item.teleports_home and not at_home and Inventory.remove_from_belt(index):
 		_through_black(_go_home)
 	elif item.opens_locks:  # spent by clicking a locked chest, not here
@@ -299,16 +326,28 @@ func _potion_ready(kind: StringName) -> bool:
 func _start_potion_cooldown(kind: StringName) -> void:
 	_potion_ready_ms[kind] = Time.get_ticks_msec() + int(Stats.value(&"potion_cooldown") * 1000)
 
+func _buff(id: StringName) -> BuffSettings:
+	return Stats.buffs[Stats.buffs.find_custom(func(b): return b.id == id)]
+
+# Share of damage a defensive buff takes away now (its reduction_per_level by its skill level)
+func _reduction(id: StringName) -> float:
+	var buff := _buff(id)
+	return minf(buff.reduction_per_level * Stats.ability_level(buff), 1.0)
+
 # Bites are physical damage. Frost Aegis takes a share of it away (reduction_per_level per level).
-func _on_player_bitten(from: Vector2) -> void:
+func _on_player_bitten(from: Vector2, attacker: Node2D) -> void:
 	if life <= 0 or _busy:
 		return
 	if not world.player.hurt(from):
 		return
-	var damage := BITE_DAMAGE * Stats.damage_taken(&"physical")
+	var damage := BITE_DAMAGE * Stats.damage_taken(&"physical") * MapMod.product(Stats.map_mods, &"monster_damage")
 	if world.player.is_shielded():
-		var aegis: BuffSettings = Stats.buffs[Stats.buffs.find_custom(func(b): return b.id == &"frost_aegis")]
-		damage *= 1.0 - minf(aegis.reduction_per_level * Stats.ability_level(aegis), 1.0)
+		damage *= 1.0 - _reduction(&"frost_aegis")
+	if world.player.is_riposting():  # takes some away, and arcs lightning back at the attacker
+		damage *= 1.0 - _reduction(&"riposte")
+		var riposte := _buff(&"riposte")
+		if is_instance_valid(attacker) and attacker.is_physics_processing():
+			world.arc_back(attacker, Stats.value(riposte.stat(&"damage")) * Stats.value(&"damage") * Stats.power(riposte))
 	life -= damage
 	_show_life()
 	if life <= 0 and Stats.map_depth > 0:
@@ -382,8 +421,8 @@ func _process(delta: float) -> void:
 	var now := Time.get_ticks_msec()
 	ui.set_energy(energy, Stats.value(&"max_energy"))
 	var states := []
-	for b in Stats.buffs:
-		states.append({learned = Stats.has_ability(b), ready_in_ms = _ability_ready_ms.get(b.id, 0) - now,
+	for b in Stats.buffs:  # Dash and the selected buff are shown
+		states.append({learned = Stats.has_ability(b) and (b.innate or b.id == Stats.buff), ready_in_ms = _ability_ready_ms.get(b.id, 0) - now,
 			cooldown_ms = Stats.value(b.stat(&"cooldown")) * 1000.0,
 			enough_energy = energy >= Stats.cost(b)})
 	ui.update_abilities(states)
@@ -415,6 +454,26 @@ func _check_attack() -> void:
 		return
 	ui.show_attack(Stats.weapons[_attack], _learned_attacks().size() > 1)
 
+# The buffs learned (not Dash), in their order
+func _learned_buffs() -> Array:
+	return Stats.buffs.filter(func(b): return not b.innate and Stats.knows(b.id))
+
+# Next learned buff for the buff key (saved, so it is still selected next time)
+func cycle_buff() -> void:
+	var learned := _learned_buffs()
+	if learned.size() > 1:
+		var at := learned.find_custom(func(b): return b.id == Stats.buff)
+		Stats.select_buff(learned[posmod(at + 1, learned.size())].id)
+
+# The saved buff, or the first learned one if it is no longer learned (after a reset), or none
+func _check_buff() -> void:
+	var learned := _learned_buffs()
+	if learned.any(func(b): return b.id == Stats.buff):
+		return
+	var first: StringName = learned[0].id if not learned.is_empty() else &""
+	if first != Stats.buff:
+		Stats.select_buff(first)  # calls back here once, then matches
+
 # Fires the selected attack toward `target`, if the shot interval has passed and its energy is there
 func attack(target: Vector2) -> void:
 	var now := Time.get_ticks_msec()
@@ -422,6 +481,13 @@ func attack(target: Vector2) -> void:
 		return
 	var w := Stats.weapons[_attack]
 	var n := Stats.attack_numbers(w)
+	var struck: Node2D = null  # STRIKE and FORK: the monster it falls on, or the first one the arc hits
+	if w.kind in [WeaponSettings.Kind.STRIKE, WeaponSettings.Kind.FORK]:
+		struck = world.strike_target(target, n.radius)
+		if struck == null:
+			world.float_text(world.player.position, "Out of reach")
+			_next_shot_ms = now + 500
+			return
 	if not _spend_energy(n.energy):
 		world.float_text(world.player.position, "No energy")
 		_next_shot_ms = now + 500  # don't repeat the message on every click
@@ -432,6 +498,10 @@ func attack(target: Vector2) -> void:
 	match w.kind:
 		WeaponSettings.Kind.RING:  # around the player: the target doesn't matter
 			world.frost_wave(n.radius, n.damage, n.slow, n.chill, element, n.added)
+		WeaponSettings.Kind.STRIKE:
+			world.strike(struck, n.damage, element, n.added)
+		WeaponSettings.Kind.FORK:
+			world.arc_fork(struck, n.damage, n.jumps, n.radius, element, n.added)
 		_:
 			world.shoot(target, n.damage, n.slow, n.chill, element, n.added)
 
@@ -444,6 +514,8 @@ func cast(buff: BuffSettings) -> void:
 	match buff.id:
 		&"frost_aegis":
 			world.player.shield(Stats.value(buff.stat(&"seconds")) * Stats.power(buff))
+		&"riposte":
+			world.player.riposte(Stats.value(buff.stat(&"seconds")) * Stats.power(buff))
 		&"dash":  # toward the mouse
 			world.player.dash(world.player.position.direction_to(world.get_global_mouse_position()),
 				Stats.value(buff.stat(&"distance")), Stats.value(buff.stat(&"seconds")))

@@ -4,7 +4,9 @@ extends Resource
 ## Its numbers are robot stats named <stat_prefix>_damage, _energy, _cooldown and _radius, so skills raise
 ## them like any other stat (Stats.value).
 
-enum Kind { SHOT, RING }  # SHOT: a bolt toward the target. RING: a frost ring around the player
+enum Kind { SHOT, RING, STRIKE, FORK }  # SHOT: a bolt toward the target. RING: a frost ring around the player.
+# STRIKE: a bolt from the sky onto the monster clicked, if it is within `radius` of the player.
+# FORK: an arc to the monster clicked that splits in two at each monster hit, `jumps` times in all
 
 @export var id: StringName  # the skill that teaches it; "" = always there (the plain Shot)
 @export var display_name := ""
@@ -17,11 +19,12 @@ enum Kind { SHOT, RING }  # SHOT: a bolt toward the target. RING: a frost ring a
 @export var energy := 0.0    # cost per use; 0 = free
 @export var cooldown := 0.25  # seconds between uses
 @export var attack_speed_applies := false  # attack speed (Agility) shortens the cooldown
-@export var radius := 0.0    # px, RING only
+@export var radius := 0.0    # px: RING, how far the ring grows; STRIKE and FORK, how far an arc reaches
+@export var jumps := 0       # FORK only: how many more monsters the arc can split to
 @export var chills := false  # hits slow monsters (Stats chill_slow / chill_seconds)
 @export var sound: AudioStream  # played each time it fires; empty for none
 
-const STATS := [&"damage", &"energy", &"cooldown", &"radius"]
+const STATS := [&"damage", &"energy", &"cooldown", &"radius", &"jumps"]
 
 func stat(field: StringName) -> StringName:
 	return StringName("%s_%s" % [stat_prefix, field])

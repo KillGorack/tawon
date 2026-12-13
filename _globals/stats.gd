@@ -22,6 +22,7 @@ const BASE := {
 	&"chill_slow": 15.0,     # % of speed taken away by weapons that chill; Cold Snap adds to it
 	&"chill_seconds": 2.0,
 	&"frost_power": 1.0,     # Frost Genius: multiplies every Frost skill's damage and durations
+	&"lightning_power": 1.0, # Lightning Genius: the same for Lightning skills
 	&"life_regen": 0.0,      # life per second (Recoup)
 	&"life_steal": 0.0,      # % of the damage dealt that comes back as life
 	&"attack_speed": 1.0,    # 1.5 = 50% faster (Agility), for weapons with attack_speed_applies
@@ -55,11 +56,13 @@ var points := 0  # skill points; attribute points are attribute_points()
 var depth := 1  # the stitched path's: kept whatever maps are played
 var max_depth := 1
 var map_depth := 0  # a Depth Map being played: its depth (0: the stitched path); not saved
+var map_mods: Array = []  # and its modifiers (MapMod)
 
 # The depth of the world being played: a map's, else the path's
 func world_depth() -> int:
 	return map_depth if map_depth > 0 else depth
 var attack: StringName = &""  # id of the selected weapon; "" = the plain Shot
+var buff: StringName = &""    # id of the selected buff (E); "" = none learned yet
 var weapons: Array[WeaponSettings] = []  # by sort_order
 var buffs: Array[BuffSettings] = []
 
@@ -190,13 +193,17 @@ func spend(skill: SkillData) -> void:
 			points -= 1
 		_changed()
 
-# Energy a weapon or buff costs. Frost Genius divides the cost of Frost skills by its bonus.
+# Energy a weapon or buff costs. A Genius skill divides the cost of its element's skills by its bonus.
 func cost(entry: Resource) -> float:
 	return value(entry.stat(&"energy")) / power(entry)
 
-# Frost Genius: multiplies every Frost skill's damage and durations
+# A Genius skill (Frost, Lightning): multiplies its element's skills' damage and durations
 func power(entry: Resource) -> float:
-	return value(&"frost_power") if entry.element == &"frost" else 1.0
+	return element_power(entry.element)
+
+# <element>_power (frost_power, lightning_power), or 1.0 for an element with no Genius skill
+func element_power(element: StringName) -> float:
+	return _values.get(StringName("%s_power" % element), 1.0)
 
 # What one use of a weapon does now, with every bonus: damage, added ({element: damage} from the parts'
 # added elemental damage), cooldown (s), energy, radius (px), slow (% of speed) and chill (s); the
@@ -211,18 +218,17 @@ func attack_numbers(w: WeaponSettings) -> Dictionary:
 		cooldown = cooldown,
 		energy = cost(w),
 		radius = value(w.stat(&"radius")),
+		jumps = roundi(value(w.stat(&"jumps"))),
 		slow = value(&"chill_slow") if w.chills else 0.0,
 		chill = value(&"chill_seconds") * power(w) if w.chills else 0.0,
 	}
 
 # The parts' added elemental damage on each hit: {element: damage}, only those above 0
-# (Frost Genius boosts the cold, as it does Frost skills)
+# (each Genius skill boosts its element's, as it does its skills)
 func added_damage() -> Dictionary:
 	var added := {}
 	for element in ADDED_DAMAGE:
-		var amount: float = value(ADDED_DAMAGE[element]) * value(&"damage")
-		if element == &"frost":
-			amount *= value(&"frost_power")
+		var amount: float = value(ADDED_DAMAGE[element]) * value(&"damage") * element_power(element)
 		if amount > 0.0:
 			added[element] = amount
 	return added
@@ -231,6 +237,10 @@ func added_damage() -> Dictionary:
 func selected_weapon() -> WeaponSettings:
 	var at := weapons.find_custom(func(w): return w.id == attack)
 	return weapons[maxi(at, 0)]
+
+func select_buff(id: StringName) -> void:
+	buff = id
+	_changed()
 
 func select_attack(id: StringName) -> void:
 	attack = id
@@ -257,6 +267,7 @@ func load_saved() -> void:
 	depth = 1
 	max_depth = 1
 	attack = &""
+	buff = &""
 	_levels.clear()
 	var file := ConfigFile.new()
 	if file.load(save_path) == OK:
@@ -266,6 +277,7 @@ func load_saved() -> void:
 		depth = file.get_value("progress", "depth", 1)
 		max_depth = file.get_value("progress", "max_depth", 1)
 		attack = StringName(file.get_value("progress", "attack", ""))
+		buff = StringName(file.get_value("progress", "buff", ""))
 		for id in file.get_section_keys("skills") if file.has_section("skills") else []:
 			if _skills.has(StringName(id)):
 				_levels[StringName(id)] = int(file.get_value("skills", id))
@@ -308,6 +320,7 @@ func _changed() -> void:
 	file.set_value("progress", "depth", depth)
 	file.set_value("progress", "max_depth", max_depth)
 	file.set_value("progress", "attack", attack)
+	file.set_value("progress", "buff", buff)
 	for id in _levels:
 		file.set_value("skills", id, _levels[id])
 	file.save(save_path)

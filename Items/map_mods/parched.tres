@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="MapMod" format=3]
+
+[ext_resource type="Script" path="res://Items/_scripts/map_mod.gd" id="1_mod"]
+[ext_resource type="Script" path="res://Items/_scripts/item_data.gd" id="1_item"]
+[ext_resource type="Resource" path="res://Items/data/potion_red.tres" id="2_potion_red"]
+[ext_resource type="Resource" path="res://Items/data/potion_red_medium.tres" id="3_potion_red_medium"]
+[ext_resource type="Resource" path="res://Items/data/potion_red_mega.tres" id="4_potion_red_mega"]
+[ext_resource type="Resource" path="res://Items/data/potion_blue.tres" id="5_potion_blue"]
+[ext_resource type="Resource" path="res://Items/data/potion_blue_medium.tres" id="6_potion_blue_medium"]
+[ext_resource type="Resource" path="res://Items/data/potion_blue_mega.tres" id="7_potion_blue_mega"]
+[ext_resource type="Resource" path="res://Items/data/potion_pink.tres" id="8_potion_pink"]
+[ext_resource type="Resource" path="res://Items/data/potion_pink_medium.tres" id="9_potion_pink_medium"]
+[ext_resource type="Resource" path="res://Items/data/potion_pink_mega.tres" id="10_potion_pink_mega"]
+
+[resource]
+script = ExtResource("1_mod")
+id = &"parched"
+display_name = "Parched"
+about = "No potions drop; +15% items"
+item_quantity = 0.15
+boost_items = Array[ExtResource("1_item")]([ExtResource("2_potion_red"), ExtResource("3_potion_red_medium"), ExtResource("4_potion_red_mega"), ExtResource("5_potion_blue"), ExtResource("6_potion_blue_medium"), ExtResource("7_potion_blue_mega"), ExtResource("8_potion_pink"), ExtResource("9_potion_pink_medium"), ExtResource("10_potion_pink_mega")])
+boost = 0.0

@@ -1,6 +1,9 @@
 [gd_resource type="Resource" script_class="LootTable" format=3 uid="uid://bn2mtgttett67"]
 
 [ext_resource type="Script" uid="uid://btt0mltt2wuvc" path="res://Items/_scripts/loot_table.gd" id="1_table"]
+[ext_resource type="Resource" path="res://Items/data/potion_pink_mega.tres" id="90_potion_pink_mega"]
+[ext_resource type="Resource" path="res://Items/data/potion_pink_medium.tres" id="90_potion_pink_medium"]
+[ext_resource type="Resource" path="res://Items/data/potion_pink.tres" id="90_potion_pink"]
 [ext_resource type="Script" uid="uid://cxgld6ull7xeu" path="res://Items/_scripts/loot_entry.gd" id="2_entry"]
 [ext_resource type="Resource" uid="uid://3tju0pm8heqp" path="res://Items/data/coin_bronze.tres" id="3_bronze"]
 [ext_resource type="Resource" uid="uid://b21blgcik43c4" path="res://Items/data/coin_silver.tres" id="4_silver"]
@@ -16,7 +19,7 @@
 [ext_resource type="Resource" path="res://Items/data/reroll_die.tres" id="50_die"]
 [ext_resource type="Resource" path="res://Items/data/cogpiece.tres" id="51_cog"]
 [ext_resource type="Resource" path="res://Items/data/sprocket.tres" id="52_sprocket"]
-[ext_resource type="Resource" path="res://Items/data/whippoorwills_karma.tres" id="53_karma"]
+[ext_resource type="Resource" uid="uid://b0runckfwisgw" path="res://Items/data/whippoorwills_karma.tres" id="53_karma"]
 [ext_resource type="Resource" path="res://Items/data/depth_map.tres" id="54_map"]
 
 [sub_resource type="Resource" id="Entry_bronze"]
@@ -34,6 +37,13 @@ chance = 0.1
 script = ExtResource("2_entry")
 item = ExtResource("5_potion")
 chance = 0.1
+fade_depth = 150
+late_share = 0.3
+
+[sub_resource type="Resource" id="Entry_potion_pink"]
+script = ExtResource("2_entry")
+item = ExtResource("90_potion_pink")
+chance = 0.05
 fade_depth = 150
 late_share = 0.3
 
@@ -61,6 +71,13 @@ chance = 0.05
 first_depth = 25
 full_depth = 90
 
+[sub_resource type="Resource" id="Entry_potion_pink_medium"]
+script = ExtResource("2_entry")
+item = ExtResource("90_potion_pink_medium")
+chance = 0.025
+first_depth = 25
+full_depth = 90
+
 [sub_resource type="Resource" id="Entry_potion_blue_medium"]
 script = ExtResource("2_entry")
 item = ExtResource("30_potion_blue_medium")
@@ -72,6 +89,13 @@ full_depth = 90
 script = ExtResource("2_entry")
 item = ExtResource("30_potion_red_mega")
 chance = 0.03
+first_depth = 75
+full_depth = 150
+
+[sub_resource type="Resource" id="Entry_potion_pink_mega"]
+script = ExtResource("2_entry")
+item = ExtResource("90_potion_pink_mega")
+chance = 0.015
 first_depth = 75
 full_depth = 150
 
@@ -110,8 +134,8 @@ chance = 0.0005
 [sub_resource type="Resource" id="Entry_map"]
 script = ExtResource("2_entry")
 item = ExtResource("54_map")
-chance = 0.2
+chance = 0.01
 
 [resource]
 script = ExtResource("1_table")
-entries = Array[ExtResource("2_entry")]([SubResource("Entry_bronze"), SubResource("Entry_silver"), SubResource("Entry_potion"), SubResource("Entry_widget"), SubResource("Entry_blue"), SubResource("Entry_token"), SubResource("Entry_potion_red_medium"), SubResource("Entry_potion_blue_medium"), SubResource("Entry_potion_red_mega"), SubResource("Entry_potion_blue_mega"), SubResource("Entry_key"), SubResource("Entry_die"), SubResource("Entry_cog"), SubResource("Entry_sprocket"), SubResource("Entry_karma"), SubResource("Entry_map")])
+entries = Array[ExtResource("2_entry")]([SubResource("Entry_bronze"), SubResource("Entry_silver"), SubResource("Entry_potion"), SubResource("Entry_potion_pink"), SubResource("Entry_widget"), SubResource("Entry_blue"), SubResource("Entry_token"), SubResource("Entry_potion_red_medium"), SubResource("Entry_potion_pink_medium"), SubResource("Entry_potion_blue_medium"), SubResource("Entry_potion_red_mega"), SubResource("Entry_potion_pink_mega"), SubResource("Entry_potion_blue_mega"), SubResource("Entry_key"), SubResource("Entry_die"), SubResource("Entry_cog"), SubResource("Entry_sprocket"), SubResource("Entry_karma"), SubResource("Entry_map")])

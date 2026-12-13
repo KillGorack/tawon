@@ -11,6 +11,7 @@ signal shop_close_pressed
 signal shop_icon_pressed        # the home icons (shown at home only)
 signal transmuter_icon_pressed
 signal map_icon_pressed
+signal skills_icon_pressed  # shown while points are left to spend
 signal map_open_pressed  # the Map Table's Open
 signal death_dismissed
 
@@ -68,6 +69,7 @@ func _ready() -> void:
 	Stats.changed.connect(_refresh_stats)
 	Stats.changed.connect(_refresh_skills)
 	%CloseSkills.pressed.connect(skills_closed.emit)
+	%SkillsIcon.pressed.connect(skills_icon_pressed.emit)
 	%Attack.pressed.connect(attack_cycled.emit.bind(1))
 	Inventory.changed.connect(_refresh_skills)  # Reset Token count
 	%ResetSkills.pressed.connect(reset_skills_pressed.emit)
@@ -99,7 +101,9 @@ func show_death(text: String) -> void:
 func _input(event: InputEvent) -> void:
 	if _rebinding != &"" and event is InputEventKey and event.pressed and not event.echo:
 		get_viewport().set_input_as_handled()
-		Controls.rebind(_rebinding, event.keycode)
+		if event.keycode in [KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META]:  # held for a combination: wait for its key
+			return
+		Controls.rebind(_rebinding, event.get_keycode_with_modifiers())
 		_rebinding = &""
 		_build_controls()
 		return
@@ -124,19 +128,27 @@ func _on_reset_player() -> void:
 	Inventory.reset()
 	%Message.text = "A new player. Press Play Game to explore depth 1."
 
-func show_hud(place: String) -> void:
+# place_name and depth go in the minimap's top corners ("Ruins", "Depth 30"); home has no depth
+func show_hud(place_name: String, depth := "") -> void:
 	menu.hide()
 	hud.show()
 	hide_inventory()
-	%Depth.text = place
+	%PlaceName.text = place_name
+	%PlaceDepth.text = depth
 
+# The XP bar under the belt, and the tray's skills icon while points are left to spend
 func _refresh_level() -> void:
-	%Level.text = "Level %d" % Stats.level
-	var unspent := _unspent_text()
-	if unspent != "":
-		%Level.text += "  -  %s (%s)" % [unspent, Controls.key_text(&"skills")]
 	%XpBar.max_value = Stats.xp_to_next()
 	%XpBar.value = Stats.xp
+	%XpBar.tooltip_text = "Level %d: %d / %d XP" % [Stats.level, Stats.xp, Stats.xp_to_next()]
+	var unspent := _unspent_text()
+	%SkillsIcon.visible = unspent != ""
+	%SkillsIcon.tooltip_text = "%s (%s)" % [unspent, Controls.key_text(&"skills")]
+	_refresh_tray()
+
+# The tray beside the energy orb: shown only while it holds an icon
+func _refresh_tray() -> void:
+	%IconTray.visible = %SkillsIcon.visible or %HomeIcons.visible
 
 func set_life(amount: float, max_amount: float) -> void:
 	%LifeOrb.set_value(amount, max_amount)
@@ -504,6 +516,7 @@ func show_inventory(with_chest: bool, with_transmuter := false, with_map := fals
 # The home icons (Shop, Transmuter, Map Table): shown only at home
 func show_home_icons(shown: bool) -> void:
 	%HomeIcons.visible = shown
+	_refresh_tray()
 	if not shown:  # leaving home closes what they opened
 		hide_shop()
 		if %Transmuter.visible or %MapTable.visible:

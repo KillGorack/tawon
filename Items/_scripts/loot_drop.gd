@@ -12,7 +12,11 @@ const LEVEL_SPREAD := 3  # a dropped part's item level is up to this many levels
 # Rolls `loot`, or another table when given one. `bonus`: each item dropped gets this chance of
 # a second copy (0.5 = about half as much again). `part_chance`: of one random body part too, whose
 # item level is the depth plus `level_bonus`, give or take LEVEL_SPREAD
+# (a Depth Map's modifiers add to all three: MapMod)
 func drop(table: LootTable = null, bonus := 0.0, part_chance := 0.0, level_bonus := 0) -> void:
+	bonus += MapMod.sum(Stats.map_mods, &"item_quantity")
+	part_chance *= MapMod.product(Stats.map_mods, &"part_chance")
+	level_bonus += int(MapMod.sum(Stats.map_mods, &"item_level"))
 	var items := (table if table else loot).roll()
 	for item in items.duplicate():
 		if randf() < bonus:

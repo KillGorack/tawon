@@ -25,6 +25,6 @@ id = &"part_weapon_arm"
 display_name = "Weapon Arm"
 texture = ExtResource("2_spin")
 rows = 1
-sort_order = 32
+sort_order = 27
 stack_size = 1
 sound = ExtResource("3_sound")

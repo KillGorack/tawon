@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://btl0mggmjeh1m"
-path="res://.godot/imported/map_placeholder.png-f2f2acf17a483d85f6e7a68ef86c6bcb.ctex"
+path="res://.godot/imported/map_scroll.png-38a72e0e5616281407a2eb2d9c21cd9f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Graphics/spritesheets/drops/map_placeholder.png"
-dest_files=["res://.godot/imported/map_placeholder.png-f2f2acf17a483d85f6e7a68ef86c6bcb.ctex"]
+source_file="res://Graphics/spritesheets/drops/map_scroll.png"
+dest_files=["res://.godot/imported/map_scroll.png-38a72e0e5616281407a2eb2d9c21cd9f.ctex"]
 
 [params]
 

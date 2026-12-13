@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_skill")
 id = &"frost_aegis"
-display_name = "Frost Aegis (E)"
+display_name = "Frost Aegis"
 description = "An ice bubble that takes 5% of damage away per level (50% at level 10) for 2 s (+0.5 s per point). Costs 30 energy."
 tab = &"frost"
 tier = 1

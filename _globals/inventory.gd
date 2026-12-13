@@ -1,7 +1,7 @@
 extends Node
 ## What the player carries and what is kept in the home chest, saved to save_path on every change.
 ## Carried things are in slots, each holding one item up to its stack_size:
-## - the belt (the bottom bar, keys 1-4): BELT_SLOTS slots of usable items, the only things that can be used.
+## - the belt (the bottom bar, keys 1-5): BELT_SLOTS slots of usable items, the only things that can be used.
 ##   A belt slot keeps its item when it runs out, so pickups of that item refill it.
 ## - the belly: BELLY_SLOTS slots of anything. Emptied slots are freed.
 ## - the body: one slot per body part (BODY_PARTS), each taking only a PartData of that part; an empty
@@ -25,7 +25,9 @@ signal changed
 const ITEMS_DIR := "res://Items/data/"
 const AFFIXES_DIR := "res://Items/affixes/"
 const RECIPES_DIR := "res://Items/recipes/"
-const BELT_SLOTS := 4
+const MAP_MODS_DIR := "res://Items/map_mods/"
+const THEMES_DIR := "res://Levels/themes/"  # a Depth Map is of one of these
+const BELT_SLOTS := 5
 const BELLY_SLOTS := 32
 const BELT := &"belt"
 const STARTING_BELT := {&"home_widget": 2, &"key": 2}  # what a new player starts with on the belt
@@ -37,6 +39,7 @@ const TRANSMUTER_SLOTS := 9
 const MAP := &"map"  # the home Map Table's one slot: the Depth Map to open
 const MAP_SPREAD := 5  # a map's depth is the depth it dropped at, give or take at most this
 const MAP_SPREAD_SD := 2.0  # how far it usually strays (a bell curve): +/-1 and 2 common, 4 and 5 rare
+const MAP_MOD_CHANCES := [0.35, 0.4, 0.25]  # of a map having no modifier, one, two (MapMod)
 const BODY_PARTS: Array[StringName] = [&"head", &"core", &"weapon_arm", &"claw_arm", &"left_leg", &"right_leg", &"cogpiece", &"sprocket", &"sprocket"]
 const GRADES := ["Stock", "Tuned", "Bespoke"]
 const GRADE_CHANCES := [0.70, 0.25, 0.05]  # how often a new part rolls each grade
@@ -59,6 +62,7 @@ var _stash := {}  # id -> int (not body parts)
 var _stash_parts: Array = []  # body parts in the chest: {id, rolls} each
 var _slots := {BELT: [], BELLY: [], BODY: [], TRANSMUTER: [], MAP: []}  # where -> Array of Stack
 var _recipes: Array[RecipeData] = []
+var _map_mods := {}  # id -> MapMod
 var _shop_left := {}  # item id -> how many the shop has left (not there = its full stock)
 var _shop_restock_at := 0  # unix time
 
@@ -75,6 +79,10 @@ func _ready() -> void:
 		var recipe := load(RECIPES_DIR + file) as RecipeData
 		if recipe:
 			_recipes.append(recipe)
+	for file in ResourceLoader.list_directory(MAP_MODS_DIR):
+		var mod := load(MAP_MODS_DIR + file) as MapMod
+		if mod:
+			_map_mods[mod.id] = mod
 	load_saved()
 
 func get_item(id: StringName) -> ItemData:
@@ -113,6 +121,8 @@ func is_shattered(rolls: Dictionary) -> bool:
 
 # A body part's full name ("Robust Weapon Arm of Longevity"); other items: their name
 func full_name(item: ItemData, rolls: Dictionary) -> String:
+	if item.opens_map and map_theme(rolls):
+		return map_theme(rolls).display_name + " Map"
 	if rolls.is_empty() or not item is PartData:
 		return item.display_name
 	if is_shattered(rolls):
@@ -127,6 +137,8 @@ func tint(rolls: Dictionary) -> Color:
 # A body part's rolled stats as they read: prefix first ("+24 max life", "+2% attack speed")
 func roll_lines(rolls: Dictionary) -> PackedStringArray:
 	var lines := PackedStringArray()
+	for mod: MapMod in map_mods(rolls):  # a Depth Map's modifiers
+		lines.append("%s: %s" % [mod.display_name, mod.about])
 	if rolls.has("prefix"):
 		lines.append(_affixes[rolls.prefix].text(rolls.prefix_value))
 	if rolls.has("suffix"):
@@ -145,19 +157,34 @@ func new_rolls(item: ItemData, level := Stats.world_depth()) -> Dictionary:
 		return roll_part(item as PartData, level)
 	if item.opens_map:
 		var off := clampi(roundi(randfn(0.0, MAP_SPREAD_SD)), -MAP_SPREAD, MAP_SPREAD)
-		return {depth = maxi(1, Stats.world_depth() + off)}
+		var mods := _map_mods.keys()
+		mods.shuffle()
+		var r := randf()
+		var count := 0 if r < MAP_MOD_CHANCES[0] else (1 if r < MAP_MOD_CHANCES[0] + MAP_MOD_CHANCES[1] else 2)
+		return {depth = maxi(1, Stats.world_depth() + off), theme = _random_theme(),
+			mods = mods.slice(0, mini(count, mods.size()))}
 	return {}
 
-# The Map Table's map is used up: its depth (0 if there is none)
-func take_map() -> int:
+func _random_theme() -> String:
+	return THEMES_DIR + Array(ResourceLoader.list_directory(THEMES_DIR)).filter(func(f): return f.ends_with(".tres")).pick_random()
+
+# A Depth Map's world theme (its name: "Frost Caverns Map") and its modifiers
+func map_theme(rolls: Dictionary) -> WorldTheme:
+	return load(rolls.theme) if ResourceLoader.exists(rolls.get("theme", "")) else null
+
+func map_mods(rolls: Dictionary) -> Array:
+	return rolls.get("mods", []).filter(func(id): return _map_mods.has(id)).map(func(id): return _map_mods[id])
+
+# The Map Table's map is used up: its rolls ({} if there is none)
+func take_map() -> Dictionary:
 	var s: Stack = _slots[MAP][0]
 	if s.id == &"":
-		return 0
-	var depth: int = s.rolls.get("depth", 1)
+		return {}
+	var rolls := s.rolls
 	s.n = 0
 	_tidy(MAP)
 	_changed()
-	return depth
+	return rolls
 
 func roll_part(part: PartData, level := Stats.depth, grade := -1) -> Dictionary:
 	if grade < 0:
@@ -662,8 +689,13 @@ func reset() -> void:
 
 # Saved rolls, if they still name affixes that exist; a body part without them rolls new ones
 func _valid_rolls(rolls: Dictionary, item: ItemData) -> Dictionary:
-	if item.opens_map:
-		return rolls if rolls.has("depth") else new_rolls(item)
+	if item.opens_map:  # a map from before themes and modifiers gets a theme; lost modifiers are dropped
+		if not rolls.has("depth"):
+			return new_rolls(item)
+		if not map_theme(rolls):
+			rolls.theme = _random_theme()
+		rolls.mods = rolls.get("mods", []).filter(func(id): return _map_mods.has(id))
+		return rolls
 	if not item is PartData:
 		return {}
 	if is_shattered(rolls):

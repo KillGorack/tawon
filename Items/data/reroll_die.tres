@@ -12,7 +12,7 @@ about = "Drop it on a body part to reroll its stats.
 1 in 20 chance the part shatters."
 texture = ExtResource("2_tex")
 rows = 1
-sort_order = 19
+sort_order = 12
 rerolls_parts = true
 light_color = Color(1, 0.2, 0.2, 1)
 sound = ExtResource("3_sound")

@@ -40,6 +40,7 @@ var base_tint := Color.WHITE
 var player: Player
 var find_path: Callable  # (from: Vector2, to: Vector2) -> PackedVector2Array
 var random_cell_near: Callable  # (pos: Vector2, cells: int) -> Vector2
+var speed_scale := 1.0  # times its own speed (a Depth Map's Frenzied); set before it enters the tree
 var _base_speed := 0.0
 var _chill_until := 0
 var _slow := 0.0  # 0..1 while chilled
@@ -53,7 +54,7 @@ func _ready() -> void:
 		_apply_grade()
 	if skin:
 		look.material = skin.make_material(sheet_brightest)  # a look made of several sprites passes it on (use_parent_material)
-	_base_speed = speed
+	_base_speed = speed * speed_scale
 	max_health = health
 	health_bar.title = display_name
 	for element in immune:

@@ -86,6 +86,22 @@ func shield(seconds: float) -> void:
 	bubble.seconds = seconds
 	add_child(bubble)
 
+const RiposteAura := preload("res://Character/_scripts/riposte_aura.gd")
+
+# Riposte: lowers damage taken and arcs back at attackers for `seconds` (a new cast replaces the old)
+func riposte(seconds: float) -> void:
+	var old := get_node_or_null("Riposte")
+	if old:
+		old.free()
+	var aura := RiposteAura.new()
+	aura.name = "Riposte"
+	aura.seconds = seconds
+	add_child(aura)
+
+func is_riposting() -> bool:
+	var aura := get_node_or_null("Riposte")
+	return aura != null and not aura.is_queued_for_deletion()
+
 func is_shielded() -> bool:
 	var bubble := get_node_or_null("Aegis")
 	return bubble != null and not bubble.is_queued_for_deletion()

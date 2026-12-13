@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MapMod" format=3]
+
+[ext_resource type="Script" path="res://Items/_scripts/map_mod.gd" id="1_mod"]
+
+[resource]
+script = ExtResource("1_mod")
+id = &"guarded"
+display_name = "Guarded"
+about = "+2 tanks; +1 item level"
+extra_tanks = 2
+item_level = 1

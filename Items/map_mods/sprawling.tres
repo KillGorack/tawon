@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="MapMod" format=3]
+
+[ext_resource type="Script" path="res://Items/_scripts/map_mod.gd" id="1_mod"]
+
+[resource]
+script = ExtResource("1_mod")
+id = &"sprawling"
+display_name = "Sprawling"
+about = "A world 30% wider, with 70% more monsters; +10% items"
+size = 1.3
+monster_count = 1.7
+item_quantity = 0.1

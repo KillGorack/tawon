@@ -25,6 +25,6 @@ id = &"part_right_leg"
 display_name = "Right Leg"
 texture = ExtResource("2_spin")
 rows = 1
-sort_order = 35
+sort_order = 30
 stack_size = 1
 sound = ExtResource("3_sound")

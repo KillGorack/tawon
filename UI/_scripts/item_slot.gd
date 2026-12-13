@@ -51,6 +51,8 @@ func _make_custom_tooltip(_for_text: String) -> Object:
 		lines.add_child(part_line)
 	if item.about != "":
 		lines.add_child(_line(item.about, &"SkillText"))
+	if rolls.has("depth"):  # a Depth Map: its depth, then its modifiers (as stat lines)
+		lines.add_child(_line("Depth %d" % rolls.depth, &"Label"))
 	if Inventory.is_shattered(rolls):
 		lines.add_child(_line("Shattered: no stats", &"Label"))
 	var stats := Inventory.roll_lines(rolls)
@@ -61,8 +63,6 @@ func _make_custom_tooltip(_for_text: String) -> Object:
 		lines.add_child(stat_line)
 	if rolls.has("level"):
 		lines.add_child(_line("Item level %d" % rolls.level, &"SkillText"))
-	if rolls.has("depth"):  # a Depth Map
-		lines.add_child(_line("Depth %d" % rolls.depth, &"Label"))
 	return card
 
 func _line(text: String, style: StringName) -> Label:

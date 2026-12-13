@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WeaponSettings" format=3]
+
+[ext_resource type="Script" uid="uid://btmrsci6vxuof" path="res://Weapons/_scripts/weapon_settings.gd" id="1_weapon"]
+[ext_resource type="Texture2D" path="res://Graphics/icons/lightning_strike.tres" id="9_icon"]
+
+[resource]
+script = ExtResource("1_weapon")
+id = &"lightning_strike"
+display_name = "Lightning Strike"
+sort_order = 3
+icon = ExtResource("9_icon")
+element = &"lightning"
+stat_prefix = &"lightning_strike"
+kind = 2
+damage = 10.0
+energy = 15.0
+cooldown = 0.6
+attack_speed_applies = true
+radius = 450.0

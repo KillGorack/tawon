@@ -8,7 +8,7 @@ extends Node2D
 ## and shows its name and health. build_home() makes the player's small private room instead.
 
 signal item_collected(item: ItemData, item_level: int, rolls: Dictionary)
-signal player_bitten(from: Vector2)
+signal player_bitten(from: Vector2, attacker: Node2D)  # a bite, or a tank's shell
 signal portal_entered(step: int)  # +1 down, 0 out of home
 signal stash_opened
 signal stash_closed
@@ -99,6 +99,7 @@ var _target_cell := Vector2i(-1, -1)
 var _portals: Array[Node2D] = []
 var portal_cell := Vector2i(-1, -1)  # down
 var map_size := Vector2i.ZERO  # cells in the current map (world or home)
+var _monster_speed := 1.0  # times each monster's own speed (generate's monsters.speed)
 const HOME_SIZE := Vector2i(13, 13)
 # Home decoration (atlas coords): grey brick pieces from row 2, green crystal from row 9
 const HOME_CYLINDER := Vector2i(2, 2)
@@ -135,9 +136,10 @@ func theme_for_depth(depth: int) -> WorldTheme:
 	return themes[(depth - 1) % themes.size()]
 
 # monsters: {count, health, grades: {chances: {MonsterGrade: chance}, normal, boss}, skins: [MonsterSkin],
-# packs, pack_size: Vector2i, immunities: [chance of one, chance of two]}; tanks: {count, health},
-# placed near the waypoint down
-func generate(world_seed: int, monsters: Dictionary, tanks: Dictionary, world_theme: WorldTheme) -> void:
+# packs, pack_size: Vector2i, immunities: [chance of one, chance of two], speed: times their own (optional),
+# immune_to: [elements every monster is immune to] (optional)}; tanks: {count, health}, placed near the
+# waypoint down. size_scale: times `size` (a Depth Map's)
+func generate(world_seed: int, monsters: Dictionary, tanks: Dictionary, world_theme: WorldTheme, size_scale := 1.0) -> void:
 	_clear()
 	_use_theme(world_theme)
 	var rng := RandomNumberGenerator.new()
@@ -145,9 +147,10 @@ func generate(world_seed: int, monsters: Dictionary, tanks: Dictionary, world_th
 	var noise := FastNoiseLite.new()
 	noise.seed = world_seed
 	noise.frequency = 0.06
-	map_size = size
+	map_size = Vector2i((Vector2(size) * size_scale).round())
+	_monster_speed = monsters.get("speed", 1.0)
 
-	var start := Vector2i(size / 2)  # where the player should start; the nearest reachable cell is used
+	var start := Vector2i(map_size / 2)  # where the player should start; the nearest reachable cell is used
 	var keep_clear := {}             # cells nothing may stand on, so the way through stays open
 	var path: Array[Vector2i] = []
 	var half_width := 0
@@ -204,7 +207,7 @@ func generate(world_seed: int, monsters: Dictionary, tanks: Dictionary, world_th
 		var grade: MonsterGrade = _pick(rng, grades.chances, grades.normal)
 		var scene := bug_scene if rng.randf() < bug_chance else spider_scene
 		var monster := _new_monster(rng, scene, monsters.health, grade, _roll_skin(rng, grade, monsters.skins))
-		monster.immune = _roll_immunities(rng, monsters.immunities)
+		monster.immune = _roll_immunities(rng, monsters)
 		_add_monster(monster, far_cells[rng.randi() % far_cells.size()])
 	for i in monsters.packs:  # a boss, and normal minions in its skin on the cells around it
 		var cell: Vector2i = far_cells[rng.randi() % far_cells.size()]
@@ -219,7 +222,7 @@ func generate(world_seed: int, monsters: Dictionary, tanks: Dictionary, world_th
 			minion.display_name += " Minion"
 			pack.append(minion)
 		for monster in pack:
-			monster.immune = _roll_immunities(rng, monsters.immunities)
+			monster.immune = _roll_immunities(rng, monsters)
 		for monster in pack:
 			monster.pack = pack
 			_add_monster(monster, cell if monster == pack[0] else around[rng.randi() % around.size()])
@@ -229,12 +232,14 @@ func generate(world_seed: int, monsters: Dictionary, tanks: Dictionary, world_th
 	for i in tanks.count:  # graded, skinned and immune like the rest, but alone
 		var grade: MonsterGrade = _pick(rng, grades.chances, grades.normal)
 		var tank := _new_monster(rng, tank_scene, tanks.health, grade, _roll_skin(rng, grade, monsters.skins))
-		tank.immune = _roll_immunities(rng, monsters.immunities)
-		tank.fire = _fire_shell
+		tank.immune = _roll_immunities(rng, monsters)
+		tank.fire = _fire_shell.bind(tank)
 		_add_monster(tank, guard_cells[rng.randi() % guard_cells.size()])
 
-# None, one or two elements a monster resists (Monster.IMMUNITIES), by chances [one, two]
-func _roll_immunities(rng: RandomNumberGenerator, chances: Array) -> Array[StringName]:
+# None, one or two elements a monster resists (Monster.IMMUNITIES), by monsters.immunities [one, two],
+# plus any every monster has (monsters.immune_to)
+func _roll_immunities(rng: RandomNumberGenerator, monsters: Dictionary) -> Array[StringName]:
+	var chances: Array = monsters.immunities
 	var r := rng.randf()
 	var count := 2 if r < chances[1] else (1 if r < chances[0] + chances[1] else 0)
 	var elements: Array = Monster.IMMUNITIES.keys()
@@ -243,6 +248,9 @@ func _roll_immunities(rng: RandomNumberGenerator, chances: Array) -> Array[Strin
 		var element: StringName = elements[rng.randi() % elements.size()]
 		elements.erase(element)
 		picked.append(element)
+	for element: StringName in monsters.get("immune_to", []):
+		if not element in picked:
+			picked.append(element)
 	return picked
 
 # A skin for a monster of this grade, or none, by the grade's skin_chance
@@ -260,11 +268,12 @@ func _new_monster(rng: RandomNumberGenerator, scene: PackedScene, health: float,
 	monster.skin = skin
 	monster.display_name = grade.roll_name(rng, (skin.display_name + " " if skin else "") + monster.display_name)
 	if monster.has_signal(&"bit"):  # biters; a tank shoots instead (its fire is set by the caller)
-		monster.bit.connect(player_bitten.emit)
+		monster.bit.connect(player_bitten.emit.bind(monster))
 	return monster
 
 func _add_monster(monster: Monster, cell: Vector2i) -> void:
 	monster.position = ground.map_to_local(cell)
+	monster.speed_scale = _monster_speed
 	monster.player = player
 	monster.find_path = path_between
 	monster.random_cell_near = random_cell_near
@@ -275,11 +284,11 @@ func _add_monster(monster: Monster, cell: Vector2i) -> void:
 
 # OPEN: height noise makes water (low), floor, and walls or crystal (high); the map edge is all wall
 func _lay_out_open(noise: FastNoiseLite) -> void:
-	for x in size.x:
-		for y in size.y:
+	for x in map_size.x:
+		for y in map_size.y:
 			var cell := Vector2i(x, y)
 			var h := noise.get_noise_2dv(cell)
-			var edge := x == 0 or y == 0 or x == size.x - 1 or y == size.y - 1
+			var edge := x == 0 or y == 0 or x == map_size.x - 1 or y == map_size.y - 1
 			if h < WATER_BELOW and not edge:
 				ground.set_cell(cell, 0, WATER)
 				continue
@@ -300,8 +309,8 @@ func _lay_out_path(noise: FastNoiseLite, path: Array[Vector2i], half_width: int,
 		for dx in range(-r, r + 1):
 			for dy in range(-r, r + 1):
 				open[path[i] + Vector2i(dx, dy)] = true
-	for x in size.x:
-		for y in size.y:
+	for x in map_size.x:
+		for y in map_size.y:
 			var cell := Vector2i(x, y)
 			ground.set_cell(cell, 0, theme.floor_tile)
 			if open.has(cell):
@@ -327,7 +336,7 @@ func _touches(cell: Vector2i, cells: Dictionary) -> bool:
 func _winding_path(rng: RandomNumberGenerator, leg_cells: Vector2i, reach: int) -> Array[Vector2i]:
 	var margin := reach + 2  # wall between the open space and the map edge
 	var gap := 2 * reach + 3  # wall between neighbouring legs, so no shortcut opens between them
-	var inner := Rect2i(Vector2i(margin, margin), size - Vector2i(2 * margin, 2 * margin))
+	var inner := Rect2i(Vector2i(margin, margin), map_size - Vector2i(2 * margin, 2 * margin))
 	for attempt in 50:
 		var at := inner.position + Vector2i(rng.randi() % inner.size.x, rng.randi() % inner.size.y)
 		var path: Array[Vector2i] = [at]
@@ -659,13 +668,62 @@ func shoot(target: Vector2, damage: float, slow_percent := 0.0, chill_seconds :=
 	bolt.is_wall = _is_wall
 	objects.add_child(bolt)
 
+# Lightning Strike's target: the monster nearest the click (its body or its feet) within STRIKE_PICK_PX;
+# null if there is none or it is more than `reach` from the player
+const STRIKE_PICK_PX := 120.0
+
+func strike_target(target: Vector2, reach: float) -> Node2D:
+	var best: Node2D = null
+	var best_px := STRIKE_PICK_PX
+	for monster in objects.get_children().filter(func(n): return n.has_method("hit")):
+		var px := minf((monster.position + monster.sprite.position).distance_to(target), monster.position.distance_to(target))
+		if px < best_px:
+			best = monster
+			best_px = px
+	if best and best.position.distance_to(player.position) <= reach:
+		return best
+	return null
+
+# A bolt from the sky onto `monster` (Lightning Strike): it hits at once
+func strike(monster: Node2D, damage: float, element := &"lightning", added := {}) -> void:
+	player.aim(player.position.direction_to(monster.position))
+	var bolt := LightningBolt.new()
+	bolt.position = monster.position
+	objects.add_child(bolt)
+	monster.hit(damage, 0.0, 0.0, element, added)
+
+# An arc from the player to `first` that splits in two at each monster it hits (Arc Fork)
+func arc_fork(first: Node2D, damage: float, jumps: int, reach: float, element := &"lightning", added := {}) -> void:
+	player.aim(player.position.direction_to(first.position))
+	var fork := ArcFork.new()
+	fork.damage = damage
+	fork.jumps = jumps
+	fork.reach = reach
+	fork.element = element
+	fork.added = added
+	fork.monsters = objects.get_children().filter(func(n): return n.has_method("hit"))
+	fork.layer = objects
+	objects.add_child(fork)
+	fork.start(player.position + ARC_FROM_PLAYER, first)
+
+const ARC_FROM_PLAYER := Vector2(0, -60)  # where the robot's arcs start: its chest
+
+# Riposte: an arc from the robot back at `attacker`, lightning damage
+func arc_back(attacker: Node2D, damage: float) -> void:
+	var bolt := LightningBolt.new()
+	bolt.position = attacker.position + attacker.sprite.position
+	bolt.from = player.position + ARC_FROM_PLAYER - bolt.position
+	bolt.ground_flash = false
+	objects.add_child(bolt)
+	attacker.hit(damage, 0.0, 0.0, &"lightning")
+
 # A tank's shell from `from` toward `at`; it hurts the player like a bite
-func _fire_shell(from: Vector2, at: Vector2) -> void:
+func _fire_shell(from: Vector2, at: Vector2, tank: Node2D) -> void:
 	var shell := bolt_scene.instantiate()
 	shell.hostile = true
 	shell.position = from
 	shell.direction = from.direction_to(at)
-	shell.hit_player = player_bitten.emit
+	shell.hit_player = player_bitten.emit.bind(tank)
 	shell.is_wall = _is_wall
 	objects.add_child(shell)
 

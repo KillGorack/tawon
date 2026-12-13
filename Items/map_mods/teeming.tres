@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MapMod" format=3]
+
+[ext_resource type="Script" path="res://Items/_scripts/map_mod.gd" id="1_mod"]
+
+[resource]
+script = ExtResource("1_mod")
+id = &"teeming"
+display_name = "Teeming"
+about = "+3 minions in every pack; +10% items"
+extra_minions = 3
+item_quantity = 0.1

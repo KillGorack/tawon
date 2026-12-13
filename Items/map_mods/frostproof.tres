@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MapMod" format=3]
+
+[ext_resource type="Script" path="res://Items/_scripts/map_mod.gd" id="1_mod"]
+
+[resource]
+script = ExtResource("1_mod")
+id = &"frostproof"
+display_name = "Frostproof"
+about = "Every monster is cold immune; +20% items"
+immune_to = &"frost"
+item_quantity = 0.2

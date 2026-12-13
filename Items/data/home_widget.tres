@@ -9,6 +9,6 @@ id = &"home_widget"
 display_name = "Waypin"
 texture = ExtResource("2_tex")
 rows = 1
-sort_order = 16
+sort_order = 10
 teleports_home = true
 light_color = Color(0.35, 1, 0.5, 1)
