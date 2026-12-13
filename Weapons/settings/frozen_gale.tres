@@ -16,6 +16,7 @@ kind = 1
 damage = 5.0
 energy = 15.0
 cooldown = 0.5
+attack_speed_applies = true
 radius = 260.0
 chills = true
 sound = ExtResource("9_sound")

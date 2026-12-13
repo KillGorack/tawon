@@ -20,8 +20,8 @@ extends Resource
 @export var aura_color := Color.WHITE
 @export var aura_size := 0.0    # 0 = no aura
 @export var skin_chance := 0.0  # chance of it wearing a skin (see MonsterSkin)
-@export var prefixes: PackedStringArray = []
-@export var suffixes: PackedStringArray = []
+@export var prefixes := PackedStringArray()  # not `PackedStringArray = []`: with that default, exporting saves the list empty
+@export var suffixes := PackedStringArray()
 @export var first_depth := 1
 @export var first_chance := 0.0  # chance of each monster being this grade, at first_depth
 @export var chance_per_depth := 0.0
