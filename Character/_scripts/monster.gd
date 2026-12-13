@@ -96,6 +96,10 @@ func die() -> void:
 	tween.tween_property(self, "modulate:a", 0.0, 0.4)
 	tween.tween_callback(queue_free)
 
+# Its level: the depth, more for a big grade (the level of the parts it drops)
+func level() -> int:
+	return Stats.depth + (grade.item_level_bonus if grade else 0)
+
 func _apply_grade() -> void:
 	health *= grade.health
 	xp_multiplier *= grade.xp

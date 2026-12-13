@@ -68,11 +68,8 @@ func _ready() -> void:
 		w.portal_entered.connect(_on_portal_entered)
 		w.stash_opened.connect(ui.show_inventory.bind(true))
 		w.stash_closed.connect(ui.hide_inventory)
-		w.shop_opened.connect(ui.show_shop)
-		w.shop_closed.connect(ui.hide_shop)
 		w.monster_damaged.connect(_steal_life)
-		w.monster_killed.connect(func(monster): _gain_xp(Stats.XP_MONSTER * monster.xp_multiplier, monster.position))
-		w.chest_opened.connect(func(chest): _gain_xp(Stats.XP_CHEST, chest.position))
+		w.monster_killed.connect(func(monster): _gain_xp(Stats.XP_MONSTER * monster.level() * monster.xp_multiplier, monster.position))
 		w.attack_requested.connect(attack)
 	Stats.leveled_up.connect(_on_leveled_up)
 	Stats.changed.connect(_show_life)  # Vitality changes max life
@@ -92,29 +89,32 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _busy or not world.visible:
 		return
 	if ui.skills_open():
-		if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and event.keycode == KEY_K):
+		if event.is_action_pressed(&"close") or event.is_action_pressed(&"skills"):
 			_close_skills()
 		return
-	if event is InputEventKey and event.pressed and event.keycode == KEY_K:
+	if event.is_action_pressed(&"skills"):
 		_open_skills()
-	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_I:
+	elif event.is_action_pressed(&"inventory"):
 		_toggle_inventory()
-	elif event.is_action_pressed("ui_cancel") and ui.shop_open():
+	elif event.is_action_pressed(&"close") and ui.shop_open():
 		_close_shop()
-	elif event.is_action_pressed("ui_cancel") and ui.inventory_open():
+	elif event.is_action_pressed(&"close") and ui.inventory_open():
 		_toggle_inventory()
 	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		cycle_attack(1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
-	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB:
+	elif event.is_action_pressed(&"cycle_attack"):
 		cycle_attack(1)
-	elif event is InputEventKey and event.pressed and not event.echo and Stats.buffs.any(func(b): return b.key == event.keycode):
-		cast(Stats.buffs.filter(func(b): return b.key == event.keycode)[0])
-	elif event.is_action_pressed("ui_cancel"):
+	elif event.is_action_pressed(&"close"):
 		_leave("You left depth %d with %d coins found. Play to return there." % [Stats.depth, coins_this_world])
-	elif event is InputEventKey and event.pressed and not event.echo:
-		var slot: int = event.keycode - KEY_1
-		if slot >= 0 and slot < Inventory.BELT_SLOTS:
-			use_slot(slot)
+	else:
+		for buff in Stats.buffs:
+			if event.is_action_pressed(Controls.ability_action(buff)):
+				cast(buff)
+				return
+		for slot in Inventory.BELT_SLOTS:
+			if event.is_action_pressed(StringName("belt_%d" % (slot + 1))):
+				use_slot(slot)
+				return
 
 func _show_menu(message: String) -> void:
 	away.set_active(false)

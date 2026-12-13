@@ -12,12 +12,9 @@ signal player_bitten(from: Vector2)
 signal portal_entered(step: int)  # +1 down, 0 out of home
 signal stash_opened
 signal stash_closed
-signal shop_opened
-signal shop_closed
 signal attack_requested(target: Vector2)  # the game picks what fires
 signal monster_killed(monster: Node2D)
 signal monster_damaged(amount: float)
-signal chest_opened(chest: Node2D)
 
 @export var size := Vector2i(80, 80)
 @export var themes: Array[WorldTheme] = []  # cycled by depth: theme_for_depth()
@@ -93,7 +90,7 @@ var _holding := false
 var _fire_button := MOUSE_BUTTON_NONE  # the button held down to keep attacking
 var _fire_target: Node2D  # the monster clicked: attacks follow it while the button is held
 var _interact_target: Node2D  # a chest or waypoint the player clicked and is walking to
-var _open_stash: Node2D       # the home chest or shop while its panel is open
+var _open_stash: Node2D       # the home chest while its panel is open
 const REACH := 110.0          # how close the player must be to open a chest
 const CLICK_RADIUS := 60.0    # how near a click must land to a chest's body to count as clicking it
 const HOVER_TINT := Color(1.35, 1.35, 1.35)  # a chest, waypoint or monster under the mouse lights up
@@ -103,7 +100,6 @@ var _portals: Array[Node2D] = []
 var portal_cell := Vector2i(-1, -1)  # down
 var map_size := Vector2i.ZERO  # cells in the current map (world or home)
 const HOME_SIZE := Vector2i(13, 13)
-const SHOP_SCENE := preload("res://Items/scenes/shop.tscn")
 # Home decoration (atlas coords): grey brick pieces from row 2, green crystal from row 9
 const HOME_CYLINDER := Vector2i(2, 2)
 const HOME_SLAB := Vector2i(4, 2)       # half-height block: battlements
@@ -372,7 +368,7 @@ func _keeps_apart(leg: Array[Vector2i], path: Array[Vector2i], gap: int) -> bool
 				return false
 	return true
 
-# Walled room with the home chest at the back between two pillars, the shop in the left wall, a path to the portal at the
+# Walled room with the home chest at the back between two pillars, a path to the portal at the
 # front, corner towers and battlements on the back walls.
 func build_home() -> void:
 	_clear()
@@ -411,11 +407,6 @@ func build_home() -> void:
 	stash.closed.connect(func(): _open_stash = null; stash_closed.emit())
 	objects.add_child(stash)
 	_grid.set_point_solid(chest_cell, true)
-	var shop := SHOP_SCENE.instantiate()  # in the left wall, next to the chest
-	shop.position = ground.map_to_local(Vector2i(0, middle.y))
-	shop.opened.connect(func(): _open_stash = shop; shop_opened.emit())
-	shop.closed.connect(func(): _open_stash = null; shop_closed.emit())
-	objects.add_child(shop)
 	portal_cell = _place_portal(portal_at, 0)
 	player.position = ground.map_to_local(middle)
 
@@ -614,7 +605,7 @@ func _update_hover() -> void:
 		cursor = Input.CURSOR_POINTING_HAND if _hovered.can_open() else Input.CURSOR_FORBIDDEN
 	Input.set_default_cursor_shape(cursor)
 
-# Close the home chest or shop (its panel closing)
+# Close the home chest (its panel closing)
 func close_stash() -> void:
 	if _open_stash:
 		_open_stash.close()
@@ -774,7 +765,6 @@ func _place_chests(rng: RandomNumberGenerator, keep_clear: Dictionary) -> void:
 		chest.refused.connect(func(): float_text(chest.position, "Needs a key"))
 		chest.unlocked.connect(func(): float_text(chest.position, "Key used"))
 		chest.get_node("LootDrop").dropped.connect(_pop_items)
-		chest.get_node("LootDrop").dropped.connect(chest_opened.emit.unbind(2))
 		objects.add_child(chest)
 		_grid.set_point_solid(cell, true)
 		_face_open_side(rng, chest, cell)

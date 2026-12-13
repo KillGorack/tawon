@@ -4,10 +4,9 @@ extends Resource
 ## (the main stat: "Robust Weapon Arm") or the suffix (a smaller one: "... of Longevity").
 ## Values are added to the stat like a skill's: flat, or (percent) as a share, e.g. 0.1 = +10%.
 ## Energy and cooldown affixes roll negative: they lower the number.
-## A roll grows with the part's item level: x(1 + LEVEL_GROWTH per level past 1), and with its
-## grade (boost), up to `cap`.
-
-const LEVEL_GROWTH := 0.03
+## A roll grows with the part's item level, evenly from its range at level 1 until `max_level`, where
+## the top prefix roll reaches `cap` (suffixes grow by the same factor); a Bespoke grade's boost
+## comes on top, still stopped at `cap`. With no cap a roll doesn't grow.
 
 @export var stat: StringName   # a key of Stats.BASE, a weapon or ability stat (e.g. wave_damage), or
                                # skills_<tab> / skills_all: levels added to skills (Stats.bonus_levels),
@@ -24,14 +23,24 @@ const LEVEL_GROWTH := 0.03
 @export var step := 1.0        # rolls are rounded to this
 @export var color := Color(1, 1, 1, 0)  # tints a part with this as its prefix; transparent = no tint
 @export var cap := 0.0         # the most one roll can reach (its size: 0.5 caps -0.6 at -0.5); 0 = no cap
+@export var max_level := 300   # the item level where rolls reach full size (a top prefix roll = cap)
 @export var inherent_only := false  # never rolled as a prefix or suffix: only a part's inherent stat
 
 func roll(as_prefix: bool, level: int, boost := 1.0) -> float:
 	var value := randf_range(prefix_min, prefix_max) if as_prefix else randf_range(suffix_min, suffix_max)
-	value *= (1.0 + LEVEL_GROWTH * (level - 1)) * boost
+	value *= growth(level) * boost
 	if cap > 0.0:
 		value = clampf(value, -cap, cap)
 	return snappedf(value, step)
+
+# How much rolls are multiplied at this item level: 1 at level 1, rising evenly to cap / the top
+# prefix roll at max_level, and no further
+func growth(level: int) -> float:
+	var top := maxf(absf(prefix_min), absf(prefix_max))
+	if cap <= 0.0 or top <= 0.0 or max_level <= 1:
+		return 1.0
+	var t := clampf(float(level - 1) / (max_level - 1), 0.0, 1.0)
+	return lerpf(1.0, maxf(cap / top, 1.0), t)
 
 # "+24 max life", "+12% attack speed", "-15% Dash cooldown"
 func text(value: float) -> String:

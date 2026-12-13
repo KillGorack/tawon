@@ -46,9 +46,7 @@ const ADDED_DAMAGE := {&"fire": &"fire_damage", &"frost": &"cold_damage", &"ligh
 const TIER_LEVEL := {1: 1, 2: 10, 3: 20}  # level a tier of skills opens at (once its tab is open)
 const XP_FIRST_LEVEL := 100
 const XP_GROWTH := 1.25  # each level needs this much more XP than the last
-const XP_MONSTER := 10
-const XP_CHEST := 15
-const XP_DEPTH := 40     # times the depth, the first time it is reached
+const XP_MONSTER := 10  # times the monster's level (Monster.level) and its xp_multiplier; the only XP
 
 var save_path := "user://progress.cfg"
 var level := 1
@@ -105,14 +103,11 @@ func add_xp(amount: int) -> void:
 		leveled_up.emit(level)
 	_changed()
 
-# Up (-1) or down (+1); XP only the first time a depth is reached
+# Up (-1) or down (+1)
 func change_depth(step: int) -> void:
 	depth = maxi(1, depth + step)
-	if depth > max_depth:
-		max_depth = depth
-		add_xp(XP_DEPTH * depth)
-	else:
-		_changed()
+	max_depth = maxi(max_depth, depth)
+	_changed()
 
 func tab_unlocked(tab: StringName) -> bool:
 	return level >= TAB_UNLOCK_LEVEL[tab]
@@ -242,6 +237,12 @@ func reset_skills() -> void:
 		if _skills[id].tab != ATTRIBUTES:
 			points += _levels[id]
 	_levels.clear()
+	_changed()
+
+# A new player: level 1, no skills, depth 1
+func reset() -> void:
+	DirAccess.remove_absolute(save_path)
+	load_saved()
 	_changed()
 
 func load_saved() -> void:

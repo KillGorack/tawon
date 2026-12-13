@@ -26,6 +26,7 @@ const RECIPES_DIR := "res://Items/recipes/"
 const BELT_SLOTS := 4
 const BELLY_SLOTS := 32
 const BELT := &"belt"
+const STARTING_BELT := {&"home_widget": 2, &"key": 2}  # what a new player starts with on the belt
 const BELLY := &"belly"
 const BODY := &"body"
 const CHEST := &"chest"
@@ -610,8 +611,20 @@ func load_saved() -> void:
 		_tidy(BELLY)
 		_tidy(BODY)
 		_tidy(TRANSMUTER)
+	else:  # no save: a new player
+		var i := 0
+		for id in STARTING_BELT:
+			_slots[BELT][i].id = id
+			_slots[BELT][i].n = STARTING_BELT[id]
+			i += 1
 	_push_gear()
 	changed.emit()
+
+# A new player: everything carried, worn and stored is gone; the belt gets STARTING_BELT
+func reset() -> void:
+	DirAccess.remove_absolute(save_path)
+	load_saved()
+	_changed()
 
 # Saved rolls, if they still name affixes that exist; a body part without them rolls new ones
 func _valid_rolls(rolls: Dictionary, item: ItemData) -> Dictionary:

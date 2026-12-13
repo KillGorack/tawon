@@ -30,10 +30,19 @@ const CHEST_SLOTS := 24  # shown at least, 6 x 4 (one per kind of item; it grows
 func _ready() -> void:
 	%Play.pressed.connect(func(): play_pressed.emit(randi()))
 	%Quit.pressed.connect(func(): await fade_out(); get_tree().quit())
+	%ResetPlayer.pressed.connect(_on_reset_player)
+	%ResetPlayer.focus_exited.connect(func(): %ResetPlayer.text = "Reset Player")
 	%CreditsButton.toggled.connect(func(on):
 		if on and %CreditsList.get_child_count() == 0:
 			_build_credits()
+		if on:
+			%Settings.button_pressed = false
 		%Credits.visible = on)
+	%Settings.toggled.connect(func(on):
+		if on:
+			_build_controls()
+			%CreditsButton.button_pressed = false
+		%SettingsCard.visible = on)
 	Inventory.changed.connect(_refresh_inventory)
 	Inventory.changed.connect(_refresh_shop)
 	%StoreAll.pressed.connect(func(): _play_sounds(Inventory.store_all()))
@@ -51,6 +60,7 @@ func _ready() -> void:
 		%DestroyConfirm.hide()
 		Inventory.destroy(_to_destroy.where, _to_destroy.key))
 	Stats.changed.connect(_refresh_level)
+	Controls.changed.connect(_show_keys)
 	Stats.changed.connect(_refresh_stats)
 	Stats.changed.connect(_refresh_skills)
 	%CloseSkills.pressed.connect(skills_closed.emit)
@@ -83,6 +93,12 @@ func show_death(text: String) -> void:
 	await death_dismissed
 
 func _input(event: InputEvent) -> void:
+	if _rebinding != &"" and event is InputEventKey and event.pressed and not event.echo:
+		get_viewport().set_input_as_handled()
+		Controls.rebind(_rebinding, event.keycode)
+		_rebinding = &""
+		_build_controls()
+		return
 	if %DeathCaption.visible and %DeathCaption.modulate.a >= 1.0 and event.is_pressed() and not event.is_echo() \
 			and (event is InputEventKey or event is InputEventMouseButton):
 		get_viewport().set_input_as_handled()
@@ -94,6 +110,16 @@ func show_menu(message: String) -> void:
 	hud.hide()
 	%Play.grab_focus()
 
+# Reset Player (main menu): the first click asks, the second wipes the save
+func _on_reset_player() -> void:
+	if %ResetPlayer.text != "Click to confirm":
+		%ResetPlayer.text = "Click to confirm"
+		return
+	%ResetPlayer.text = "Reset Player"
+	Stats.reset()
+	Inventory.reset()
+	%Message.text = "A new player. Press Play Game to explore depth 1."
+
 func show_hud(place: String) -> void:
 	menu.hide()
 	hud.show()
@@ -104,7 +130,7 @@ func _refresh_level() -> void:
 	%Level.text = "Level %d" % Stats.level
 	var unspent := _unspent_text()
 	if unspent != "":
-		%Level.text += "  -  %s (K)" % unspent
+		%Level.text += "  -  %s (%s)" % [unspent, Controls.key_text(&"skills")]
 	%XpBar.max_value = Stats.xp_to_next()
 	%XpBar.value = Stats.xp
 
@@ -121,16 +147,28 @@ func set_energy(amount: float, max_amount: float) -> void:
 func show_attack(weapon: WeaponSettings, can_cycle: bool) -> void:
 	%Attack.show_skill(weapon.display_name, weapon.icon)
 	if can_cycle:
-		%Attack.tooltip_text += "\nTab, mouse wheel or click to switch"
+		%Attack.tooltip_text += "\n%s, mouse wheel or click to switch" % Controls.key_text(&"cycle_attack")
 
 # One square per ability (buffs, Dash); update_abilities shows the learned ones and their cooldowns
 func set_abilities(buffs: Array[BuffSettings]) -> void:
+	_buffs = buffs
 	for i in buffs.size():
 		var square := SkillSquare.new()
-		square.show_skill(buffs[i].display_name, buffs[i].icon, OS.get_keycode_string(buffs[i].key))
 		square.visible = false
 		square.pressed.connect(ability_pressed.emit.bind(i))
 		%Abilities.add_child(square)
+	_show_keys()
+
+var _buffs: Array[BuffSettings] = []
+
+# Every key shown on screen (ability squares, belt slots, close buttons), after a rebind too
+func _show_keys() -> void:
+	for i in _buffs.size():
+		%Abilities.get_child(i).show_skill(_buffs[i].display_name, _buffs[i].icon, Controls.key_text(Controls.ability_action(_buffs[i])))
+	%CloseInventory.tooltip_text = "Close (%s)" % Controls.key_text(&"inventory")
+	%CloseSkills.text = "Close (%s)" % Controls.key_text(&"skills")
+	_refresh_level()
+	_refresh_inventory()
 
 # states: [{learned, ready_in_ms, cooldown_ms, enough_energy}] in the same order as set_abilities
 func update_abilities(states: Array) -> void:
@@ -189,7 +227,7 @@ func _fill_slots(container: Container, where: StringName) -> void:
 	var stacks := Inventory.slots(where)
 	for i in stacks.size():
 		var item := Inventory.item_in(where, i)
-		var key := str(i + 1) if where == Inventory.BELT else ""
+		var key := Controls.key_text(StringName("belt_%d" % (i + 1))) if where == Inventory.BELT else ""
 		var slot: Control
 		if item == null:
 			slot = _empty_slot()
@@ -553,30 +591,90 @@ func _build_credits() -> void:
 	if paragraph != "" and sections[-1].text == "":
 		sections[-1].text = paragraph
 	for section in sections:
-		var block := VBoxContainer.new()
-		block.add_theme_constant_override("separation", 8)
-		var title := Label.new()
-		title.text = section.title
-		title.theme_type_variation = &"SkillName"
-		title.add_theme_color_override("font_color", TAB_COLORS[&"core"])  # the theme's bronze
-		block.add_child(title)
-		if section.rows.is_empty():
-			block.add_child(_credit_text(section.text))
-		for row in section.rows:
-			var line := HBoxContainer.new()
-			line.add_theme_constant_override("separation", 25)
-			var name := Label.new()
-			name.text = row[0]
-			name.custom_minimum_size.x = 300
-			name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			line.add_child(name)
-			var who := _credit_text(row[1])
-			who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			who.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-			name.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-			line.add_child(who)
-			block.add_child(line)
-		%CreditsList.add_child(block)
+		%CreditsList.add_child(_card_section(section.title, section.rows, section.text))
+
+# Settings (main menu): every control and what it does. Keys (Controls) have a button each: click it,
+# then press the new key (an action that had that key takes the old one); the mouse is fixed.
+func _build_controls() -> void:
+	for child in %SettingsList.get_children():
+		child.queue_free()
+	var mouse := {
+		"Moving": [["Left click", "Walk there; on a chest or item, walk up and open or pick it up"]],
+		"Fighting": [["Left click a monster", "Attack it (hold to keep attacking)"],
+			["Right click, or Shift + left click", "Attack toward the pointer (hold to keep attacking)"],
+			["Mouse wheel", "Change attack"]],
+		"Inventory": [["Drag", "Move an item or part"],
+			["Click", "Move one to or from the chest or Transmuter"],
+			["Shift + click", "Move the whole stack"],
+			["Right click a part", "Destroy it (asks first)"]],
+	}
+	var groups: Array[String] = ["Moving", "Fighting", "Abilities", "Belt", "Screens", "Inventory", "Other"]
+	for group in groups:
+		var block := _card_section(group, mouse.get(group, []))
+		for a in Controls.actions().filter(func(a): return a[2] == group):
+			block.add_child(_key_row(a[0], a[1]))
+		if block.get_child_count() > 1:
+			%SettingsList.add_child(block)
+	var reset := Button.new()
+	reset.text = "Reset keys to defaults"
+	reset.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	reset.custom_minimum_size = Vector2(225, 48)
+	reset.pressed.connect(func(): Controls.reset_all(); _build_controls())
+	%SettingsList.add_child(reset)
+
+var _rebinding := &""  # the action waiting for its new key
+
+func _key_row(action: StringName, what: String) -> HBoxContainer:
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 25)
+	var cell := HBoxContainer.new()
+	cell.custom_minimum_size.x = 300
+	cell.size_flags_vertical = Control.SIZE_SHRINK_CENTER  # a two-line description doesn't stretch the button
+	var button := Button.new()
+	button.text = "Press a key" if action == _rebinding else Controls.key_text(action)
+	button.custom_minimum_size = Vector2(140, 36)
+	button.tooltip_text = "Click, then press the new key"
+	button.pressed.connect(func():
+		_rebinding = action
+		button.text = "Press a key")
+	button.focus_exited.connect(func():
+		if _rebinding == action:
+			_rebinding = &""
+			button.text = Controls.key_text(action))
+	cell.add_child(button)
+	line.add_child(cell)
+	var text := _credit_text(what)
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(text)
+	return line
+
+# One titled section of a menu card: rows of [name, text] side by side, or a paragraph
+func _card_section(title_text: String, rows: Array, text := "") -> VBoxContainer:
+	var block := VBoxContainer.new()
+	block.add_theme_constant_override("separation", 8)
+	var title := Label.new()
+	title.text = title_text
+	title.theme_type_variation = &"SkillName"
+	title.add_theme_color_override("font_color", TAB_COLORS[&"core"])  # the theme's bronze
+	block.add_child(title)
+	if rows.is_empty() and text != "":
+		block.add_child(_credit_text(text))
+	for row in rows:
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 25)
+		var name := Label.new()
+		name.text = row[0]
+		name.custom_minimum_size.x = 300
+		name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.add_child(name)
+		var who := _credit_text(row[1])
+		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		who.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		name.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		line.add_child(who)
+		block.add_child(line)
+	return block
 
 func _credit_text(text: String) -> Label:
 	var label := Label.new()

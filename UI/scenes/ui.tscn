@@ -69,9 +69,10 @@ layout_mode = 2
 text = "Play Game"
 
 [node name="Settings" type="Button" parent="Menu/Layout/Sidebar/Margin/Buttons"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(225, 65)
 layout_mode = 2
-disabled = true
+toggle_mode = true
 text = "Settings"
 
 [node name="CreditsButton" type="Button" parent="Menu/Layout/Sidebar/Margin/Buttons"]
@@ -80,6 +81,13 @@ custom_minimum_size = Vector2(225, 65)
 layout_mode = 2
 toggle_mode = true
 text = "Credits"
+
+[node name="ResetPlayer" type="Button" parent="Menu/Layout/Sidebar/Margin/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(225, 65)
+layout_mode = 2
+tooltip_text = "Start over as a new player: level, skills, items, body parts and the chest are all lost."
+text = "Reset Player"
 
 [node name="Quit" type="Button" parent="Menu/Layout/Sidebar/Margin/Buttons"]
 unique_name_in_owner = true
@@ -138,6 +146,31 @@ layout_mode = 2
 horizontal_scroll_mode = 0
 
 [node name="CreditsList" type="VBoxContainer" parent="Menu/Layout/Main/Content/Credits/Margin/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 25
+
+[node name="SettingsCard" type="PanelContainer" parent="Menu/Layout/Main/Content"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(760, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+theme_type_variation = &"ItemTip"
+
+[node name="Margin" type="MarginContainer" parent="Menu/Layout/Main/Content/SettingsCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 9
+theme_override_constants/margin_top = 13
+theme_override_constants/margin_right = 9
+theme_override_constants/margin_bottom = 13
+
+[node name="Scroll" type="ScrollContainer" parent="Menu/Layout/Main/Content/SettingsCard/Margin"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="SettingsList" type="VBoxContainer" parent="Menu/Layout/Main/Content/SettingsCard/Margin/Scroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
