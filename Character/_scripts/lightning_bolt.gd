@@ -1,7 +1,7 @@
 class_name LightningBolt
 extends Node2D
-## A jagged bolt onto the spot it stands on: from high above with a flash on the ground (Lightning
-## Strike), or from `from` (Arc Fork's arcs). Redrawn with a new zigzag a few times while it fades.
+## A jagged bolt from `from` onto the spot it stands on: from above the top of the screen with a flash
+## on the ground (Lightning Strike), or between monsters (Arc Fork's arcs). Redrawn with a new zigzag a few times while it fades.
 ## Frees itself when done.
 
 const HEIGHT := 520.0   # px above the target the bolt starts

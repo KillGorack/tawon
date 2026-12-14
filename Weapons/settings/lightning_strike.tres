@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="WeaponSettings" format=3]
+[gd_resource type="Resource" script_class="WeaponSettings" format=3 uid="uid://b6gjabaejm3ee"]
 
 [ext_resource type="Script" uid="uid://btmrsci6vxuof" path="res://Weapons/_scripts/weapon_settings.gd" id="1_weapon"]
+[ext_resource type="AudioStream" uid="uid://v2b15gv5f1ym" path="res://Audio/sfx/lightning_strike.ogg" id="3_4v4l1"]
 [ext_resource type="Texture2D" path="res://Graphics/icons/lightning_strike.tres" id="9_icon"]
 
 [resource]
@@ -17,3 +18,4 @@ energy = 15.0
 cooldown = 0.6
 attack_speed_applies = true
 radius = 450.0
+sound = ExtResource("3_4v4l1")

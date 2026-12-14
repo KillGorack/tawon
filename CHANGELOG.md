@@ -1,5 +1,57 @@
 # Changelog
 
+## 1.1.0
+
+### Lightning
+The Lightning tab is open, with four new skills:
+- **Lightning Strike:** a bolt drops from the sky onto the monster you click. Walls and trees don't block it.
+- **Arc Fork:** an arc jumps to a monster, then splits in two to the nearest monsters, and splits again, until its jumps run out. Each point adds a jump.
+- **Lightning Genius:** more lightning damage, cheaper lightning skills.
+- **Riposte:** a ring of lightning crackles at your feet. Hits on you are weaker, and lightning arcs back at whoever hit you.
+
+### Buffs
+- **E** now casts your selected buff, and **Shift+Tab** changes it, the same way Tab changes your attack.
+- The bottom bar shows Dash plus your selected buff.
+
+### Depth Maps
+- Monsters sometimes drop a **Depth Map**. Open it at home on the new **Map Table** to play one world at the map's depth, within 5 of where you found it.
+- Each map has a theme, which names it ("Ember Depths Map"), and up to two modifiers. Modifiers only make a map harder, such as more monsters, extra bosses, faster monsters or monsters immune to an element, and most pay you back with more or better loot.
+- A map always ends at home, through its waypoint, a Waypin or death. Your normal path down keeps its own depth.
+- Right click a map to destroy it.
+
+### Bespoke parts
+- Bespoke parts now send up a beam of light in their own colour, so you can spot them from across the screen.
+- They no longer pick up when you walk over them: click one to collect it.
+
+### The Transmuter
+- A new station at home with a 3 by 3 grid. Put items in and press Transmute.
+- 3 small potions make a medium, 3 medium make a mega, and 3 of a gem make the next gem up.
+- Shift+click moves a whole stack into the grid.
+
+### Pink potions and a bigger belt
+- New **pink potions** restore both life and energy.
+- The belt has a fifth slot, on key **5**.
+
+### Balance
+- XP now comes only from kills, and scales with the monster's level. Bosses and tanks are worth much more. New depths and chests no longer give XP.
+- Part stats grow more slowly with item level, so deep parts keep getting better for longer.
+- Medium and mega potions start dropping deeper.
+- New characters start with 2 Waypins and 2 keys on the belt.
+
+### Screen and settings
+- A cleaner screen: the XP bar sits under the belt, and the top left is empty.
+- A small tray by the energy orb shows a skills icon when you have points to spend, and the Shop, Transmuter and Map Table when you're home.
+- The minimap is now just the map, with the world's name and depth above it.
+- New interface font, D-DIN.
+- **Settings** lists every key, and you can rebind them. There's a master volume slider too.
+- **Reset Player** on the main menu starts you over from scratch.
+- **Sort** now groups items sensibly: potions, travel, dice, gems, coins, parts, then maps.
+- The stats page shows your current skill's level.
+
+### Fixes
+- Bosses and Veterans now have their names in the downloaded game, not just in testing.
+- Fixed an error when a monster died just as its bite or shell hit you.
+
 ## 1.0.0
 
 ### New monster: the Crystal Bug

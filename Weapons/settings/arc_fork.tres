@@ -1,12 +1,13 @@
-[gd_resource type="Resource" script_class="WeaponSettings" format=3]
+[gd_resource type="Resource" script_class="WeaponSettings" format=3 uid="uid://dca60jt0nb8rf"]
 
 [ext_resource type="Script" uid="uid://btmrsci6vxuof" path="res://Weapons/_scripts/weapon_settings.gd" id="1_weapon"]
+[ext_resource type="AudioStream" uid="uid://dvnpfdhxika6d" path="res://Audio/sfx/arc_recursion.ogg" id="3_31g8m"]
 [ext_resource type="Texture2D" path="res://Graphics/icons/arc_fork.tres" id="9_icon"]
 
 [resource]
 script = ExtResource("1_weapon")
 id = &"arc_fork"
-display_name = "Arc Fork"
+display_name = "Arc Recursion"
 sort_order = 4
 icon = ExtResource("9_icon")
 element = &"lightning"
@@ -18,3 +19,4 @@ cooldown = 0.8
 attack_speed_applies = true
 radius = 350.0
 jumps = 3
+sound = ExtResource("3_31g8m")

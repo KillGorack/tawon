@@ -1,9 +1,6 @@
 [gd_resource type="Resource" script_class="LootTable" format=3 uid="uid://bn2mtgttett67"]
 
 [ext_resource type="Script" uid="uid://btt0mltt2wuvc" path="res://Items/_scripts/loot_table.gd" id="1_table"]
-[ext_resource type="Resource" path="res://Items/data/potion_pink_mega.tres" id="90_potion_pink_mega"]
-[ext_resource type="Resource" path="res://Items/data/potion_pink_medium.tres" id="90_potion_pink_medium"]
-[ext_resource type="Resource" path="res://Items/data/potion_pink.tres" id="90_potion_pink"]
 [ext_resource type="Script" uid="uid://cxgld6ull7xeu" path="res://Items/_scripts/loot_entry.gd" id="2_entry"]
 [ext_resource type="Resource" uid="uid://3tju0pm8heqp" path="res://Items/data/coin_bronze.tres" id="3_bronze"]
 [ext_resource type="Resource" uid="uid://b21blgcik43c4" path="res://Items/data/coin_silver.tres" id="4_silver"]
@@ -20,7 +17,10 @@
 [ext_resource type="Resource" path="res://Items/data/cogpiece.tres" id="51_cog"]
 [ext_resource type="Resource" path="res://Items/data/sprocket.tres" id="52_sprocket"]
 [ext_resource type="Resource" uid="uid://b0runckfwisgw" path="res://Items/data/whippoorwills_karma.tres" id="53_karma"]
-[ext_resource type="Resource" path="res://Items/data/depth_map.tres" id="54_map"]
+[ext_resource type="Resource" uid="uid://d05jjrb6ou6y3" path="res://Items/data/depth_map.tres" id="54_map"]
+[ext_resource type="Resource" path="res://Items/data/potion_pink.tres" id="90_potion_pink"]
+[ext_resource type="Resource" path="res://Items/data/potion_pink_medium.tres" id="90_potion_pink_medium"]
+[ext_resource type="Resource" path="res://Items/data/potion_pink_mega.tres" id="90_potion_pink_mega"]
 
 [sub_resource type="Resource" id="Entry_bronze"]
 script = ExtResource("2_entry")

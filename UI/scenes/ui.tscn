@@ -551,6 +551,13 @@ size_flags_horizontal = 4
 focus_mode = 0
 text = "Open map"
 
+[node name="MapDetails" type="VBoxContainer" parent="HUD/InventoryPanel/Wrap/Panels/MapTable/Margin/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(232, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 8
+
 [node name="Stroke" type="Panel" parent="HUD/InventoryPanel/Wrap/Panels/MapTable"]
 layout_mode = 2
 mouse_filter = 2

@@ -8,7 +8,7 @@ extends Node2D
 ## and shows its name and health. build_home() makes the player's small private room instead.
 
 signal item_collected(item: ItemData, item_level: int, rolls: Dictionary)
-signal player_bitten(from: Vector2, attacker: Node2D)  # a bite, or a tank's shell
+signal player_bitten(from: Vector2, attacker: Object)  # a bite, or a tank's shell (attacker may be freed by then)
 signal portal_entered(step: int)  # +1 down, 0 out of home
 signal stash_opened
 signal stash_closed
@@ -689,6 +689,8 @@ func strike(monster: Node2D, damage: float, element := &"lightning", added := {}
 	player.aim(player.position.direction_to(monster.position))
 	var bolt := LightningBolt.new()
 	bolt.position = monster.position
+	var screen_top: float = (get_viewport().get_canvas_transform().affine_inverse() * Vector2.ZERO).y
+	bolt.from = Vector2(0, minf(screen_top - 40.0 - monster.position.y, -120.0))  # from above the top of the screen
 	objects.add_child(bolt)
 	monster.hit(damage, 0.0, 0.0, element, added)
 

@@ -210,6 +210,7 @@ func _refresh_inventory() -> void:
 	if %MapTable.visible:
 		_fill_slots(%MapGrid, Inventory.MAP)
 		%OpenMap.disabled = Inventory.item_in(Inventory.MAP, 0) == null
+		_fill_map_details()
 	for child in %ChestGrid.get_children():
 		child.queue_free()
 	if not %Chest.visible:
@@ -513,6 +514,28 @@ func show_inventory(with_chest: bool, with_transmuter := false, with_map := fals
 	%CloseInventory.reparent(corner, false)  # in the rightmost panel
 	_refresh_inventory()
 
+# Under Open map: the map on the table, its depth and each modifier (what it makes harder and pays)
+func _fill_map_details() -> void:
+	for child in %MapDetails.get_children():
+		child.queue_free()
+	var item := Inventory.item_in(Inventory.MAP, 0)
+	if item == null:
+		return
+	var rolls := Inventory.rolls_at(Inventory.MAP, 0)
+	var lines := [[Inventory.full_name(item, rolls), &"Label"], ["Depth %d" % rolls.get("depth", 1), &"SkillText"]]
+	var mods := Inventory.roll_lines(rolls)
+	if mods.is_empty():
+		lines.append(["No modifiers", &"SkillText"])
+	for line in mods:
+		lines.append([line, &"Label"])
+	for line in lines:
+		var label := Label.new()
+		label.text = line[0]
+		label.theme_type_variation = line[1]
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		%MapDetails.add_child(label)
+
 # The home icons (Shop, Transmuter, Map Table): shown only at home
 func show_home_icons(shown: bool) -> void:
 	%HomeIcons.visible = shown
@@ -638,6 +661,9 @@ func _build_controls() -> void:
 			["Shift + click", "Move the whole stack"],
 			["Right click a part or map", "Destroy it (asks first)"]],
 	}
+	var audio := _card_section("Sound", [])
+	audio.add_child(_volume_row())
+	%SettingsList.add_child(audio)
 	var groups: Array[String] = ["Moving", "Fighting", "Abilities", "Belt", "Screens", "Inventory", "Other"]
 	for group in groups:
 		var block := _card_section(group, mouse.get(group, []))
@@ -653,6 +679,26 @@ func _build_controls() -> void:
 	%SettingsList.add_child(reset)
 
 var _rebinding := &""  # the action waiting for its new key
+
+# Master volume: a slider where the key buttons sit, and its percent
+func _volume_row() -> HBoxContainer:
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 25)
+	var slider := HSlider.new()
+	slider.custom_minimum_size = Vector2(300, 36)
+	slider.max_value = 100
+	slider.step = 5
+	slider.value = roundf(Music.master_volume() * 100)
+	slider.focus_mode = Control.FOCUS_NONE
+	line.add_child(slider)
+	var text := _credit_text("Master volume: %d%%" % slider.value)
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(text)
+	slider.value_changed.connect(func(v):
+		Music.set_master_volume(v / 100.0)
+		text.text = "Master volume: %d%%" % v)
+	return line
 
 func _key_row(action: StringName, what: String) -> HBoxContainer:
 	var line := HBoxContainer.new()

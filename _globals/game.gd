@@ -335,7 +335,8 @@ func _reduction(id: StringName) -> float:
 	return minf(buff.reduction_per_level * Stats.ability_level(buff), 1.0)
 
 # Bites are physical damage. Frost Aegis takes a share of it away (reduction_per_level per level).
-func _on_player_bitten(from: Vector2, attacker: Node2D) -> void:
+# attacker is untyped: it may have died (been freed) before its bite or shell landed
+func _on_player_bitten(from: Vector2, attacker) -> void:
 	if life <= 0 or _busy:
 		return
 	if not world.player.hurt(from):
