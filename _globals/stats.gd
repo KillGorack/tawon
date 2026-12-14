@@ -254,12 +254,6 @@ func reset_skills() -> void:
 	_levels.clear()
 	_changed()
 
-# A new player: level 1, no skills, depth 1
-func reset() -> void:
-	DirAccess.remove_absolute(save_path)
-	load_saved()
-	_changed()
-
 func load_saved() -> void:
 	level = 1
 	xp = 0

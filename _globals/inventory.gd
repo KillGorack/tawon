@@ -681,12 +681,6 @@ func load_saved() -> void:
 	_push_gear()
 	changed.emit()
 
-# A new player: everything carried, worn and stored is gone; the belt gets STARTING_BELT
-func reset() -> void:
-	DirAccess.remove_absolute(save_path)
-	load_saved()
-	_changed()
-
 # Saved rolls, if they still name affixes that exist; a body part without them rolls new ones
 func _valid_rolls(rolls: Dictionary, item: ItemData) -> Dictionary:
 	if item.opens_map:  # a map from before themes and modifiers gets a theme; lost modifiers are dropped

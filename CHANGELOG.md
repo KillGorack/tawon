@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0
+## 1.0.1
 
 ### Lightning
 The Lightning tab is open, with four new skills:
@@ -44,7 +44,6 @@ The Lightning tab is open, with four new skills:
 - The minimap is now just the map, with the world's name and depth above it.
 - New interface font, D-DIN.
 - **Settings** lists every key, and you can rebind them. There's a master volume slider too.
-- **Reset Player** on the main menu starts you over from scratch.
 - **Sort** now groups items sensibly: potions, travel, dice, gems, coins, parts, then maps.
 - The stats page shows your current skill's level.
 

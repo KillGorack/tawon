@@ -33,8 +33,6 @@ const CHEST_SLOTS := 24  # shown at least, 6 x 4 (one per kind of item; it grows
 func _ready() -> void:
 	%Play.pressed.connect(func(): play_pressed.emit(randi()))
 	%Quit.pressed.connect(func(): await fade_out(); get_tree().quit())
-	%ResetPlayer.pressed.connect(_on_reset_player)
-	%ResetPlayer.focus_exited.connect(func(): %ResetPlayer.text = "Reset Player")
 	%CreditsButton.toggled.connect(func(on):
 		if on and %CreditsList.get_child_count() == 0:
 			_build_credits()
@@ -117,16 +115,6 @@ func show_menu(message: String) -> void:
 	menu.show()
 	hud.hide()
 	%Play.grab_focus()
-
-# Reset Player (main menu): the first click asks, the second wipes the save
-func _on_reset_player() -> void:
-	if %ResetPlayer.text != "Click to confirm":
-		%ResetPlayer.text = "Click to confirm"
-		return
-	%ResetPlayer.text = "Reset Player"
-	Stats.reset()
-	Inventory.reset()
-	%Message.text = "A new player. Press Play Game to explore depth 1."
 
 # place_name and depth go in the minimap's top corners ("Ruins", "Depth 30"); home has no depth
 func show_hud(place_name: String, depth := "") -> void:
