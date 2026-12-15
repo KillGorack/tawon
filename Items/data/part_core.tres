@@ -25,6 +25,6 @@ id = &"part_core"
 display_name = "Core"
 texture = ExtResource("2_spin")
 rows = 1
-sort_order = 26
+sort_order = 27
 stack_size = 1
 sound = ExtResource("3_sound")

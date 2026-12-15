@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1_theme")
 display_name = "Ember Depths"
+card_tint = Color(0.95, 0.22, 0.12, 1)
 floor_tile = Vector2i(1, 4)
 shore_tile = Vector2i(1, 6)
 wall_tile = Vector2i(1, 1)

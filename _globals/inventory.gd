@@ -1,5 +1,6 @@
 extends Node
-## What the player carries and what is kept in the home chest, saved to save_path on every change.
+## What the player carries and what is kept in the home chest, saved on every change: the character's own to
+## save_path (set by Characters), the chest and the shop to STASH_PATH (shared by every character).
 ## Carried things are in slots, each holding one item up to its stack_size:
 ## - the belt (the bottom bar, keys 1-5): BELT_SLOTS slots of usable items, the only things that can be used.
 ##   A belt slot keeps its item when it runs out, so pickups of that item refill it.
@@ -40,6 +41,7 @@ const MAP := &"map"  # the home Map Table's one slot: the Depth Map to open
 const MAP_SPREAD := 5  # a map's depth is the depth it dropped at, give or take at most this
 const MAP_SPREAD_SD := 2.0  # how far it usually strays (a bell curve): +/-1 and 2 common, 4 and 5 rare
 const MAP_MOD_CHANCES := [0.35, 0.4, 0.25]  # of a map having no modifier, one, two (MapMod)
+const MAP_MOD_MAX := 5  # the most a map can hold (added with a Map Modifier)
 const BODY_PARTS: Array[StringName] = [&"head", &"core", &"weapon_arm", &"claw_arm", &"left_leg", &"right_leg", &"cogpiece", &"sprocket", &"sprocket"]
 const GRADES := ["Stock", "Tuned", "Bespoke"]
 const GRADE_CHANCES := [0.70, 0.25, 0.05]  # how often a new part rolls each grade
@@ -48,7 +50,8 @@ const BESPOKE_BOOST := 1.5
 const SHATTER_CHANCE := 0.05  # a reroll shatters the part instead: it keeps its name, grey, with no stats
 const CRACK_CHANCE := 0.1  # a full reroll (ItemData.rerolls_grade) that survives: one of its stats comes out doubled, unmarked
 const SHOP: ShopData = preload("res://Items/shop/shop.tres")
-var save_path := "user://inventory.cfg"
+var save_path := ""  # the character in use (Characters); "" = none, nothing saves
+const STASH_PATH := "user://stash.cfg"  # the home chest and the shop: shared by every character
 
 class Stack:
 	var id := &""  # &"" = an empty slot
@@ -83,7 +86,6 @@ func _ready() -> void:
 		var mod := load(MAP_MODS_DIR + file) as MapMod
 		if mod:
 			_map_mods[mod.id] = mod
-	load_saved()
 
 func get_item(id: StringName) -> ItemData:
 	return _items[id]
@@ -157,13 +159,17 @@ func new_rolls(item: ItemData, level := Stats.world_depth()) -> Dictionary:
 		return roll_part(item as PartData, level)
 	if item.opens_map:
 		var off := clampi(roundi(randfn(0.0, MAP_SPREAD_SD)), -MAP_SPREAD, MAP_SPREAD)
-		var mods := _map_mods.keys()
-		mods.shuffle()
-		var r := randf()
-		var count := 0 if r < MAP_MOD_CHANCES[0] else (1 if r < MAP_MOD_CHANCES[0] + MAP_MOD_CHANCES[1] else 2)
-		return {depth = maxi(1, Stats.world_depth() + off), theme = _random_theme(),
-			mods = mods.slice(0, mini(count, mods.size()))}
+		return {depth = maxi(1, Stats.world_depth() + off), theme = _random_theme(), layout = randi() % 3,
+			mods = _roll_map_mods()}
 	return {}
+
+# A fresh map's modifiers: none, one or two (MAP_MOD_CHANCES)
+func _roll_map_mods() -> Array:
+	var mods := _map_mods.keys()
+	mods.shuffle()
+	var r := randf()
+	var count := 0 if r < MAP_MOD_CHANCES[0] else (1 if r < MAP_MOD_CHANCES[0] + MAP_MOD_CHANCES[1] else 2)
+	return mods.slice(0, mini(count, mods.size()))
 
 func _random_theme() -> String:
 	return THEMES_DIR + Array(ResourceLoader.list_directory(THEMES_DIR)).filter(func(f): return f.ends_with(".tres")).pick_random()
@@ -365,13 +371,46 @@ func reroll(from: StringName, from_key, where: StringName, key) -> StringName:
 		_stash_parts[key].rolls = rolls
 	else:
 		_slots[where][key].rolls = rolls
+	_spend(from, from_key, die)
+	_changed()
+	return &"shattered" if shatters else &"rerolled"
+
+# Whether `item` does something dropped on the Depth Map at where/key: the Reroll Die (d6) rerolls its
+# modifiers, a Map Modifier adds one while it has fewer than MAP_MOD_MAX
+func can_modify_map(item: ItemData, where: StringName, key) -> bool:
+	var target := item_at(where, key)
+	if item == null or target == null or not target.opens_map:
+		return false
+	if item.adds_map_mod:
+		return rolls_at(where, key).get("mods", []).size() < MAP_MOD_MAX
+	return item.rerolls_parts and not item.rerolls_grade
+
+# Uses `from`'s item on the Depth Map at where/key (as can_modify_map); maps never shatter
+func modify_map(from: StringName, from_key, where: StringName, key) -> bool:
+	var item := item_at(from, from_key)
+	if not can_modify_map(item, where, key):
+		return false
+	var rolls := rolls_at(where, key).duplicate()
+	if item.adds_map_mod:
+		var missing := _map_mods.keys().filter(func(id): return not id in rolls.get("mods", []))
+		rolls.mods = rolls.get("mods", []) + [missing.pick_random()]
+	else:
+		rolls.mods = _roll_map_mods()
+	if where == CHEST:
+		_stash_parts[key].rolls = rolls
+	else:
+		_slots[where][key].rolls = rolls
+	_spend(from, from_key, item)
+	_changed()
+	return true
+
+# One of `item` used up from where it lies
+func _spend(from: StringName, from_key, item: ItemData) -> void:
 	if from == CHEST:
-		_stash[die.id] -= 1
+		_stash[item.id] -= 1
 	else:
 		_slots[from][from_key].n -= 1
 		_tidy(from)
-	_changed()
-	return &"shattered" if shatters else &"rerolled"
 
 # Destroys the body part or Depth Map at where/key (belly or body slot, or chest index); other items stay
 func destroy(where: StringName, key: Variant) -> void:
@@ -646,9 +685,16 @@ func load_saved() -> void:
 		_slots[where].clear()
 		for i in {BELT: BELT_SLOTS, BELLY: BELLY_SLOTS, BODY: BODY_PARTS.size(), TRANSMUTER: TRANSMUTER_SLOTS, MAP: 1}[where]:
 			_slots[where].append(Stack.new())
+	var shared := ConfigFile.new()
+	if shared.load(STASH_PATH) == OK:
+		_read(shared, "stash", _stash)
+		for part in shared.get_value("stash_parts", "list", []):
+			if _items.has(StringName(part.id)):
+				_stash_parts.append({id = StringName(part.id), rolls = _valid_rolls(part.rolls, _items[StringName(part.id)])})
+		_shop_left = shared.get_value("shop", "left", {})
+		_shop_restock_at = shared.get_value("shop", "restock_at", 0)
 	var file := ConfigFile.new()
 	if file.load(save_path) == OK:
-		_read(file, "stash", _stash)
 		for where in _slots:
 			var ids: PackedStringArray = file.get_value(where, "ids", PackedStringArray())
 			var counts: PackedInt32Array = file.get_value(where, "counts", PackedInt32Array())
@@ -663,11 +709,6 @@ func load_saved() -> void:
 				for i in range(BELT_SLOTS, ids.size()):
 					if _items.has(StringName(ids[i])) and i < counts.size() and counts[i] > 0:
 						_stash[StringName(ids[i])] = _stash.get(StringName(ids[i]), 0) + counts[i]
-		for part in file.get_value("stash_parts", "list", []):
-			if _items.has(StringName(part.id)):
-				_stash_parts.append({id = StringName(part.id), rolls = _valid_rolls(part.rolls, _items[StringName(part.id)])})
-		_shop_left = file.get_value("shop", "left", {})
-		_shop_restock_at = file.get_value("shop", "restock_at", 0)
 		_tidy(BELLY)
 		_tidy(BODY)
 		_tidy(TRANSMUTER)
@@ -688,6 +729,8 @@ func _valid_rolls(rolls: Dictionary, item: ItemData) -> Dictionary:
 			return new_rolls(item)
 		if not map_theme(rolls):
 			rolls.theme = _random_theme()
+		if not rolls.has("layout"):  # a map from before generators: one is rolled for it
+			rolls.layout = randi() % 3
 		rolls.mods = rolls.get("mods", []).filter(func(id): return _map_mods.has(id))
 		return rolls
 	if not item is PartData:
@@ -706,6 +749,8 @@ func _valid_rolls(rolls: Dictionary, item: ItemData) -> Dictionary:
 	return roll_part(item as PartData)
 
 # The equipped parts' rolls -> the robot's stats
+var _gear_pushed = null
+
 func _push_gear() -> void:
 	var bonuses := []
 	for s: Stack in _slots[BODY]:
@@ -714,7 +759,9 @@ func _push_gear() -> void:
 			for key in ["suffix", "inherent"]:
 				if s.rolls.has(key):
 					bonuses.append([s.rolls[key], s.rolls[key + "_value"], _affixes[s.rolls[key]].percent])
-	Stats.set_gear(bonuses)
+	if bonuses != _gear_pushed:  # stats only change with the body parts
+		_gear_pushed = bonuses
+		Stats.set_gear(bonuses)
 
 func _read(file: ConfigFile, section: String, into: Dictionary) -> void:
 	if not file.has_section(section):
@@ -723,11 +770,25 @@ func _read(file: ConfigFile, section: String, into: Dictionary) -> void:
 		if _items.has(StringName(id)):
 			into[StringName(id)] = into.get(StringName(id), 0) + int(file.get_value(section, id))
 
+var _saving := false  # a save is waiting for the end of this frame
+
+# After any change: saved, gear pushed to Stats and `changed` sent once at the end of the frame, however many
+# changes it had (a pile of coins pulled in at once is one save, not one each)
 func _changed() -> void:
-	var file := ConfigFile.new()
+	if not _saving:
+		_saving = true
+		_save.call_deferred()
+
+func _save() -> void:
+	_saving = false
+	var shared := ConfigFile.new()
 	for id in _stash:
 		if _stash[id] > 0:
-			file.set_value("stash", id, _stash[id])
+			shared.set_value("stash", id, _stash[id])
+	shared.set_value("stash_parts", "list", _stash_parts)
+	shared.set_value("shop", "left", _shop_left)
+	shared.set_value("shop", "restock_at", _shop_restock_at)
+	var file := ConfigFile.new()
 	for where in _slots:
 		var ids := PackedStringArray()
 		var counts := PackedInt32Array()
@@ -739,9 +800,8 @@ func _changed() -> void:
 		file.set_value(where, "ids", ids)
 		file.set_value(where, "counts", counts)
 		file.set_value(where, "rolls", rolls)
-	file.set_value("stash_parts", "list", _stash_parts)
-	file.set_value("shop", "left", _shop_left)
-	file.set_value("shop", "restock_at", _shop_restock_at)
-	file.save(save_path)
+	if save_path != "":
+		shared.save(STASH_PATH)
+		file.save(save_path)
 	_push_gear()
 	changed.emit()

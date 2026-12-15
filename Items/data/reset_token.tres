@@ -10,5 +10,5 @@ display_name = "Reset Token"
 texture = ExtResource("2_tex")
 rows = 13
 row = 5
-sort_order = 14
+sort_order = 15
 light_color = Color(0.75, 0.35, 1, 1)

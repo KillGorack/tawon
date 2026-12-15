@@ -44,6 +44,8 @@ enum Layout {
 	PATH,  # one narrow winding corridor with right-angle turns, a room at each turn; the exit is at its far end
 	WIDE_PATH,  # the same winding route but 11-19 cells wide, so the whole way is battleground
 }
+const LAYOUT_NAMES := ["Open World", "Narrow Path", "Wide Path"]  # by Layout: on a Depth Map's card
+const LAYOUT_KEYS := ["open", "path", "wide"]  # by Layout: its card art's file names (map_card.gd)
 
 # The winding layouts. half_width: cells either side of the centre line, from-to (1 = 3 wide);
 # room: half-size of the open square at the start, each turn and the end (no bigger than the path = none);
@@ -138,8 +140,10 @@ func theme_for_depth(depth: int) -> WorldTheme:
 # monsters: {count, health, grades: {chances: {MonsterGrade: chance}, normal, boss}, skins: [MonsterSkin],
 # packs, pack_size: Vector2i, immunities: [chance of one, chance of two], speed: times their own (optional),
 # immune_to: [elements every monster is immune to] (optional)}; tanks: {count, health}, placed near the
-# waypoint down. size_scale: times `size` (a Depth Map's)
-func generate(world_seed: int, monsters: Dictionary, tanks: Dictionary, world_theme: WorldTheme, size_scale := 1.0) -> void:
+# waypoint down. size_scale: times `size` (a Depth Map's). layout: a Layout to use (a Depth Map's), or -1
+# for the seed's own
+func generate(world_seed: int, monsters: Dictionary, tanks: Dictionary, world_theme: WorldTheme, size_scale := 1.0,
+		forced_layout := -1) -> void:
 	_clear()
 	_use_theme(world_theme)
 	var rng := RandomNumberGenerator.new()
@@ -155,7 +159,9 @@ func generate(world_seed: int, monsters: Dictionary, tanks: Dictionary, world_th
 	var path: Array[Vector2i] = []
 	var half_width := 0
 	var room := 0
-	var layout: int = rng.randi() % Layout.size()
+	var layout: int = rng.randi() % Layout.size()  # rolled either way, so the rest of the seed is the same
+	if forced_layout >= 0:
+		layout = forced_layout
 	_set_darkness(LAYOUT_LIGHT[layout].ambient, LAYOUT_LIGHT[layout].reach)
 	if layout != Layout.OPEN:
 		var shape: Dictionary = PATH_SHAPES[layout]

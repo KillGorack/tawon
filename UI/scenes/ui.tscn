@@ -68,6 +68,7 @@ theme_override_constants/separation = 25
 unique_name_in_owner = true
 custom_minimum_size = Vector2(225, 65)
 layout_mode = 2
+toggle_mode = true
 text = "Play Game"
 
 [node name="Settings" type="Button" parent="Menu/Layout/Sidebar/Margin/Buttons"]
@@ -171,6 +172,48 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 25
 
+[node name="CharactersCard" type="PanelContainer" parent="Menu/Layout/Main/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+theme_type_variation = &"ItemTip"
+
+[node name="Margin" type="MarginContainer" parent="Menu/Layout/Main/Content/CharactersCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 25
+theme_override_constants/margin_top = 25
+theme_override_constants/margin_right = 25
+theme_override_constants/margin_bottom = 25
+
+[node name="CharactersBox" type="HBoxContainer" parent="Menu/Layout/Main/Content/CharactersCard/Margin"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 25
+
+[node name="MenuPopup" type="CenterContainer" parent="Menu/Layout/Main/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 0
+
+[node name="Panel" type="PanelContainer" parent="Menu/Layout/Main/Content/MenuPopup"]
+layout_mode = 2
+theme_type_variation = &"ItemTip"
+
+[node name="Margin" type="MarginContainer" parent="Menu/Layout/Main/Content/MenuPopup/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 25
+theme_override_constants/margin_top = 25
+theme_override_constants/margin_right = 25
+theme_override_constants/margin_bottom = 25
+
+[node name="PopupRows" type="VBoxContainer" parent="Menu/Layout/Main/Content/MenuPopup/Panel/Margin"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 16
+
 [node name="FeedbackBar" type="PanelContainer" parent="Menu/Layout/Main"]
 custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
@@ -185,6 +228,7 @@ theme_override_constants/margin_right = 25
 unique_name_in_owner = true
 layout_mode = 2
 vertical_alignment = 1
+
 
 [node name="HUD" type="Control" parent="."]
 layout_mode = 1
@@ -401,10 +445,10 @@ mouse_filter = 2
 [node name="Organize" type="Button" parent="HUD/InventoryPanel/Wrap/Panels/Own/OwnCorner"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 12.0
-offset_top = 12.0
-offset_right = 76.0
-offset_bottom = 44.0
+offset_left = 28.0
+offset_top = 28.0
+offset_right = 92.0
+offset_bottom = 60.0
 focus_mode = 0
 tooltip_text = "Organize the belly and the chest's parts"
 text = "Sort"
@@ -415,10 +459,10 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -44.0
-offset_top = 12.0
-offset_right = -12.0
-offset_bottom = 44.0
+offset_left = -60.0
+offset_top = 28.0
+offset_right = -28.0
+offset_bottom = 60.0
 grow_horizontal = 0
 focus_mode = 0
 tooltip_text = "Close (I)"
@@ -432,7 +476,7 @@ theme_type_variation = &"InventoryPanel"
 [node name="Margin" type="MarginContainer" parent="HUD/InventoryPanel/Wrap/Panels/Chest"]
 layout_mode = 2
 theme_override_constants/margin_left = 25
-theme_override_constants/margin_top = 60
+theme_override_constants/margin_top = 76
 theme_override_constants/margin_right = 25
 theme_override_constants/margin_bottom = 25
 
@@ -479,7 +523,7 @@ theme_type_variation = &"InventoryPanel"
 [node name="Margin" type="MarginContainer" parent="HUD/InventoryPanel/Wrap/Panels/Transmuter"]
 layout_mode = 2
 theme_override_constants/margin_left = 25
-theme_override_constants/margin_top = 60
+theme_override_constants/margin_top = 76
 theme_override_constants/margin_right = 25
 theme_override_constants/margin_bottom = 25
 
@@ -521,7 +565,7 @@ theme_type_variation = &"InventoryPanel"
 [node name="Margin" type="MarginContainer" parent="HUD/InventoryPanel/Wrap/Panels/MapTable"]
 layout_mode = 2
 theme_override_constants/margin_left = 25
-theme_override_constants/margin_top = 60
+theme_override_constants/margin_top = 76
 theme_override_constants/margin_right = 25
 theme_override_constants/margin_bottom = 25
 

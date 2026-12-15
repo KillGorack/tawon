@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1_theme")
 display_name = "Frost Caverns"
+card_tint = Color(0.55, 0.85, 1, 1)
 floor_tile = Vector2i(1, 5)
 shore_tile = Vector2i(1, 3)
 wall_tile = Vector2i(1, 10)

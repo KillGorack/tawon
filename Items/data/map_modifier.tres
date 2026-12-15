@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" uid="uid://c21fbygynauhb" path="res://Items/_scripts/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://Graphics/spritesheets/drops/map_scroll.png" id="2_tex"]
+[ext_resource type="AudioStream" path="res://Items/sounds/equip.ogg" id="3_sound"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"map_modifier"
+display_name = "Map Modifier"
+about = "Drop it on a Depth Map to add a random modifier.
+A map holds up to 5."
+texture = ExtResource("2_tex")
+rows = 1
+sort_order = 14
+adds_map_mod = true
+light_color = Color(0.85, 0.6, 1, 1)
+sound = ExtResource("3_sound")

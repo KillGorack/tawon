@@ -59,6 +59,7 @@ var coins_this_world := 0
 var at_home := false
 var _rebuild_away := false  # a Depth Map was played: the stitched path gets a new world at its depth
 var _map_theme: WorldTheme  # the Depth Map being played's theme (null: the depth's own)
+var _map_layout := -1  # and its world.gd Layout (-1: the seed's own)
 var _busy := false  # a screen fade is running: no input, no travel, no damage
 
 func _ready() -> void:
@@ -89,7 +90,7 @@ func _ready() -> void:
 	ui.map_open_pressed.connect(_open_map)
 	ui.set_abilities(Stats.buffs)
 	ui.reset_skills_pressed.connect(_reset_skills)
-	_show_menu("Press Play Game to explore depth %d." % Stats.depth)
+	_show_menu("Press Play Game to choose a character.")
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _busy or not world.visible:
@@ -214,6 +215,7 @@ func _end_map() -> void:
 	Stats.map_depth = 0
 	Stats.map_mods = []
 	_map_theme = null
+	_map_layout = -1
 
 # The minimap's corners: the world's name ("Ruins", or "Ember Depths Map" in a map) and its depth
 func _show_place(world_theme: WorldTheme) -> void:
@@ -228,6 +230,7 @@ func _open_map() -> void:
 	Stats.map_depth = rolls.depth
 	Stats.map_mods = Inventory.map_mods(rolls)
 	_map_theme = Inventory.map_theme(rolls)
+	_map_layout = rolls.get("layout", -1)
 	_through_black(func():
 		at_home = false
 		coins_this_world = 0
@@ -261,7 +264,7 @@ func _build(world_seed: int) -> void:
 		monsters.grades.chances[grade] *= MapMod.product(mods, &"elite_chance")
 	monsters.immune_to = mods.map(func(m): return m.immune_to).filter(func(e): return e != &"")
 	var world_theme: WorldTheme = _map_theme if _map_theme else away.theme_for_depth(depth)
-	away.generate(world_seed, monsters, tanks, world_theme, MapMod.product(mods, &"size"))
+	away.generate(world_seed, monsters, tanks, world_theme, MapMod.product(mods, &"size"), _map_layout)
 	_show_place(world_theme)
 	ui.minimap.show_world(away)
 	_update_sound()

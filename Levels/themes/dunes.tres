@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1_theme")
 display_name = "Dunes"
+card_tint = Color(0.95, 0.75, 0.35, 1)
 floor_tile = Vector2i(1, 15)
 shore_tile = Vector2i(1, 13)
 wall_tile = Vector2i(1, 19)

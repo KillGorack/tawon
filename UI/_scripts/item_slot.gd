@@ -12,6 +12,8 @@ var item: ItemData
 var rolls := {}  # a body part's (Inventory.Stack.rolls)
 
 func _make_custom_tooltip(_for_text: String) -> Object:
+	if item.opens_map:  # a Depth Map: its card
+		return MapCard.make(rolls)
 	var card := PanelContainer.new()
 	var bespoke := Inventory.is_bespoke(rolls)
 	card.theme_type_variation = &"ItemTipBespoke" if bespoke else &"ItemTip"
@@ -29,6 +31,7 @@ func _make_custom_tooltip(_for_text: String) -> Object:
 		icon.material = PartData.tint_material(Inventory.tint(rolls), bespoke, Inventory.is_shattered(rolls))
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		icon.set_anchors_preset(Control.PRESET_FULL_RECT)
 		frame.add_child(icon)
 		row.add_child(frame)

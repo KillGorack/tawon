@@ -49,7 +49,8 @@ const XP_FIRST_LEVEL := 100
 const XP_GROWTH := 1.25  # each level needs this much more XP than the last
 const XP_MONSTER := 10  # times the monster's level (Monster.level) and its xp_multiplier; the only XP
 
-var save_path := "user://progress.cfg"
+var save_path := ""  # the character in use (Characters); "" = none, nothing saves
+var player_name := ""  # the character's, chosen when it was made
 var level := 1
 var xp := 0
 var points := 0  # skill points; attribute points are attribute_points()
@@ -82,7 +83,6 @@ func _ready() -> void:
 	for entry in weapons + buffs:
 		for field in entry.STATS:
 			_base[entry.stat(field)] = entry.get(field)
-	load_saved()
 
 # Every resource in a folder, by file name
 func load_all(dir: String) -> Array:
@@ -238,6 +238,10 @@ func selected_weapon() -> WeaponSettings:
 	var at := weapons.find_custom(func(w): return w.id == attack)
 	return weapons[maxi(at, 0)]
 
+func rename(new_name: String) -> void:
+	player_name = new_name
+	_changed()
+
 func select_buff(id: StringName) -> void:
 	buff = id
 	_changed()
@@ -255,6 +259,7 @@ func reset_skills() -> void:
 	_changed()
 
 func load_saved() -> void:
+	player_name = ""
 	level = 1
 	xp = 0
 	points = 0
@@ -265,6 +270,7 @@ func load_saved() -> void:
 	_levels.clear()
 	var file := ConfigFile.new()
 	if file.load(save_path) == OK:
+		player_name = file.get_value("progress", "name", "")
 		level = file.get_value("progress", "level", 1)
 		xp = file.get_value("progress", "xp", 0)
 		points = file.get_value("progress", "points", 0)
@@ -308,6 +314,7 @@ func _recalculate() -> void:
 func _changed() -> void:
 	_recalculate()
 	var file := ConfigFile.new()
+	file.set_value("progress", "name", player_name)
 	file.set_value("progress", "level", level)
 	file.set_value("progress", "xp", xp)
 	file.set_value("progress", "points", points)
@@ -317,5 +324,6 @@ func _changed() -> void:
 	file.set_value("progress", "buff", buff)
 	for id in _levels:
 		file.set_value("skills", id, _levels[id])
-	file.save(save_path)
+	if save_path != "":
+		file.save(save_path)
 	changed.emit()

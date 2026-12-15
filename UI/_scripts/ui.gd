@@ -23,6 +23,10 @@ const SLOT_SIZE := Vector2(72, 72)
 const SHATTER_SOUND := preload("res://Items/sounds/shatter.ogg")  # a reroll that broke the part
 const BODY_SLOT_SIZE := Vector2(112, 112)  # the body's slots, above the belly
 const CREDITS_FILE := "res://ATTRIBUTION.md"  # the one list of credits (exported with the game)
+const CHEST_TABS := ["Parts", "Maps", "Items"]
+const ITEMS_TAB := 2
+var _chest_tab := 0
+var _chest_tabs: Array[Button] = []
 const CHEST_SLOTS := 24  # shown at least, 6 x 4 (one per kind of item; it grows past that)
 
 @onready var menu: Control = $Menu
@@ -31,23 +35,14 @@ const CHEST_SLOTS := 24  # shown at least, 6 x 4 (one per kind of item; it grows
 @onready var minimap: Control = %Minimap
 
 func _ready() -> void:
-	%Play.pressed.connect(func(): play_pressed.emit(randi()))
 	%Quit.pressed.connect(func(): await fade_out(); get_tree().quit())
-	%CreditsButton.toggled.connect(func(on):
-		if on and %CreditsList.get_child_count() == 0:
-			_build_credits()
-		if on:
-			%Settings.button_pressed = false
-		%Credits.visible = on)
-	%Settings.toggled.connect(func(on):
-		if on:
-			_build_controls()
-			%CreditsButton.button_pressed = false
-		%SettingsCard.visible = on)
+	for pair in [[%Play, %CharactersCard], [%Settings, %SettingsCard], [%CreditsButton, %Credits]]:
+		pair[0].toggled.connect(_show_card.bind(pair[0], pair[1]))
 	Inventory.changed.connect(_refresh_inventory)
 	Inventory.changed.connect(_refresh_shop)
 	%StoreAll.pressed.connect(func(): _play_sounds(Inventory.store_all()))
 	%Organize.pressed.connect(Inventory.organize)
+	_build_chest_tabs()
 	%Transmute.pressed.connect(func():
 		var recipe := Inventory.transmute()
 		if recipe:
@@ -109,6 +104,205 @@ func _input(event: InputEvent) -> void:
 			and (event is InputEventKey or event is InputEventMouseButton):
 		get_viewport().set_input_as_handled()
 		death_dismissed.emit()
+
+# The main menu's buttons each open their card on the right, one at a time
+func _show_card(on: bool, button: Button, card: Control) -> void:
+	card.visible = on
+	if not on:
+		return
+	for other in [%Play, %Settings, %CreditsButton]:
+		if other != button:
+			other.button_pressed = false
+	if card == %CharactersCard:
+		_build_characters()
+	elif card == %SettingsCard:
+		_build_controls()
+	elif %CreditsList.get_child_count() == 0:
+		_build_credits()
+
+const PREVIEW_FPS := 6.0  # the big robot on the characters card (its own sheets: body_layers.gd preview)
+
+const ROW_HEIGHT := 56.0  # the characters card's rows and buttons
+const ROW_GAP := 8  # between every row, button and column of the card
+const ROW_WIDTH := 360.0  # a character's button, without its X
+const ELEMENT_ICON := 20.0  # a build's element icons: on its row, ELEMENT_ICON_BIG in the robot's window
+const ELEMENT_ICON_BIG := 28.0
+const ROW_PAD := 12  # inside a row, before its icons and between icons and name
+const SLOT_RIM := 3  # px of dark rim outside the bronze edge in Graphics/ui/slot.png
+
+# Characters card: the list on the left (pick one; X deletes it, after asking), New Character at its foot;
+# the chosen robot big on the right, its parts tinted as in the game, and Play under it
+func _build_characters() -> void:
+	for child in %CharactersBox.get_children():
+		child.queue_free()
+	%CharactersBox.add_theme_constant_override("separation", ROW_GAP)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", ROW_GAP)
+	%CharactersBox.add_child(left)
+	var group := ButtonGroup.new()
+	for id in Characters.ids():
+		var info := Characters.info(id)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", ROW_GAP)
+		left.add_child(row)
+		var pick := Button.new()
+		pick.toggle_mode = true
+		pick.button_group = group
+		pick.button_pressed = id == Characters.current
+		pick.custom_minimum_size = Vector2(ROW_WIDTH, ROW_HEIGHT)
+		pick.focus_mode = Control.FOCUS_NONE
+		var inside := HBoxContainer.new()  # room for all three element icons, so every name starts in line
+		inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		inside.add_theme_constant_override("separation", ROW_PAD)
+		inside.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		inside.offset_left = ROW_PAD
+		pick.add_child(inside)
+		var icons := _element_icons(info.elements, ELEMENT_ICON)
+		icons.custom_minimum_size.x = 3 * ELEMENT_ICON + 2 * 4
+		inside.add_child(icons)
+		var label := Label.new()
+		label.text = "%s:  level %d, depth %d" % [info.name, info.level, info.depth]
+		inside.add_child(label)
+		pick.pressed.connect(func():
+			Characters.use(id)
+			_build_characters())
+		row.add_child(pick)
+		var x := Button.new()
+		x.text = "X"
+		x.custom_minimum_size = Vector2(ROW_HEIGHT, ROW_HEIGHT)
+		x.focus_mode = Control.FOCUS_NONE
+		x.tooltip_text = "Delete %s" % info.name
+		x.pressed.connect(_ask_delete.bind(id, info.name))
+		row.add_child(x)
+	var add := Button.new()
+	add.text = "New Character"
+	add.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END  # at the bottom, level with Play (no spacer: it added a gap when full)
+	add.custom_minimum_size = Vector2(ROW_WIDTH + ROW_GAP + ROW_HEIGHT, ROW_HEIGHT)
+	add.focus_mode = Control.FOCUS_NONE
+	add.disabled = Characters.ids().size() >= Characters.MAX
+	add.tooltip_text = "Full: %d characters at most" % Characters.MAX if add.disabled else ""
+	add.pressed.connect(_ask_name)
+	left.add_child(add)
+
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", ROW_GAP)
+	%CharactersBox.add_child(right)
+	var stage := Panel.new()  # the robot's window: the item slot's frame, big
+	stage.theme_type_variation = &"EmptySlot"
+	var side := Characters.MAX * ROW_HEIGHT + (Characters.MAX - 1) * ROW_GAP  # as tall as a full list: Play lines up with New Character
+	stage.custom_minimum_size = Vector2(side, side)
+	stage.clip_contents = true
+	right.add_child(stage)
+	var frame: StyleBoxTexture = stage.get_theme_stylebox("panel").duplicate()
+	frame.set_expand_margin_all(SLOT_RIM)  # the slot art's dark rim goes outside, so its bronze edge lines up with the buttons'
+	stage.add_theme_stylebox_override("panel", frame)
+	if Characters.current != "":
+		var robot: Node2D = load("res://Character/_scripts/body_layers.gd").new()
+		robot.preview = true
+		robot.animation = &"idle"
+		robot.position = stage.custom_minimum_size / 2
+		stage.add_child(robot)
+		var tick := Timer.new()
+		tick.wait_time = 1.0 / PREVIEW_FPS
+		tick.autostart = true
+		tick.timeout.connect(func():
+			robot.frame = (robot.frame + 1) % 13)
+		stage.add_child(tick)
+		robot.frame = 0
+		var rename := Button.new()  # quiet text, floating in the window's top-right corner
+		rename.text = "Rename"
+		rename.flat = true
+		rename.focus_mode = Control.FOCUS_NONE
+		rename.add_theme_font_size_override("font_size", 16)
+		rename.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
+		rename.pressed.connect(func():
+			_menu_popup("Rename %s" % Stats.player_name, "Rename", func(new_name):
+				Stats.rename(new_name)
+				_build_characters(), true, Stats.player_name))
+		stage.add_child(rename)
+		var build := _element_icons(Characters.info(Characters.current).elements, ELEMENT_ICON_BIG)
+		build.position = Vector2(ROW_PAD, ROW_PAD)  # top-left corner, opposite Rename
+		stage.add_child(build)
+	var play := Button.new()
+	play.text = "Play"
+	play.custom_minimum_size = Vector2(0, ROW_HEIGHT)
+	play.disabled = Characters.current == ""
+	play.pressed.connect(func(): play_pressed.emit(randi()))
+	right.add_child(play)
+
+# A build's element icons in a row (Characters.ELEMENTS), each `size` px, named in its tooltip
+func _element_icons(elements: Array, size: float) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.alignment = BoxContainer.ALIGNMENT_BEGIN
+	row.add_theme_constant_override("separation", 4)
+	for element in elements:
+		var icon := TextureRect.new()
+		icon.texture = load("res://Graphics/icons/ui/element_%s.svg" % element)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.custom_minimum_size = Vector2(size, size)
+		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(icon)
+	return row
+
+# The small popup over the menu: `text`, an optional name field, and two buttons; `on_yes` gets the field's text
+func _menu_popup(text: String, yes: String, on_yes: Callable, with_field := false, field_text := "") -> void:
+	for child in %PopupRows.get_children():
+		child.queue_free()
+	var label := Label.new()
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = 336
+	%PopupRows.add_child(label)
+	var field := LineEdit.new()
+	if with_field:
+		field.max_length = 20
+		field.custom_minimum_size = Vector2(336, 48)
+		field.placeholder_text = "Name"
+		field.text = field_text
+		%PopupRows.add_child(field)
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 16)
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	%PopupRows.add_child(buttons)
+	var no := Button.new()
+	no.text = "Cancel"
+	no.custom_minimum_size = Vector2(160, 48)
+	no.focus_mode = Control.FOCUS_NONE
+	no.pressed.connect(%MenuPopup.hide)
+	buttons.add_child(no)
+	var ok := Button.new()
+	ok.text = yes
+	ok.custom_minimum_size = Vector2(160, 48)
+	ok.focus_mode = Control.FOCUS_NONE
+	var go := func(_t = ""):
+		if ok.disabled:
+			return
+		%MenuPopup.hide()
+		on_yes.call(field.text.strip_edges())
+	ok.pressed.connect(go)
+	buttons.add_child(ok)
+	if with_field:
+		ok.disabled = field_text == ""
+		field.text_changed.connect(func(t): ok.disabled = t.strip_edges() == "")
+		field.text_submitted.connect(go)
+	%MenuPopup.show()
+	if with_field:
+		field.grab_focus()
+		field.select_all()
+
+func _ask_name() -> void:
+	_menu_popup("New character", "Create", func(player_name):
+		Characters.create(player_name)
+		_build_characters(), true)
+
+func _ask_delete(id: String, player_name: String) -> void:
+	_menu_popup("Delete %s for good? Their level, skills, belt, belly and body parts are lost.\nThe home chest is shared and stays." % player_name,
+		"Delete", func(_t):
+			Characters.delete(id)
+			_build_characters())
 
 func show_menu(message: String) -> void:
 	%Message.text = message
@@ -172,6 +366,7 @@ func _show_keys() -> void:
 	%CloseInventory.tooltip_text = "Close (%s)" % Controls.key_text(&"inventory")
 	%CloseSkills.text = "Close (%s)" % Controls.key_text(&"skills")
 	_refresh_level()
+	_belt_shown = []  # the belt's key labels changed
 	_refresh_inventory()
 
 # states: [{learned, ready_in_ms, cooldown_ms, enough_energy}] in the same order as set_abilities
@@ -185,8 +380,13 @@ func update_abilities(states: Array) -> void:
 	%Abilities.visible = states.any(func(st): return st.learned)
 
 # The belt (bottom bar) and, while open, the inventory panel
+var _belt_shown := []  # what the belt last showed: rebuilt only when it changes (a coin pickup leaves it)
+
 func _refresh_inventory() -> void:
-	_fill_slots(slots, Inventory.BELT)
+	var belt := Inventory.slots(Inventory.BELT).map(func(st): return [st.id, st.n])
+	if belt != _belt_shown:
+		_belt_shown = belt
+		_fill_slots(slots, Inventory.BELT)
 	if not %InventoryPanel.visible:
 		return
 	_fill_slots(%BellyGrid, Inventory.BELLY)
@@ -204,15 +404,26 @@ func _refresh_inventory() -> void:
 	if not %Chest.visible:
 		return
 	var stashed := Inventory.all_items().filter(func(item): return Inventory.stashed(item) > 0)
-	for item: ItemData in stashed:
+	var parts := Inventory.stash_parts()
+	var counts := [0, 0, stashed.size()]  # per tab: Parts, Maps, Items
+	for entry in parts:
+		counts[_chest_tab_of(Inventory.get_item(entry.id))] += 1
+	for i in CHEST_TABS.size():
+		_chest_tabs[i].text = "%s  %d" % [CHEST_TABS[i], counts[i]]
+	_chest_tabs[_chest_tab].button_pressed = true
+	var shown := 0
+	for item: ItemData in stashed if _chest_tab == ITEMS_TAB else []:
 		var slot := _item_slot(item, Inventory.stashed(item))
 		slot.pressed.connect(func():  # to the belt or belly, as a pickup would go
 			_play_sounds({item: Inventory.take(item, -1 if Input.is_key_pressed(KEY_SHIFT) else 1)}))
 		slot.set_drag_forwarding(_slot_drag.bind(Inventory.CHEST, item.id), _can_drop.bind(Inventory.CHEST, null), _drop.bind(Inventory.CHEST, null))
 		%ChestGrid.add_child(slot)
-	var parts := Inventory.stash_parts()
-	for i in parts.size():  # body parts, one slot each; a click sends it to the belly
+		shown += 1
+	for i in parts.size():  # body parts and maps, one slot each; a click sends it to the belly
 		var item := Inventory.get_item(parts[i].id)
+		if _chest_tab_of(item) != _chest_tab:
+			continue
+		shown += 1
 		var slot := _item_slot(item, 1, "", parts[i].rolls)
 		slot.pressed.connect(func():
 			var free := Inventory.slots(Inventory.BELLY).find_custom(func(st): return st.id == &"")
@@ -221,10 +432,36 @@ func _refresh_inventory() -> void:
 		slot.set_drag_forwarding(_slot_drag.bind(Inventory.CHEST, i), _can_drop.bind(Inventory.CHEST, i), _drop.bind(Inventory.CHEST, i))
 		_right_click_destroys(slot, Inventory.CHEST, i)
 		%ChestGrid.add_child(slot)
-	for i in maxi(CHEST_SLOTS - stashed.size() - parts.size(), 0):
+	for i in maxi(CHEST_SLOTS - shown, 0):
 		var empty := _empty_slot()
 		empty.set_drag_forwarding(Callable(), _can_drop.bind(Inventory.CHEST, null), _drop.bind(Inventory.CHEST, null))
 		%ChestGrid.add_child(empty)
+
+# The chest's tabs, across its top row (the X sits at the right): only the view is split, the chest is one store
+func _build_chest_tabs() -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 0)  # side by side
+	row.position = Vector2(28, 28)  # 28 in from the side and top: the slots' bronze frames sit 28 in (25 margin + 3 px rim)
+	var group := ButtonGroup.new()
+	for i in CHEST_TABS.size():
+		var tab := Button.new()
+		tab.theme_type_variation = &"ChestTab"
+		tab.toggle_mode = true
+		tab.button_group = group
+		tab.focus_mode = Control.FOCUS_NONE
+		tab.custom_minimum_size = Vector2(96, 32)
+		tab.pressed.connect(func():
+			_chest_tab = i
+			_refresh_inventory())
+		row.add_child(tab)
+		_chest_tabs.append(tab)
+	%ChestCorner.add_child(row)
+
+# Which chest tab an item lives in
+func _chest_tab_of(item: ItemData) -> int:
+	if item is PartData:
+		return 0
+	return 1 if item.opens_map else ITEMS_TAB
 
 # Belt or belly slots. Belt: numbered for keys 1-4, a click uses it, an item at 0 keeps its slot dimmed.
 # Belly: at the home chest a click moves one to the chest, with the Transmuter open one into it, and back
@@ -259,6 +496,7 @@ func _fill_slots(container: Container, where: StringName) -> void:
 				button.pressed.connect(func():
 					var amount := -1 if Input.is_key_pressed(KEY_SHIFT) else 1
 					if %Chest.visible:
+						_chest_tab = _chest_tab_of(item)  # show where it went
 						_play_sounds({item: Inventory.move(where, i, Inventory.CHEST, null, amount)})
 					elif %Transmuter.visible or %MapTable.visible:  # belly <-> Transmuter or Map Table
 						var table := Inventory.TRANSMUTER if %Transmuter.visible else Inventory.MAP
@@ -415,7 +653,7 @@ func _slot_drag(_at: Vector2, where: StringName, key: Variant) -> Variant:
 func _can_drop(_at: Vector2, data: Variant, where: StringName, key: Variant) -> bool:
 	if not (data is Dictionary and data.has("where")):
 		return false
-	if _is_reroll(data, where, key):
+	if _is_reroll(data, where, key) or _modifies_map(data, where, key):
 		return true
 	if where == Inventory.CHEST:
 		return data.where != Inventory.CHEST
@@ -431,9 +669,19 @@ func _drop(_at: Vector2, data: Variant, where: StringName, key: Variant) -> void
 			&"shattered":
 				_play_stream(SHATTER_SOUND)
 		return
+	if _modifies_map(data, where, key):
+		if Inventory.modify_map(data.where, data.key, where, key):
+			_play_sounds({item: 1})
+		return
+	if where == Inventory.CHEST:
+		_chest_tab = _chest_tab_of(item)  # show where it went
 	var moved := Inventory.move(data.where, data.key, where, key)
 	if Inventory.CHEST in [where, data.where]:
 		_play_sounds({item: moved})
+
+# A Reroll Die or Map Modifier dragged onto a Depth Map
+func _modifies_map(data: Dictionary, where: StringName, key: Variant) -> bool:
+	return key != null and Inventory.can_modify_map(Inventory.item_at(data.where, data.key), where, key)
 
 # A Reroll Die dragged onto a body part (a chest slot with no key is the chest itself)
 func _is_reroll(data: Dictionary, where: StringName, key: Variant) -> bool:
@@ -472,6 +720,7 @@ func _item_slot(item: ItemData, count: int, key := "", rolls := {}) -> Button:
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS  # shrunk cleanly where the sheet has mipmaps (the tilted map card)
 	icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
 	slot.add_child(icon)
 	if key != "":
@@ -509,20 +758,7 @@ func _fill_map_details() -> void:
 	var item := Inventory.item_in(Inventory.MAP, 0)
 	if item == null:
 		return
-	var rolls := Inventory.rolls_at(Inventory.MAP, 0)
-	var lines := [[Inventory.full_name(item, rolls), &"Label"], ["Depth %d" % rolls.get("depth", 1), &"SkillText"]]
-	var mods := Inventory.roll_lines(rolls)
-	if mods.is_empty():
-		lines.append(["No modifiers", &"SkillText"])
-	for line in mods:
-		lines.append([line, &"Label"])
-	for line in lines:
-		var label := Label.new()
-		label.text = line[0]
-		label.theme_type_variation = line[1]
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		%MapDetails.add_child(label)
+	%MapDetails.add_child(MapCard.make(Inventory.rolls_at(Inventory.MAP, 0)))  # the map on the table: its card
 
 # The home icons (Shop, Transmuter, Map Table): shown only at home
 func show_home_icons(shown: bool) -> void:

@@ -11,6 +11,7 @@ extends Resource
 @export var tint := Color.WHITE               # light over the whole world
 @export var ambience: AudioStream            # quiet looping sound while in this world
 @export var mist_color := Color("cfbda8")     # the clouds past the edge of the map (their lightest shade)
+@export var card_tint := Color(0.69, 0.44, 0.125)  # a Depth Map's card frame in this theme (map_card.gd; bronze)
 @export var tree_chance := 0.04
 @export var tree_frames := Vector2i(0, 31)    # which frames of the tree sheet (0-15 oaks, 16-31 pines)
 @export var cone_tile := Vector2i(-1, -1)     # standing decoration that blocks; (-1, -1) for none
