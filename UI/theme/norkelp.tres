@@ -87,36 +87,37 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
-[sub_resource type="StyleBoxFlat" id="tab_normal"]
-bg_color = Color(0.1059, 0.0627, 0.0392, 0.6)
-border_width_bottom = 2
-border_color = Color(0.6235, 0.4627, 0.2863, 0.5)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-content_margin_left = 14.0
-content_margin_right = 14.0
+[sub_resource type="StyleBoxEmpty" id="inv_slot_focus"]
 
 [sub_resource type="StyleBoxFlat" id="tab_hover"]
+content_margin_left = 14.0
+content_margin_right = 14.0
 bg_color = Color(0.3216, 0.2235, 0.1412, 0.8)
 border_width_bottom = 2
 border_color = Color(0.6235, 0.4627, 0.2863, 1)
 corner_radius_top_left = 4
 corner_radius_top_right = 4
-content_margin_left = 14.0
-content_margin_right = 14.0
 
 [sub_resource type="StyleBoxFlat" id="tab_pressed"]
+content_margin_left = 14.0
+content_margin_right = 14.0
 bg_color = Color(0.3216, 0.2235, 0.1412, 1)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 3
 border_color = Color(0.6235, 0.4627, 0.2863, 1)
-border_blend = false
 corner_radius_top_left = 4
 corner_radius_top_right = 4
+
+[sub_resource type="StyleBoxFlat" id="tab_normal"]
 content_margin_left = 14.0
 content_margin_right = 14.0
+bg_color = Color(0.1059, 0.0627, 0.0392, 0.6)
+border_width_bottom = 2
+border_color = Color(0.6235, 0.4627, 0.2863, 0.5)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
 
 [sub_resource type="StyleBoxTexture" id="inv_slot"]
 texture = ExtResource("2_slot")
@@ -128,7 +129,20 @@ texture_margin_bottom = 6.0
 [sub_resource type="StyleBoxFlat" id="bar"]
 bg_color = Color(0.1059, 0.0627, 0.0392, 0.85)
 
-[sub_resource type="StyleBoxEmpty" id="inv_slot_focus"]
+[sub_resource type="StyleBoxFlat" id="slider_fill"]
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.6235, 0.4627, 0.2863, 1)
+
+[sub_resource type="StyleBoxFlat" id="slider_track"]
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.1059, 0.0627, 0.0392, 0.85)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.3216, 0.2235, 0.1412, 1)
 
 [sub_resource type="StyleBoxTexture" id="inv_slot_hover"]
 texture = ExtResource("2_slot")
@@ -206,21 +220,6 @@ border_width_bottom = 1
 border_color = Color(0.3216, 0.2235, 0.1412, 1)
 
 [sub_resource type="StyleBoxFlat" id="bar_fill"]
-bg_color = Color(0.6235, 0.4627, 0.2863, 1)
-
-[sub_resource type="StyleBoxFlat" id="slider_track"]
-content_margin_top = 4.0
-content_margin_bottom = 4.0
-bg_color = Color(0.1059, 0.0627, 0.0392, 0.85)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.3216, 0.2235, 0.1412, 1)
-
-[sub_resource type="StyleBoxFlat" id="slider_fill"]
-content_margin_top = 4.0
-content_margin_bottom = 4.0
 bg_color = Color(0.6235, 0.4627, 0.2863, 1)
 
 [sub_resource type="StyleBoxFlat" id="sidebar"]
@@ -328,8 +327,8 @@ Button/styles/pressed = SubResource("btn_pressed")
 ChestTab/base_type = &"Button"
 ChestTab/colors/font_color = Color(0.5569, 0.4588, 0.3608, 1)
 ChestTab/colors/font_hover_color = Color(0.8118, 0.7412, 0.6588, 1)
-ChestTab/colors/font_pressed_color = Color(0.9529, 0.8863, 0.7686, 1)
 ChestTab/colors/font_hover_pressed_color = Color(0.9529, 0.8863, 0.7686, 1)
+ChestTab/colors/font_pressed_color = Color(0.9529, 0.8863, 0.7686, 1)
 ChestTab/styles/focus = SubResource("inv_slot_focus")
 ChestTab/styles/hover = SubResource("tab_hover")
 ChestTab/styles/hover_pressed = SubResource("tab_pressed")
@@ -339,6 +338,9 @@ EmptySlot/base_type = &"Panel"
 EmptySlot/styles/panel = SubResource("inv_slot")
 FeedbackBar/base_type = &"PanelContainer"
 FeedbackBar/styles/panel = SubResource("bar")
+HSlider/styles/grabber_area = SubResource("slider_fill")
+HSlider/styles/grabber_area_highlight = SubResource("slider_fill")
+HSlider/styles/slider = SubResource("slider_track")
 HudLabel/base_type = &"Label"
 HudLabel/constants/outline_size = 6
 InvSlot/base_type = &"Button"
@@ -359,9 +361,6 @@ LineEdit/colors/font_color = Color(0.8118, 0.7412, 0.6588, 1)
 LineEdit/styles/normal = SubResource("line_edit")
 PanelStroke/base_type = &"Panel"
 PanelStroke/styles/panel = SubResource("panel_stroke")
-HSlider/styles/grabber_area = SubResource("slider_fill")
-HSlider/styles/grabber_area_highlight = SubResource("slider_fill")
-HSlider/styles/slider = SubResource("slider_track")
 ProgressBar/styles/background = SubResource("bar_bg")
 ProgressBar/styles/fill = SubResource("bar_fill")
 Sidebar/base_type = &"PanelContainer"

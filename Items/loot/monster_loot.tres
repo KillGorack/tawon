@@ -132,15 +132,15 @@ script = ExtResource("2_entry")
 item = ExtResource("53_karma")
 chance = 0.0005
 
-[sub_resource type="Resource" id="Entry_map_mod"]
-script = ExtResource("2_entry")
-item = ExtResource("55_map_mod")
-chance = 0.0033
-
 [sub_resource type="Resource" id="Entry_map"]
 script = ExtResource("2_entry")
 item = ExtResource("54_map")
 chance = 0.01
+
+[sub_resource type="Resource" id="Entry_map_mod"]
+script = ExtResource("2_entry")
+item = ExtResource("55_map_mod")
+chance = 0.0033
 
 [resource]
 script = ExtResource("1_table")

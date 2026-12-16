@@ -120,6 +120,7 @@ func _show_card(on: bool, button: Button, card: Control) -> void:
 	elif %CreditsList.get_child_count() == 0:
 		_build_credits()
 
+const MAP_ICON_SHADER := preload("res://UI/shaders/map_icon.gdshader")
 const PREVIEW_FPS := 6.0  # the big robot on the characters card (its own sheets: body_layers.gd preview)
 
 const ROW_HEIGHT := 56.0  # the characters card's rows and buttons
@@ -308,6 +309,8 @@ func show_menu(message: String) -> void:
 	%Message.text = message
 	menu.show()
 	hud.hide()
+	if %CharactersCard.visible:  # still open from before playing: show the robot as it is now
+		_build_characters()
 	%Play.grab_focus()
 
 # place_name and depth go in the minimap's top corners ("Ruins", "Depth 30"); home has no depth
@@ -717,6 +720,11 @@ func _item_slot(item: ItemData, count: int, key := "", rolls := {}) -> Button:
 	var icon := TextureRect.new()
 	icon.texture = item.icon()
 	icon.material = PartData.tint_material(Inventory.tint(rolls), Inventory.is_bespoke(rolls), Inventory.is_shattered(rolls))
+	var map_theme: WorldTheme = Inventory.map_theme(rolls) if item.opens_map else null
+	if map_theme:  # a Depth Map: its card's frame in its theme's colour, as on the full card
+		icon.material = ShaderMaterial.new()
+		icon.material.shader = MAP_ICON_SHADER
+		icon.material.set_shader_parameter("frame_color", map_theme.card_tint)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE

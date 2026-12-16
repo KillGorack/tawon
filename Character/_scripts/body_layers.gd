@@ -10,7 +10,6 @@ extends Node2D
 const SHEETS_DIR := "res://Graphics/spritesheets/grunch/"
 const PARTS := [&"core", &"left_leg", &"right_leg", &"claw_arm", &"weapon_arm", &"head"]  # bottom to top
 const ANIMATIONS := [&"run", &"run_shoot", &"idle", &"dash"]
-const STEEL := preload("res://Character/shaders/steel.gdshader")  # the bare robot (no part in a slot)
 const COLUMNS := 13
 const ROWS := 8
 
@@ -26,11 +25,9 @@ var frame := 0:
 			layer.frame = value
 
 var preview := false
-var _steel := ShaderMaterial.new()
 var _sheets := {}  # [animation, part] -> Texture2D: the robot's own parts
 
 func _ready() -> void:
-	_steel.shader = STEEL
 	for part in PARTS:
 		for anim in ANIMATIONS:
 			_sheets[[anim, part]] = load(SHEETS_DIR + "%s_%s_base.png" % [anim, part])
@@ -52,8 +49,7 @@ func _show_sheets() -> void:
 		var fitted := Inventory.item_in(Inventory.BODY, slot) as PartData
 		var sheet: Texture2D = null
 		var rolls := Inventory.rolls_at(Inventory.BODY, slot)
-		layer.material = PartData.tint_material(Inventory.tint(rolls), false, Inventory.is_shattered(rolls)) if fitted \
-			else _steel  # a slot with no part: the robot's own, in brushed steel
+		layer.material = PartData.tint_material(Inventory.tint(rolls), false, Inventory.is_shattered(rolls)) if fitted else null
 		if fitted:
 			sheet = {&"run": fitted.run_sheet, &"run_shoot": fitted.run_shoot_sheet, &"idle": fitted.idle_sheet,
 				&"dash": fitted.dash_sheet}[animation]

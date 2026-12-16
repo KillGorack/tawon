@@ -10,15 +10,21 @@ uniform vec4 glow_color : source_color = vec4(0.0);  // alpha 0 = no halo
 uniform float glow_radius = 5.0;  // in texels
 uniform bool grey = false;  // a shattered part: grey and faded, none of its own colour
 
+varying vec4 modulate;  // the node's modulate alone, without the texture
+
+void vertex() {
+	modulate = COLOR;
+}
+
 void fragment() {
 	vec4 tex = texture(TEXTURE, UV);
 	float light = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
 	vec3 tinted = tint_color.rgb * clamp(light / midtone, 0.0, 1.6);
 	tinted = mix(tinted, vec3(1.0), smoothstep(0.6, 1.0, light) * 0.35);
-	// COLOR comes in as the texture times the modulate: multiplying by it is part of the look
-	vec4 part = vec4(mix(tex.rgb, clamp(tinted, 0.0, 1.0), strength), tex.a) * COLOR;
+	// only the modulate: the render's own colour (copper or grey) never colours the tint
+	vec4 part = vec4(mix(tex.rgb, clamp(tinted, 0.0, 1.0), strength), tex.a) * modulate;
 	if (grey) {
-		part = vec4(vec3(light * 0.8), tex.a * COLOR.a * 0.4);
+		part = vec4(vec3(light * 0.8), tex.a * modulate.a * 0.4);
 	}
 	if (glow_color.a > 0.0) {
 		float near = 0.0;  // how close the part is: 1 next to it, 0 glow_radius away

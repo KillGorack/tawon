@@ -10,6 +10,7 @@ const SIZE := 36.0  # on-screen height in px, whatever the sheet's cell size
 const BEAM_SHADER := preload("res://Items/shaders/loot_beam.gdshader")
 const BEAM_WIDTH := 14.0  # a Bespoke part's beam of light, in px
 const BEAM_HEIGHT := 420.0
+const POOL_SIZE := Vector2(110.0, 55.0)  # where the beam lands: a glow on the floor, iso (2:1)
 const MAGNET_SPEED := 450.0
 @export var hop_height := 60.0
 @export var hop_seconds := 0.5
@@ -49,17 +50,19 @@ func _ready() -> void:
 # A beam of light up from it, in its prefix's colour (gold without one), fading in
 func _add_beam() -> void:
 	var color := Inventory.tint(rolls)
-	var beam := ColorRect.new()
-	beam.size = Vector2(BEAM_WIDTH, BEAM_HEIGHT)
-	beam.position = Vector2(-BEAM_WIDTH / 2, -BEAM_HEIGHT)
-	beam.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	beam.material = ShaderMaterial.new()
-	beam.material.shader = BEAM_SHADER
-	beam.material.set_shader_parameter("beam_color", Color(color, 1.0) if color.a > 0.0 else PartData.BESPOKE_GOLD)
-	add_child(beam)
-	move_child(beam, 0)  # behind the part
-	beam.modulate.a = 0.0
-	create_tween().tween_property(beam, "modulate:a", 1.0, 0.8)
+	for is_pool in [false, true]:  # the beam, then the pool of light it lands in
+		var beam := ColorRect.new()
+		beam.size = POOL_SIZE if is_pool else Vector2(BEAM_WIDTH, BEAM_HEIGHT)
+		beam.position = -POOL_SIZE / 2 if is_pool else Vector2(-BEAM_WIDTH / 2, -BEAM_HEIGHT)
+		beam.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		beam.material = ShaderMaterial.new()
+		beam.material.shader = BEAM_SHADER
+		beam.material.set_shader_parameter("beam_color", Color(color, 1.0) if color.a > 0.0 else PartData.BESPOKE_GOLD)
+		beam.material.set_shader_parameter("pool", is_pool)
+		add_child(beam)
+		move_child(beam, 0)  # behind the part
+		beam.modulate.a = 0.0
+		create_tween().tween_property(beam, "modulate:a", 1.0, 0.8)
 
 func _process(_delta: float) -> void:
 	var spin := int(Time.get_ticks_msec() / 1000.0 * SPIN_FPS) * _spin_dir + _spin_offset
