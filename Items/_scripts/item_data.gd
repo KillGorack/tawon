@@ -22,7 +22,9 @@ extends Resource
 @export var rerolls_parts := false  # a Reroll Die: one is spent dropped on a body part, rolling its stats anew (Inventory.reroll)
 @export var rerolls_grade := false  # with rerolls_parts: the part's grade (Stock/Tuned/Bespoke) is rolled anew too
 @export var adds_map_mod := false  # dropped on a Depth Map: adds one modifier it lacks (Inventory.modify_map)
+@export var socketable := false  # a gem: dropped on a body part, it fills one of its empty sockets (Inventory.socket)
 @export var opens_map := false  # a Depth Map: opened at the home Map Table (Inventory.MAP); its depth is in its rolls
+@export var glints := false  # on the floor, a bright glint sweeps across it now and then (loot_glint.gdshader)
 @export var light_color := Color(0, 0, 0, 0)  # glow on the floor; transparent = no light
 @export var sound: AudioStream  # played when it drops out of something, is picked up, used or moved to/from the home chest
 @export var sound_many: AudioStream  # instead of `sound` when more than one moves at once; empty = `sound`

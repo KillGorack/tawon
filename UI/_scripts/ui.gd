@@ -20,6 +20,10 @@ const TAB_TITLES := {&"attributes": "Attributes", &"core": "Passive", &"frost": 
 const TAB_COLORS := {&"attributes": Color("cfbda8"), &"core": Color("9f7649"), &"frost": Color(0.55, 0.82, 1.0), &"fire": Color(1.0, 0.5, 0.2), &"lightning": Color(0.75, 0.6, 1.0)}
 const FADE_SECONDS := 0.35  # to and from black, between screens
 const SLOT_SIZE := Vector2(72, 72)
+const SOCKET_TEXTURE := preload("res://Graphics/ui/socket.png")
+const SOCKETS_SPAN := 0.8  # of a body part's slot its sockets cover, while hovered
+const SOCKET_GEM := 0.7  # of the socket a gem fills (the socket's hole)
+const EMPTY_SOCKET_ALPHA := 0.5  # empty sockets, faded
 const SHATTER_SOUND := preload("res://Items/sounds/shatter.ogg")  # a reroll that broke the part
 const BODY_SLOT_SIZE := Vector2(112, 112)  # the body's slots, above the belly
 const CREDITS_FILE := "res://ATTRIBUTION.md"  # the one list of credits (exported with the game)
@@ -39,14 +43,17 @@ func _ready() -> void:
 	for pair in [[%Play, %CharactersCard], [%Settings, %SettingsCard], [%CreditsButton, %Credits]]:
 		pair[0].toggled.connect(_show_card.bind(pair[0], pair[1]))
 	Inventory.changed.connect(_refresh_inventory)
+	%MapDetails.custom_minimum_size = MapCard.SIZE  # room for the card from the start: the panels don't jump when a map is put down
 	Inventory.changed.connect(_refresh_shop)
 	%StoreAll.pressed.connect(func(): _play_sounds(Inventory.store_all()))
 	%Organize.pressed.connect(Inventory.organize)
 	_build_chest_tabs()
 	%Transmute.pressed.connect(func():
 		var recipe := Inventory.transmute()
-		if recipe:
-			_play_sounds({recipe.output: recipe.output_count}))
+		if recipe and recipe.output:
+			_play_sounds({recipe.output: recipe.output_count})
+		elif recipe:  # a part's gems destroyed
+			_play_stream(SHATTER_SOUND))
 	%ShopIcon.pressed.connect(shop_icon_pressed.emit)
 	%TransmuterIcon.pressed.connect(transmuter_icon_pressed.emit)
 	%MapIcon.pressed.connect(map_icon_pressed.emit)
@@ -433,7 +440,7 @@ func _refresh_inventory() -> void:
 			if free != -1:
 				_play_sounds({item: Inventory.move(Inventory.CHEST, i, Inventory.BELLY, free)}))
 		slot.set_drag_forwarding(_slot_drag.bind(Inventory.CHEST, i), _can_drop.bind(Inventory.CHEST, i), _drop.bind(Inventory.CHEST, i))
-		_right_click_destroys(slot, Inventory.CHEST, i)
+		_right_click_menu(slot, Inventory.CHEST, i)
 		%ChestGrid.add_child(slot)
 	for i in maxi(CHEST_SLOTS - shown, 0):
 		var empty := _empty_slot()
@@ -510,7 +517,7 @@ func _fill_slots(container: Container, where: StringName) -> void:
 			slot = button
 			slot.set_drag_forwarding(_slot_drag.bind(where, i), _can_drop.bind(where, i), _drop.bind(where, i))
 			if where == Inventory.BELLY:
-				_right_click_destroys(slot, where, i)
+				_right_click_menu(slot, where, i)
 		container.add_child(slot)
 
 # The body slots, placed like the robot (seen from behind: its left on the left); an empty slot
@@ -546,7 +553,7 @@ func _body_slot(i: int) -> Control:
 	if item:
 		slot = _item_slot(item, 1, "", Inventory.rolls_at(Inventory.BODY, i))
 		slot.set_drag_forwarding(_slot_drag.bind(Inventory.BODY, i), _can_drop.bind(Inventory.BODY, i), _drop.bind(Inventory.BODY, i))
-		_right_click_destroys(slot, Inventory.BODY, i)
+		_right_click_menu(slot, Inventory.BODY, i)
 	else:
 		slot = _empty_slot()
 		var label := _slot_label(SLOT_LABELS.get(part, ItemSlot.PART_NAMES[part].replace(" ", "\n")), Control.PRESET_CENTER)
@@ -618,12 +625,64 @@ func _stats_section(title: String, rows: Array) -> void:
 		section.add_child(line)
 	%StatsList.add_child(section)
 
-# A body part's or Depth Map's slot: right-click asks to destroy it
-func _right_click_destroys(slot: Control, where: StringName, key: Variant) -> void:
+# A body part's slot: right-click opens its menu (paint it, destroy it); a Depth Map's asks to destroy it
+func _right_click_menu(slot: Control, where: StringName, key: Variant) -> void:
 	if Inventory.item_at(where, key).keeps_rolls():
 		slot.gui_input.connect(func(event: InputEvent):
 			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
-				_ask_destroy(where, key))
+				if Inventory.item_at(where, key) is PartData:
+					_open_part_menu(where, key)
+				else:
+					_ask_destroy(where, key))
+
+enum PartMenu { RECOLOR, PLAIN, PREFIX_COLOR, DESTROY }
+
+# A body part's right-click menu, at the mouse: Recolor... (a colour picker), Plain (its own metal),
+# Prefix colour (back to it), Destroy... (asks first). A shattered part can only be destroyed.
+func _open_part_menu(where: StringName, key: Variant) -> void:
+	var rolls := Inventory.rolls_at(where, key)
+	var paintable := not Inventory.is_shattered(rolls)
+	var part_menu := PopupMenu.new()
+	part_menu.add_item("Recolor...", PartMenu.RECOLOR)
+	part_menu.add_item("Plain", PartMenu.PLAIN)
+	part_menu.add_item("Prefix colour", PartMenu.PREFIX_COLOR)
+	part_menu.add_separator()
+	part_menu.add_item("Destroy...", PartMenu.DESTROY)
+	part_menu.set_item_disabled(part_menu.get_item_index(PartMenu.RECOLOR), not paintable)
+	part_menu.set_item_disabled(part_menu.get_item_index(PartMenu.PLAIN), not paintable or Inventory.tint(rolls).a == 0.0)
+	part_menu.set_item_disabled(part_menu.get_item_index(PartMenu.PREFIX_COLOR), not paintable or not rolls.has("color"))
+	part_menu.id_pressed.connect(_part_menu_chosen.bind(where, key))
+	part_menu.popup_hide.connect(part_menu.queue_free)
+	add_child(part_menu)
+	part_menu.popup(Rect2i(Vector2i(get_viewport().get_mouse_position()), Vector2i.ZERO))
+
+func _part_menu_chosen(id: int, where: StringName, key: Variant) -> void:
+	match id:
+		PartMenu.RECOLOR:
+			_open_recolor(where, key)
+		PartMenu.PLAIN:
+			Inventory.set_color(where, key, Color(1, 1, 1, 0))
+		PartMenu.PREFIX_COLOR:
+			Inventory.set_color(where, key, null)
+		PartMenu.DESTROY:
+			_ask_destroy(where, key)
+
+# A colour picker by the mouse for the body part at where/key: the part takes each colour as it is picked
+func _open_recolor(where: StringName, key: Variant) -> void:
+	var panel := PopupPanel.new()
+	var picker := ColorPicker.new()
+	picker.edit_alpha = false
+	picker.sampler_visible = false
+	picker.color_modes_visible = false
+	picker.presets_visible = false
+	picker.can_add_swatches = false
+	var tint := Inventory.tint(Inventory.rolls_at(where, key))
+	picker.color = Color(tint, 1.0) if tint.a > 0.0 else Color.WHITE
+	picker.color_changed.connect(func(color: Color): Inventory.set_color(where, key, color))
+	panel.add_child(picker)
+	panel.popup_hide.connect(panel.queue_free)
+	add_child(panel)
+	panel.popup(Rect2i(Vector2i(get_viewport().get_mouse_position()), Vector2i.ZERO))
 
 var _to_destroy := {}  # {where, key} of the part the warning asks about
 
@@ -647,16 +706,19 @@ func _slot_drag(_at: Vector2, where: StringName, key: Variant) -> Variant:
 	var preview := TextureRect.new()
 	preview.texture = item.icon()
 	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	preview.custom_minimum_size = SLOT_SIZE * 0.8
+	preview.size = SLOT_SIZE * 0.8
+	preview.position = -preview.size / 2  # centred on the pointer, so the item is what's aimed
 	preview.modulate = Color(1, 1, 1, 0.8)
-	set_drag_preview(preview)
+	var holder := Control.new()  # the preview's corner sits on the pointer: the icon is offset inside it
+	holder.add_child(preview)
+	set_drag_preview(holder)
 	_dragged = {where = where, key = key}
 	return _dragged
 
 func _can_drop(_at: Vector2, data: Variant, where: StringName, key: Variant) -> bool:
 	if not (data is Dictionary and data.has("where")):
 		return false
-	if _is_reroll(data, where, key) or _modifies_map(data, where, key):
+	if _is_reroll(data, where, key) or _modifies_map(data, where, key) or _sockets(data, where, key):
 		return true
 	if where == Inventory.CHEST:
 		return data.where != Inventory.CHEST
@@ -676,6 +738,10 @@ func _drop(_at: Vector2, data: Variant, where: StringName, key: Variant) -> void
 		if Inventory.modify_map(data.where, data.key, where, key):
 			_play_sounds({item: 1})
 		return
+	if _sockets(data, where, key):
+		if Inventory.socket(data.where, data.key, where, key):
+			_play_sounds({item: 1})
+		return
 	if where == Inventory.CHEST:
 		_chest_tab = _chest_tab_of(item)  # show where it went
 	var moved := Inventory.move(data.where, data.key, where, key)
@@ -685,6 +751,10 @@ func _drop(_at: Vector2, data: Variant, where: StringName, key: Variant) -> void
 # A Reroll Die or Map Modifier dragged onto a Depth Map
 func _modifies_map(data: Dictionary, where: StringName, key: Variant) -> bool:
 	return key != null and Inventory.can_modify_map(Inventory.item_at(data.where, data.key), where, key)
+
+# A gem dragged onto a body part with an empty socket
+func _sockets(data: Dictionary, where: StringName, key: Variant) -> bool:
+	return key != null and Inventory.can_socket(Inventory.item_at(data.where, data.key), where, key)
 
 # A Reroll Die dragged onto a body part (a chest slot with no key is the chest itself)
 func _is_reroll(data: Dictionary, where: StringName, key: Variant) -> bool:
@@ -731,6 +801,8 @@ func _item_slot(item: ItemData, count: int, key := "", rolls := {}) -> Button:
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS  # shrunk cleanly where the sheet has mipmaps (the tilted map card)
 	icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
 	slot.add_child(icon)
+	if item is PartData:
+		_add_sockets(slot, item as PartData, rolls)
 	if key != "":
 		slot.add_child(_slot_label(key, Control.PRESET_TOP_LEFT))
 	if item.stack_size > 1:
@@ -836,6 +908,52 @@ func _play_stream(stream: AudioStream) -> void:
 	player.finished.connect(player.queue_free)
 	add_child(player)
 	player.play()
+
+# A body part's gem sockets, shown only while its slot is hovered: centered over the slot, filling
+# SOCKETS_SPAN of it, two to a row, always the size of a 2x2 grid. Empty sockets faded.
+func _add_sockets(slot: Control, part: PartData, rolls: Dictionary) -> void:
+	var count: int = PartData.SOCKETS.get(part.part, 0)
+	if count == 0 or Inventory.is_shattered(rolls):
+		return
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.hide()
+	var grid := GridContainer.new()
+	grid.columns = mini(count, 2)
+	grid.add_theme_constant_override("h_separation", 0)
+	grid.add_theme_constant_override("v_separation", 0)
+	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.add_child(grid)
+	var gems := Inventory.gems(rolls)
+	for i in count:
+		var socket := TextureRect.new()
+		socket.texture = SOCKET_TEXTURE
+		socket.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		socket.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		socket.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if i < gems.size():
+			var gem := TextureRect.new()
+			gem.texture = Inventory.get_item(gems[i]).icon()
+			gem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			gem.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			gem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var inset := (1.0 - SOCKET_GEM) / 2.0  # in the socket's hole
+			gem.anchor_left = inset
+			gem.anchor_top = inset
+			gem.anchor_right = 1.0 - inset
+			gem.anchor_bottom = 1.0 - inset
+			socket.add_child(gem)
+		else:
+			socket.modulate.a = EMPTY_SOCKET_ALPHA
+		grid.add_child(socket)
+	slot.add_child(center)
+	slot.mouse_entered.connect(func():
+		var side := minf(slot.size.x, slot.size.y) * SOCKETS_SPAN / 2.0  # sized to the slot as it is now
+		for socket: Control in grid.get_children():
+			socket.custom_minimum_size = Vector2(side, side)
+		center.show())
+	slot.mouse_exited.connect(center.hide)
 
 func _slot_label(text: String, corner: Control.LayoutPreset) -> Label:
 	var label := Label.new()

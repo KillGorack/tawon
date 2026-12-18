@@ -132,9 +132,27 @@ func full_name(item: ItemData, rolls: Dictionary) -> String:
 	var text := "%s %s" % [_affixes[rolls.prefix].prefix, item.display_name]
 	return text + " " + _affixes[rolls.suffix].suffix if rolls.has("suffix") else text
 
-# A body part's tint: its prefix's colour (transparent: none)
+# A body part's tint: the colour picked for it (set_color), else its prefix's (transparent: none, plain)
 func tint(rolls: Dictionary) -> Color:
+	return rolls.color if rolls.has("color") else prefix_color(rolls)
+
+# Its prefix's colour, whatever it is painted (its name is shown in it)
+func prefix_color(rolls: Dictionary) -> Color:
 	return _affixes[rolls.prefix].color if rolls.has("prefix") else Color(1, 1, 1, 0)
+
+# Paints the body part at where/key (places as item_at): a colour, transparent for plain (its own metal),
+# or null for its prefix's colour again. Looks only: stats never change.
+func set_color(where: StringName, key, color: Variant) -> void:
+	var rolls := rolls_at(where, key).duplicate()
+	if color == null:
+		rolls.erase("color")
+	else:
+		rolls.color = color
+	if where == CHEST:
+		_stash_parts[key].rolls = rolls
+	else:
+		_slots[where][key].rolls = rolls
+	_changed()
 
 # A body part's rolled stats as they read: prefix first ("+24 max life", "+2% attack speed")
 func roll_lines(rolls: Dictionary) -> PackedStringArray:
@@ -367,6 +385,9 @@ func reroll(from: StringName, from_key, where: StringName, key) -> StringName:
 	if die.rerolls_grade and not shatters and randf() < CRACK_CHANCE:
 		var doubled: String = ["prefix_value", "suffix_value", "inherent_value"].filter(func(k): return rolls.has(k)).pick_random()
 		rolls[doubled] *= 2.0
+	for kept in ["gems", "color"]:  # socketed gems stay in; its paint stays on
+		if old.has(kept):
+			rolls[kept] = old[kept]
 	if where == CHEST:
 		_stash_parts[key].rolls = rolls
 	else:
@@ -374,6 +395,33 @@ func reroll(from: StringName, from_key, where: StringName, key) -> StringName:
 	_spend(from, from_key, die)
 	_changed()
 	return &"shattered" if shatters else &"rerolled"
+
+# The gems socketed in a body part (ids, in socket order); its other sockets are empty
+func gems(rolls: Dictionary) -> Array:
+	return rolls.get("gems", [])
+
+# Whether `item` is a gem that fits the body part at where/key: one with an empty socket, not shattered
+func can_socket(item: ItemData, where: StringName, key) -> bool:
+	var part := item_at(where, key) as PartData
+	if item == null or not item.socketable or part == null or is_shattered(rolls_at(where, key)):
+		return false
+	return gems(rolls_at(where, key)).size() < PartData.SOCKETS.get(part.part, 0)
+
+# Spends the gem at from/from_key into the next empty socket of the body part at where/key (as can_socket).
+# Only a craft bench recipe takes it out again.
+func socket(from: StringName, from_key, where: StringName, key) -> bool:
+	var gem := item_at(from, from_key)
+	if not can_socket(gem, where, key):
+		return false
+	var rolls := rolls_at(where, key).duplicate()
+	rolls.gems = gems(rolls) + [gem.id]
+	if where == CHEST:
+		_stash_parts[key].rolls = rolls
+	else:
+		_slots[where][key].rolls = rolls
+	_spend(from, from_key, gem)
+	_changed()
+	return true
 
 # Whether `item` does something dropped on the Depth Map at where/key: the Reroll Die (d6) rerolls its
 # modifiers, a Map Modifier adds one while it has fewer than MAP_MOD_MAX
@@ -446,13 +494,31 @@ func slot_for(where: StringName, item: ItemData) -> int:
 func transmuter_recipe() -> RecipeData:
 	return _transmuter_match()[0]
 
-# [recipe or null, batches]
+# [recipe or null, batches, the cell of the part it empties (RecipeData.empties_sockets) or -1]
 func _transmuter_match() -> Array:
 	var have := {}
-	for s: Stack in _slots[TRANSMUTER]:
+	var socketed := []  # cells holding a body part with gems in it
+	for i in TRANSMUTER_SLOTS:
+		var s: Stack = _slots[TRANSMUTER][i]
 		if s.id != &"":
 			have[s.id] = have.get(s.id, 0) + s.n
+			if not gems(s.rolls).is_empty():
+				socketed.append(i)
 	for recipe in _recipes:
+		if recipe.empties_sockets:  # one batch, for exactly one socketed part (left out of the count)
+			if socketed.size() != 1:
+				continue
+			var part_id: StringName = _slots[TRANSMUTER][socketed[0]].id
+			var rest := have.duplicate()
+			rest[part_id] -= 1
+			if rest[part_id] == 0:
+				rest.erase(part_id)
+			var wants := {}
+			for item in recipe.inputs:
+				wants[item.id] = wants.get(item.id, 0) + 1
+			if rest.keys().size() == wants.keys().size() and wants.keys().all(func(id): return rest.get(id, 0) >= wants[id]):
+				return [recipe, 1, socketed[0]]
+			continue
 		var needs := {}
 		for item in recipe.inputs:
 			needs[item.id] = needs.get(item.id, 0) + 1
@@ -460,8 +526,8 @@ func _transmuter_match() -> Array:
 			continue
 		var batches: int = needs.keys().map(func(id): return have[id] / needs[id]).min()
 		if batches > 0:
-			return [recipe, batches]
-	return [null, 0]
+			return [recipe, batches, -1]
+	return [null, 0, -1]
 
 # The Transmuter's cells -> as many of their recipe's output as they make (what is left over stays);
 # the recipe, or null if none matched
@@ -477,7 +543,12 @@ func transmute() -> RecipeData:
 				var n := mini(left, s.n)
 				s.n -= n
 				left -= n
+	if found[2] >= 0:  # the part's gems are destroyed; the part stays
+		_slots[TRANSMUTER][found[2]].rolls.erase("gems")
 	_tidy(TRANSMUTER)
+	if recipe.output == null:
+		_changed()
+		return recipe
 	var made: int = recipe.output_count * found[1]
 	var fits := _put_in(TRANSMUTER, recipe.output, made)
 	_put(recipe.output, made - fits)  # no room left in the cells: carried instead
@@ -735,6 +806,11 @@ func _valid_rolls(rolls: Dictionary, item: ItemData) -> Dictionary:
 		return rolls
 	if not item is PartData:
 		return {}
+	if rolls.has("color") and not rolls.color is Color:
+		rolls.erase("color")
+	if rolls.has("gems"):
+		rolls.gems = rolls.gems.filter(func(id): return _items.has(StringName(id))).map(func(id): return StringName(id)) \
+			.slice(0, PartData.SOCKETS.get((item as PartData).part, 0))
 	if is_shattered(rolls):
 		return rolls
 	if rolls.has("prefix") and _affixes.has(rolls.prefix) and _affixes.has(rolls.get("suffix", rolls.prefix)):

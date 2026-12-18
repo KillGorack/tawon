@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://Items/_scripts/loot_table.gd" id="1_table"]
 [ext_resource type="Script" path="res://Items/_scripts/loot_entry.gd" id="2_entry"]
 [ext_resource type="Resource" path="res://Items/data/coin_gold.tres" id="3_gold"]
-[ext_resource type="Resource" path="res://Items/data/gem_citrine.tres" id="4_citrine"]
+[ext_resource type="Resource" path="res://Items/data/gem_amethyst.tres" id="4_amethyst"]
 [ext_resource type="Resource" path="res://Items/data/gem_topaz.tres" id="5_topaz"]
 
 [sub_resource type="Resource" id="Entry_gold"]
@@ -12,16 +12,16 @@ item = ExtResource("3_gold")
 chance = 0.8
 max_amount = 2
 
-[sub_resource type="Resource" id="Entry_citrine"]
+[sub_resource type="Resource" id="Entry_amethyst"]
 script = ExtResource("2_entry")
-item = ExtResource("4_citrine")
-chance = 0.2
+item = ExtResource("4_amethyst")
+chance = 0.15
 
 [sub_resource type="Resource" id="Entry_topaz"]
 script = ExtResource("2_entry")
 item = ExtResource("5_topaz")
-chance = 0.1
+chance = 0.15
 
 [resource]
 script = ExtResource("1_table")
-entries = Array[ExtResource("2_entry")]([SubResource("Entry_gold"), SubResource("Entry_citrine"), SubResource("Entry_topaz")])
+entries = Array[ExtResource("2_entry")]([SubResource("Entry_gold"), SubResource("Entry_amethyst"), SubResource("Entry_topaz")])

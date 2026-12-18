@@ -40,8 +40,8 @@ func _make_custom_tooltip(_for_text: String) -> Object:
 	else:
 		card.add_child(lines)
 	var name_line := _line(Inventory.full_name(item, rolls), &"SkillName")
-	var tint := Inventory.tint(rolls)
-	if tint.a > 0.0:  # the name in the part's colour
+	var tint := Inventory.prefix_color(rolls)
+	if tint.a > 0.0:  # the name in its prefix's colour, however it is painted
 		name_line.add_theme_color_override("font_color", tint.lerp(Color.WHITE, 0.25))
 	lines.add_child(name_line)
 	if item is PartData:
@@ -64,6 +64,10 @@ func _make_custom_tooltip(_for_text: String) -> Object:
 		if rolls.has("inherent") and i == stats.size() - 1:  # the inherent stat, last, in gold
 			stat_line.add_theme_color_override("font_color", PartData.BESPOKE_GOLD)
 		lines.add_child(stat_line)
+	if item is PartData and PartData.SOCKETS.has(item.part) and not Inventory.is_shattered(rolls):
+		var names := Inventory.gems(rolls).map(func(id): return Inventory.get_item(id).display_name)
+		names.resize(PartData.SOCKETS[item.part])
+		lines.add_child(_line("Sockets: " + ", ".join(names.map(func(n): return n if n else "empty")), &"SkillText"))
 	if rolls.has("level"):
 		lines.add_child(_line("Item level %d" % rolls.level, &"SkillText"))
 	return card

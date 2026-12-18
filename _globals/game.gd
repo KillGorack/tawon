@@ -18,13 +18,6 @@ const MENU_MUSIC := preload("res://Audio/music/old_tower_inn.ogg")
 const HOME_MUSIC := preload("res://Audio/music/bards_tale.ogg")
 const LEVEL_UP_SOUND := preload("res://Audio/sfx/level_up.ogg")
 
-const BITE_DAMAGE := 25
-# How the monsters grow with depth (depth 1 = the first values)
-const FIRST_MONSTERS := 6
-const MONSTERS_PER_DEPTH := 3
-const MAX_MONSTERS := 45
-const FIRST_MONSTER_HEALTH := 3.0  # one shot at depth 1
-const MONSTER_HEALTH_PER_DEPTH := 1.5
 # Each monster rolls a grade (normal / lieutenant / veteran by their chances at the depth) and maybe a
 # skin; bosses only come with packs
 const GRADES_DIR := "res://Character/grades/"
@@ -240,8 +233,8 @@ func _open_map() -> void:
 func _build(world_seed: int) -> void:
 	var depth := Stats.world_depth()
 	var monsters := {
-		count = mini(FIRST_MONSTERS + MONSTERS_PER_DEPTH * (depth - 1), MAX_MONSTERS),
-		health = FIRST_MONSTER_HEALTH + MONSTER_HEALTH_PER_DEPTH * (depth - 1),
+		count = DifficultyRamp.current().monster_count(depth),
+		health = DifficultyRamp.current().health(depth),
 		grades = _grades_at(depth),
 		skins = Stats.load_all(SKINS_DIR),
 		packs = 1 + (depth - FIRST_PACK_DEPTH) / DEPTHS_PER_EXTRA_PACK if depth >= FIRST_PACK_DEPTH else 0,
@@ -256,7 +249,7 @@ func _build(world_seed: int) -> void:
 	monsters.count = roundi(monsters.count * MapMod.product(mods, &"monster_count"))
 	monsters.health *= MapMod.product(mods, &"monster_health")
 	tanks.health *= MapMod.product(mods, &"monster_health")
-	monsters.speed = MapMod.product(mods, &"monster_speed")
+	monsters.speed = DifficultyRamp.current().speed(depth) * MapMod.product(mods, &"monster_speed")
 	monsters.packs += int(MapMod.sum(mods, &"extra_packs"))
 	monsters.pack_size += Vector2i.ONE * int(MapMod.sum(mods, &"extra_minions"))
 	tanks.count += int(MapMod.sum(mods, &"extra_tanks"))
@@ -344,7 +337,7 @@ func _on_player_bitten(from: Vector2, attacker) -> void:
 		return
 	if not world.player.hurt(from):
 		return
-	var damage := BITE_DAMAGE * Stats.damage_taken(&"physical") * MapMod.product(Stats.map_mods, &"monster_damage")
+	var damage := DifficultyRamp.current().damage(Stats.world_depth()) * Stats.damage_taken(&"physical") * MapMod.product(Stats.map_mods, &"monster_damage")
 	if world.player.is_shielded():
 		damage *= 1.0 - _reduction(&"frost_aegis")
 	if world.player.is_riposting():  # takes some away, and arcs lightning back at the attacker

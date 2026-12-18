@@ -16,6 +16,7 @@ extends ItemData
 @export var inherent_min := 0.0  # (no depth growth)
 @export var inherent_max := 0.0
 
+const SOCKETS := {"head": 4, "core": 4, "weapon_arm": 4, "claw_arm": 4, "left_leg": 4, "right_leg": 4}  # gem sockets per part
 const JEWELLERY := ["cogpiece", "sprocket"]  # parts with no sheets, not dropped as random body parts
 const TINT_SHADER := preload("res://Items/shaders/part_tint.gdshader")
 const BESPOKE_GOLD := Color(1.0, 0.78, 0.25)  # a Bespoke part's icon glow and popup

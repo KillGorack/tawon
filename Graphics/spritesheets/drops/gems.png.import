@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dhex14ruof5mh"
-path="res://.godot/imported/gemstones.png-8ce7715e91dbad28c91dda68efdd13e7.ctex"
+uid="uid://cog2eh2spll2w"
+path="res://.godot/imported/gems.png-148a7ef011f2e184b11bfe3c3eaa76c4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Graphics/spritesheets/drops/gemstones.png"
-dest_files=["res://.godot/imported/gemstones.png-8ce7715e91dbad28c91dda68efdd13e7.ctex"]
+source_file="res://Graphics/spritesheets/drops/gems.png"
+dest_files=["res://.godot/imported/gems.png-148a7ef011f2e184b11bfe3c3eaa76c4.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

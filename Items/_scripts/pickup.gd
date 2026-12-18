@@ -8,6 +8,7 @@ signal collected(item: ItemData, item_level: int, rolls: Dictionary)
 const SPIN_FPS := 20.0
 const SIZE := 36.0  # on-screen height in px, whatever the sheet's cell size
 const BEAM_SHADER := preload("res://Items/shaders/loot_beam.gdshader")
+const GLINT_SHADER := preload("res://Items/shaders/loot_glint.gdshader")
 const BEAM_WIDTH := 14.0  # a Bespoke part's beam of light, in px
 const BEAM_HEIGHT := 420.0
 const POOL_SIZE := Vector2(110.0, 55.0)  # where the beam lands: a glow on the floor, iso (2:1)
@@ -36,6 +37,8 @@ func _ready() -> void:
 		sprite.hframes = 1
 		sprite.vframes = 1
 		sprite.scale = Vector2.ONE * SIZE / item.ground_texture.get_height()
+	if item.glints:
+		_add_glint()
 	light.color = item.light_color
 	light.enabled = item.light_color.a > 0.0
 	if item.keeps_rolls():
@@ -46,6 +49,17 @@ func _ready() -> void:
 			_click_only = true
 	_spin_dir = [-1, 1].pick_random()
 	_spin_offset = randi() % item.columns
+
+# The glint across it (ItemData.glints), at its own moment
+func _add_glint() -> void:
+	sprite.material = ShaderMaterial.new()
+	sprite.material.shader = GLINT_SHADER
+	var atlas := sprite.texture as AtlasTexture
+	if atlas:  # one frame of a sheet: the sweep spans just that frame
+		var sheet := atlas.atlas.get_size()
+		sprite.material.set_shader_parameter("region", Vector4(atlas.region.position.x / sheet.x,
+			atlas.region.position.y / sheet.y, atlas.region.size.x / sheet.x, atlas.region.size.y / sheet.y))
+	sprite.material.set_shader_parameter("phase", randf() * 100.0)  # any start: the shader wraps it
 
 # A beam of light up from it, in its prefix's colour (gold without one), fading in
 func _add_beam() -> void:

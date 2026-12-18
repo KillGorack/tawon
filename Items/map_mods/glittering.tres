@@ -6,7 +6,7 @@
 [ext_resource type="Resource" path="res://Items/data/coin_silver.tres" id="3_coin_silver"]
 [ext_resource type="Resource" path="res://Items/data/coin_gold.tres" id="4_coin_gold"]
 [ext_resource type="Resource" path="res://Items/data/coin_crown.tres" id="5_coin_crown"]
-[ext_resource type="Resource" path="res://Items/data/gem_citrine.tres" id="6_gem_citrine"]
+[ext_resource type="Resource" path="res://Items/data/gem_amethyst.tres" id="6_gem_amethyst"]
 [ext_resource type="Resource" path="res://Items/data/gem_topaz.tres" id="7_gem_topaz"]
 [ext_resource type="Resource" path="res://Items/data/gem_emerald.tres" id="8_gem_emerald"]
 [ext_resource type="Resource" path="res://Items/data/gem_sapphire.tres" id="9_gem_sapphire"]
@@ -19,5 +19,5 @@ id = &"glittering"
 display_name = "Glittering"
 about = "+25% monster health; coins and gems 3 times as often"
 monster_health = 1.25
-boost_items = Array[ExtResource("1_item")]([ExtResource("2_coin_bronze"), ExtResource("3_coin_silver"), ExtResource("4_coin_gold"), ExtResource("5_coin_crown"), ExtResource("6_gem_citrine"), ExtResource("7_gem_topaz"), ExtResource("8_gem_emerald"), ExtResource("9_gem_sapphire"), ExtResource("10_gem_ruby"), ExtResource("11_gem_diamond")])
+boost_items = Array[ExtResource("1_item")]([ExtResource("2_coin_bronze"), ExtResource("3_coin_silver"), ExtResource("4_coin_gold"), ExtResource("5_coin_crown"), ExtResource("6_gem_amethyst"), ExtResource("7_gem_topaz"), ExtResource("8_gem_emerald"), ExtResource("9_gem_sapphire"), ExtResource("10_gem_ruby"), ExtResource("11_gem_diamond")])
 boost = 3.0

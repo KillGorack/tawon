@@ -29,6 +29,7 @@ const IMMUNE_DAMAGE := 0.2
 const IMMUNE_LOOT_ROLLS := 2
 const CHILL_TINT := Color(1.2, 1.8, 3.0)  # pushed over 1 so dark monsters read icy blue
 const GLOW := preload("res://Graphics/glow.tres")
+const SHOW_NUMBERS := true  # TEMPORARY (balancing): life, bite damage and speed over the name
 
 var grade: MonsterGrade  # empty = as it comes
 var skin: MonsterSkin    # empty = its own colours
@@ -59,6 +60,15 @@ func _ready() -> void:
 	health_bar.title = display_name
 	for element in immune:
 		health_bar.tags.append(IMMUNITIES[element])
+	_show_numbers()
+
+# TEMPORARY (balancing): its numbers over its name (SHOW_NUMBERS); the bite before the player's resistance
+func _show_numbers() -> void:
+	if not SHOW_NUMBERS:
+		return
+	var bite: float = DifficultyRamp.current().damage(Stats.world_depth()) * MapMod.product(Stats.map_mods, &"monster_damage")
+	health_bar.debug_line = "Life %d/%d  Bite %d  Speed %d (x%.2f)" % [ceili(health), ceili(max_health), roundi(bite), roundi(_base_speed), speed_scale]
+	health_bar.queue_redraw()
 
 # Damage of an element plus any added elemental damage ({element: damage}), each cut by an immunity to
 # it (and maybe a chill: slow_percent of its speed for chill_seconds); dies at 0 health
@@ -74,6 +84,7 @@ func hit(damage: float, slow_percent := 0.0, chill_seconds := 0.0, element := &"
 	damaged.emit(minf(damage, health))
 	health -= damage
 	health_bar.set_fraction(health / max_health)
+	_show_numbers()
 	_stun_until = Time.get_ticks_msec() + int(hit_stun * (grade.hit_stun if grade else 1.0) * 1000)
 	if slow_percent > 0.0:
 		_slow = clampf(slow_percent / 100.0, 0.0, 0.9)

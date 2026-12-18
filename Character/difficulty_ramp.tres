@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DifficultyRamp" format=3 uid="uid://b2hnvao4wo6ye"]
+
+[ext_resource type="Script" uid="uid://d1a7auscnkjom" path="res://Character/_scripts/difficulty_ramp.gd" id="1_ramp"]
+
+[resource]
+script = ExtResource("1_ramp")
+max_monsters = 70
+health_per_depth = 0.125
+damage_growth = 0.01
+speed_per_depth = 0.001
+max_speed = 3.0

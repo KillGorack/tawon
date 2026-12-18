@@ -15,6 +15,7 @@ const TAG_SIZE := 13  # the lines under the name (immunities)
 var title := ""
 var title_color := Color.WHITE
 var title_glows := false  # pulses (a boss)
+var debug_line := ""  # TEMPORARY (balancing): a monster's numbers, over its name
 var tags: Array = []  # [text, colour] lines between the name and the bar, smaller
 var _fraction := 1.0
 var _hovered := false
@@ -55,3 +56,9 @@ func _draw() -> void:
 		if title_glows:
 			color = color.lerp(Color.WHITE, 0.25 + 0.25 * sin(Time.get_ticks_msec() / 1000.0 * GLOW_SPEED))
 		draw_string(font, at, title, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE, color)
+		baseline -= NAME_SIZE + 2
+	if debug_line:
+		var debug_width := font.get_string_size(debug_line, HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE).x
+		var debug_at := Vector2(-debug_width / 2, baseline)
+		draw_string_outline(font, debug_at, debug_line, HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE, NAME_OUTLINE, BACK)
+		draw_string(font, debug_at, debug_line, HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_SIZE, Color.WHITE)
