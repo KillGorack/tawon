@@ -6,6 +6,7 @@ extends Button
 const PART_NAMES := {&"head": "Head", &"core": "Core", &"weapon_arm": "Weapon arm", &"claw_arm": "Claw arm",
 	&"left_leg": "Left leg", &"right_leg": "Right leg", &"cogpiece": "Cogpiece", &"sprocket": "Sprocket"}
 
+const GEM_PLACES := {"arms": "In an arm", "legs": "In a leg", "head": "In the head", "core": "In the core"}
 const ICON_SIZE := Vector2(96, 96)  # a body part's icon on its popup
 
 var item: ItemData
@@ -54,6 +55,11 @@ func _make_custom_tooltip(_for_text: String) -> Object:
 		lines.add_child(part_line)
 	if item.about != "":
 		lines.add_child(_line(item.about, &"SkillText"))
+	if item is GemData:  # what it does socketed in each kind of part
+		for kind in ["arms", "legs", "head", "core"]:
+			var stat: StringName = item.get(kind + "_stat")
+			var does := Inventory.gem_bonus_text([stat, item.get(kind + "_value")]) if stat != &"" else "nothing"
+			lines.add_child(_line("%s: %s" % [GEM_PLACES[kind], does], &"SkillText" if stat == &"" else &"Label"))
 	if rolls.has("depth"):  # a Depth Map: its depth, then its modifiers (as stat lines)
 		lines.add_child(_line("Depth %d" % rolls.depth, &"Label"))
 	if Inventory.is_shattered(rolls):
@@ -68,6 +74,11 @@ func _make_custom_tooltip(_for_text: String) -> Object:
 		var names := Inventory.gems(rolls).map(func(id): return Inventory.get_item(id).display_name)
 		names.resize(PartData.SOCKETS[item.part])
 		lines.add_child(_line("Sockets: " + ", ".join(names.map(func(n): return n if n else "empty")), &"SkillText"))
+		var totals := {}  # stat -> amount: what its gems add, the same gem's summed
+		for bonus in Inventory.gem_bonuses(item as PartData, rolls):
+			totals[bonus[0]] = totals.get(bonus[0], 0.0) + bonus[1]
+		for stat in totals:
+			lines.add_child(_line(Inventory.gem_bonus_text([stat, totals[stat]]), &"Label"))
 	if rolls.has("level"):
 		lines.add_child(_line("Item level %d" % rolls.level, &"SkillText"))
 	return card

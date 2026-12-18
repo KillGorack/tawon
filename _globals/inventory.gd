@@ -400,6 +400,46 @@ func reroll(from: StringName, from_key, where: StringName, key) -> StringName:
 func gems(rolls: Dictionary) -> Array:
 	return rolls.get("gems", [])
 
+# What the gems socketed in a body part add: [stat, amount] each (GemData.bonus_in); none in a shattered one
+func gem_bonuses(part: PartData, rolls: Dictionary) -> Array:
+	var list := []
+	if part == null or is_shattered(rolls):
+		return list
+	for id in gems(rolls):
+		var gem := _items[id] as GemData
+		if gem and not gem.bonus_in(part.part).is_empty():
+			list.append(gem.bonus_in(part.part))
+	return list
+
+# A gem's bonus as it reads: "+10 max life", "5% of hits turned to fire", "+1 to Frost Genius"
+func gem_bonus_text(bonus: Array) -> String:
+	var stat: String = bonus[0]
+	if _affixes.has(bonus[0]):
+		return _affixes[bonus[0]].text(bonus[1])
+	if stat.begins_with("convert_"):
+		return "%d%% of hits turned to %s" % [roundi(bonus[1] * 100), stat.trim_prefix("convert_")]
+	if stat.begins_with("skill_") and Stats.skill(StringName(stat.trim_prefix("skill_"))):
+		return "%+d to %s" % [roundi(bonus[1]), Stats.skill(StringName(stat.trim_prefix("skill_"))).display_name]
+	return "%s %+.2f" % [stat, bonus[1]]
+
+# Dying: each gem socketed in a worn part breaks with `chance` (gone, its socket empty again); the gems broken
+func break_gems(chance: float) -> Array[ItemData]:
+	var broken: Array[ItemData] = []
+	for s: Stack in _slots[BODY]:
+		var kept := []
+		for id in gems(s.rolls):
+			if randf() < chance:
+				broken.append(_items[id])
+			else:
+				kept.append(id)
+		if kept.size() == gems(s.rolls).size():
+			continue
+		s.rolls = s.rolls.duplicate()
+		s.rolls.gems = kept
+	if not broken.is_empty():
+		_changed()
+	return broken
+
 # Whether `item` is a gem that fits the body part at where/key: one with an empty socket, not shattered
 func can_socket(item: ItemData, where: StringName, key) -> bool:
 	var part := item_at(where, key) as PartData
@@ -835,6 +875,8 @@ func _push_gear() -> void:
 			for key in ["suffix", "inherent"]:
 				if s.rolls.has(key):
 					bonuses.append([s.rolls[key], s.rolls[key + "_value"], _affixes[s.rolls[key]].percent])
+			for bonus in gem_bonuses(_items[s.id] as PartData, s.rolls):
+				bonuses.append([bonus[0], bonus[1], _affixes[bonus[0]].percent if _affixes.has(bonus[0]) else false])
 	if bonuses != _gear_pushed:  # stats only change with the body parts
 		_gear_pushed = bonuses
 		Stats.set_gear(bonuses)

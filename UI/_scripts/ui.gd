@@ -583,7 +583,7 @@ func _refresh_stats() -> void:
 	offense.append(["Damage per hit", "%.1f" % n.damage])
 	var per_hit: float = n.damage
 	for element in n.added:
-		offense.append(["Added %s damage" % {&"fire": "fire", &"frost": "cold", &"lightning": "lightning"}[element], "%.1f" % n.added[element]])
+		offense.append(["Added %s damage" % {&"physical": "physical", &"fire": "fire", &"frost": "cold", &"lightning": "lightning"}[element], "%.1f" % n.added[element]])
 		per_hit += n.added[element]
 	offense.append_array([
 		["Attacks per second", "%.2f" % (1.0 / n.cooldown)],
@@ -601,6 +601,7 @@ func _refresh_stats() -> void:
 		["Max energy", "%d" % roundi(Stats.value(&"max_energy"))],
 		["Energy regen", "%.1f /s" % Stats.value(&"energy_regen")],
 		["Move speed", "%d" % roundi(Stats.value(&"speed"))],
+		["Dash speed", "%d" % roundi(Stats.value(&"dash_distance") / maxf(Stats.value(&"dash_seconds"), Player.MIN_DASH_SECONDS))],
 		["Pickup range", "%d" % roundi(Stats.value(&"magnet_range"))],
 		["Potion cooldown", "%.1f s" % Stats.value(&"potion_cooldown")]])
 

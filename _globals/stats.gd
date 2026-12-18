@@ -6,7 +6,8 @@ extends Node
 ## ATTRIBUTE_POINTS_PER_LEVEL attribute points (spent in the "attributes" tab: Vitality, Energy, Strength, Agility).
 ## Equipped body parts add their rolled stats (set_gear), and can add levels to skills: "skills_<tab>"
 ## (e.g. skills_frost) and "skills_all" (every tab but attributes), for skills with at least one point,
-## also past max_level.
+## also past max_level. Gems socketed in them add their stats the same way (GemData), and "skill_<id>"
+## adds levels to that one skill.
 ## The current depth is kept too, so a run picks up where it was (also after dying), and the selected attack.
 ## Saved to save_path on every change.
 
@@ -35,6 +36,10 @@ const BASE := {
 	&"resist_fire": 0.0,
 	&"resist_lightning": 0.0,
 	&"potion_cooldown": 2.0,  # seconds before another potion of the same kind (life / energy) works
+	&"convert_physical": 0.0,  # share of each hit turned into that element (gems in the arms: GemData)
+	&"convert_fire": 0.0,
+	&"convert_frost": 0.0,
+	&"convert_lightning": 0.0,
 }
 const SKILLS_DIR := "res://Skills/data/"
 const WEAPONS_DIR := "res://Weapons/settings/"
@@ -43,6 +48,7 @@ const ATTRIBUTES := &"attributes"  # the tab whose points come from ATTRIBUTE_PO
 const ATTRIBUTE_POINTS_PER_LEVEL := 5
 const TAB_UNLOCK_LEVEL := {ATTRIBUTES: 1, &"core": 2, &"frost": 5, &"fire": 5, &"lightning": 5}  # all elements open together: pick one
 const MAX_RESIST := 75.0  # %
+const CONVERTS := [&"physical", &"fire", &"frost", &"lightning"]  # elements a hit can be turned into (convert_<element>)
 const ADDED_DAMAGE := {&"fire": &"fire_damage", &"frost": &"cold_damage", &"lightning": &"lightning_damage"}  # element -> stat
 const TIER_LEVEL := {1: 1, 2: 10, 3: 20}  # level a tier of skills opens at (once its tab is open)
 const XP_FIRST_LEVEL := 100
@@ -111,6 +117,14 @@ func add_xp(amount: int) -> void:
 		leveled_up.emit(level)
 	_changed()
 
+# Dying: `share` of the XP this level takes is lost, down to the level's start and no further (a level is
+# never lost); the XP lost
+func lose_xp(share: float) -> int:
+	var lost := mini(xp, roundi(xp_to_next() * share))
+	xp -= lost
+	_changed()
+	return lost
+
 # Up (-1) or down (+1)
 func change_depth(step: int) -> void:
 	depth = maxi(1, depth + step)
@@ -140,7 +154,7 @@ func bonus_levels(skill: SkillData) -> int:
 		return 0
 	var total := 0.0
 	for bonus in _gear:
-		if bonus[0] == &"skills_all" or bonus[0] == StringName("skills_" + skill.tab):
+		if bonus[0] in [&"skills_all", StringName("skills_" + skill.tab), StringName("skill_" + skill.id)]:
 			total += bonus[1]
 	return roundi(total)
 
@@ -212,9 +226,18 @@ func attack_numbers(w: WeaponSettings) -> Dictionary:
 	var cooldown := value(w.stat(&"cooldown"))
 	if w.attack_speed_applies:
 		cooldown /= value(&"attack_speed")
+	var damage := value(w.stat(&"damage")) * power(w) * value(&"damage")
+	var added := added_damage()
+	var own := w.element if w.element != &"" else &"physical"
+	var left := 1.0  # of the hit still its own element: gems in the arms turn shares into theirs
+	for element in CONVERTS:
+		var share := minf(value(StringName("convert_" + element)), left) if element != own else 0.0  # into its own: nothing
+		if share > 0.0:
+			added[element] = added.get(element, 0.0) + damage * share
+			left -= share
 	return {
-		damage = value(w.stat(&"damage")) * power(w) * value(&"damage"),
-		added = added_damage(),
+		damage = damage * left,
+		added = added,
 		cooldown = cooldown,
 		energy = cost(w),
 		radius = value(w.stat(&"radius")),

@@ -351,14 +351,28 @@ func _on_player_bitten(from: Vector2, attacker) -> void:
 		_die_in_map.call_deferred()
 	elif life <= 0:
 		_leave.call_deferred("Play to return to depth %d." % Stats.depth,
-			"Depth %d  -  %d coins found" % [Stats.depth, coins_this_world])
+			"Depth %d  -  %d coins found" % [Stats.depth, coins_this_world] + _pay_for_death())
+
+# What dying costs (DifficultyRamp's Death): some XP, never a level, and each worn gem may break (more
+# likely when there was no XP into the level left to lose); the death screen's lines for it ("" for nothing lost)
+func _pay_for_death() -> String:
+	var ramp := DifficultyRamp.current()
+	var lines := PackedStringArray()
+	var gem_break := ramp.death_gem_break_at_zero if Stats.xp == 0 else ramp.death_gem_break
+	var lost := Stats.lose_xp(ramp.death_xp_loss)
+	if lost > 0:
+		lines.append("%d XP lost" % lost)
+	var broken := Inventory.break_gems(gem_break)
+	if not broken.is_empty():
+		lines.append("Shattered: " + ", ".join(broken.map(func(gem): return gem.display_name)))
+	return "\n" + "\n".join(lines) if not lines.is_empty() else ""
 
 # Dying in a map: home, the map lost (the stitched path is as it was), life full again
 func _die_in_map() -> void:
 	_busy = true
 	world.process_mode = Node.PROCESS_MODE_DISABLED
 	await ui.fade_out(1.0)
-	await ui.show_death("Map depth %d  -  %d coins found" % [Stats.map_depth, coins_this_world])
+	await ui.show_death("Map depth %d  -  %d coins found" % [Stats.map_depth, coins_this_world] + _pay_for_death())
 	life = _max_life()
 	_show_life()
 	_go_home()

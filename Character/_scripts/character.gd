@@ -31,8 +31,11 @@ var _dash_velocity := Vector2.ZERO
 var _dash_left := 0.0
 var _dash_seconds := 0.0
 
+const MIN_DASH_SECONDS := 0.04  # however fast Dash gets (dash_seconds bonuses): close to a blink, never instant
+
 # Lunges `distance` px along `direction` over `seconds`, playing the dash animation (walls stop it)
 func dash(direction: Vector2, distance: float, seconds: float) -> void:
+	seconds = maxf(seconds, MIN_DASH_SECONDS)
 	path.clear()
 	face(direction)
 	_dash_velocity = direction * distance / seconds
