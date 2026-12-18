@@ -29,7 +29,7 @@ const IMMUNE_DAMAGE := 0.2
 const IMMUNE_LOOT_ROLLS := 2
 const CHILL_TINT := Color(1.2, 1.8, 3.0)  # pushed over 1 so dark monsters read icy blue
 const GLOW := preload("res://Graphics/glow.tres")
-const SHOW_NUMBERS := true  # TEMPORARY (balancing): life, bite damage and speed over the name
+const SHOW_NUMBERS := false  # TEMPORARY (balancing): life, bite damage and speed over the name
 
 var grade: MonsterGrade  # empty = as it comes
 var skin: MonsterSkin    # empty = its own colours

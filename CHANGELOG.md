@@ -1,5 +1,50 @@
 # Changelog
 
+## 1.0.2
+
+### Characters
+- Up to **six characters**, each with its own level, skills, belt and body parts.
+- The home chest and the shop are shared by all of them.
+- The character screen shows your robot in its current parts and colours.
+
+### Depth Maps
+- Maps are shown as **cards**: art of the map's world and layout, its theme, its modifiers and its depth.
+- A map keeps its layout, so the card shows the world you'll get.
+- New loot: the **Map Modifier**. Drop it on a map to add a random modifier, up to 5 per map.
+- The **Reroll Die** also rerolls a map's modifiers.
+- The Map Table no longer changes size when you put a map down.
+
+### Gems
+- New art for all six gems: **Amethyst, Topaz, Emerald, Sapphire, Ruby and Diamond**. Amethyst replaces Citrine.
+- Gems glint on the floor every few seconds.
+- All gems are equally rare and worth 1250 each.
+- The Transmuter's gem recipes are gone.
+
+### Sockets
+- Every body part has **4 sockets**. Drag a gem onto a part to socket it, and hover the part to see its sockets.
+- What a gem does depends on the part it sits in:
+  - **Arms:** part of every hit becomes the gem's element (Amethyst lightning, Ruby fire, Diamond frost, Emerald physical), 5% per gem.
+  - **Legs:** movement (dash energy, dash time, dash distance, move speed, dash cooldown).
+  - **Head:** Lightning Genius, Frost Genius or Fire skill levels.
+  - **Core:** life steal, max life, resistances, life regen, energy regen or max energy.
+- A gem's popup lists what it does in each kind of part. A part's popup lists what its gems add.
+- Socketing is permanent. **Waypin + Key + the part** in the Transmuter destroys its gems and empties its sockets.
+
+### Dash
+- New stat: **Dash time**. It rolls on parts and comes from Rubies in the legs. Enough of it makes the dash nearly a teleport.
+- The stats page shows your **Dash speed**.
+
+### Paint
+- **Right-click a body part** for a menu: Recolor (a colour picker), Plain (bare metal), Prefix colour (back to normal) or Destroy. Paint never changes stats, and the part's name keeps its prefix colour.
+
+### Balance
+- Monsters get tougher the deeper you go. Health grows faster, and **bites now hurt more** deeper down.
+- **Dying costs XP**, but never a level: once the bar is empty, it stays empty.
+- **Dying may shatter socketed gems** on your worn parts: 2% each, or 5% if your XP bar was already empty. Gems in parts in your belly or the chest are safe.
+
+### Screen
+- A dragged item is centred on the pointer.
+
 ## 1.0.1
 
 ### Lightning
