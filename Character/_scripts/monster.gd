@@ -34,6 +34,7 @@ const SHOW_NUMBERS := false  # TEMPORARY (balancing): life, bite damage and spee
 var grade: MonsterGrade  # empty = as it comes
 var skin: MonsterSkin    # empty = its own colours
 var immune: Array[StringName] = []  # keys of IMMUNITIES (set before it enters the tree)
+var bite: Array[StringName] = []  # elements its bite (or shell) is split between, evenly: its immunities, a minion its boss's; empty = physical
 
 var health := 3.0
 var max_health := 3.0

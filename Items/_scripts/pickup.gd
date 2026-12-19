@@ -39,6 +39,8 @@ func _ready() -> void:
 		sprite.scale = Vector2.ONE * SIZE / item.ground_texture.get_height()
 	if item.glints:
 		_add_glint()
+	if item.beams:
+		_add_beam()
 	light.color = item.light_color
 	light.enabled = item.light_color.a > 0.0
 	if item.keeps_rolls():

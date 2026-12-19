@@ -5,13 +5,12 @@
 [resource]
 script = ExtResource("1_affix")
 stat = &"skills_all"
-notes = "Levels added to every skill that has at least one point (not attributes); can go past 10. Flat whole levels: 1 = +1. cap: in levels."
+notes = "Levels added to every skill that has at least one point (not attributes); can go past 10. Flat whole levels: 1 = +1. cap: in levels (2 on a cogpiece or sprocket: jewellery_cap). Prefix only, and half as likely as other stats (weight): it adds to every passive, the resistances too."
 label = "to all skills"
 prefix = "Masterful"
-suffix = "of Mastery"
 prefix_min = 1
 prefix_max = 1
-suffix_min = 1
-suffix_max = 1
 color = Color(0.54765457, 0.47103333, 0.25920978, 1)
 cap = 4.0
+weight = 0.5
+jewellery_cap = 2.0

@@ -1,12 +1,13 @@
 [gd_resource type="Resource" script_class="PartData" format=3]
 
 [ext_resource type="Script" path="res://Items/_scripts/part_data.gd" id="1_part"]
-[ext_resource type="Texture2D" path="res://Graphics/spritesheets/grunch/head_base_spin.png" id="2_spin"]
-[ext_resource type="AudioStream" path="res://Items/sounds/ding.ogg" id="3_sound"]
-[ext_resource type="Texture2D" path="res://Graphics/spritesheets/grunch/run_head_base.png" id="4_run"]
-[ext_resource type="Texture2D" path="res://Graphics/spritesheets/grunch/run_shoot_head_base.png" id="5_shoot"]
-[ext_resource type="Texture2D" path="res://Graphics/spritesheets/grunch/idle_head_base.png" id="6_idle"]
-[ext_resource type="Texture2D" path="res://Graphics/spritesheets/grunch/dash_head_base.png" id="7_dash"]
+[ext_resource type="Texture2D" path="res://Graphics/spritesheets/grunch/head_base/spin.png" id="2_spin"]
+[ext_resource type="AudioStream" path="res://Items/sounds/clink.ogg" id="3_sound"]
+[ext_resource type="Texture2D" path="res://Graphics/spritesheets/grunch/head_base/run.png" id="4_run"]
+[ext_resource type="Texture2D" path="res://Graphics/spritesheets/grunch/head_base/run_shoot.png" id="5_shoot"]
+[ext_resource type="Texture2D" path="res://Graphics/spritesheets/grunch/head_base/idle.png" id="6_idle"]
+[ext_resource type="Texture2D" path="res://Graphics/spritesheets/grunch/head_base/dash.png" id="7_dash"]
+[ext_resource type="Texture2D" path="res://Graphics/spritesheets/grunch/head_base/cast_buff.png" id="7_cast"]
 
 [ext_resource type="Resource" path="res://Items/affixes/skills_all.tres" id="9_inherent"]
 [ext_resource type="Script" uid="uid://cggvprob7cdwi" path="res://Items/_scripts/affix_data.gd" id="20_affix"]
@@ -18,6 +19,7 @@ run_sheet = ExtResource("4_run")
 run_shoot_sheet = ExtResource("5_shoot")
 idle_sheet = ExtResource("6_idle")
 dash_sheet = ExtResource("7_dash")
+cast_buff_sheet = ExtResource("7_cast")
 inherents = Array[ExtResource("20_affix")]([ExtResource("9_inherent")])
 inherent_min = 1
 inherent_max = 2

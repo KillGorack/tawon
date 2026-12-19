@@ -6,14 +6,10 @@ extends Node
 const DIR := "user://characters/"
 const LAST_FILE := "user://characters.cfg"
 const MAX := 6
-const OLD_PROGRESS := "user://progress.cfg"  # a save from before characters: copied in as FIRST_NAME
-const OLD_INVENTORY := "user://inventory.cfg"
-const FIRST_NAME := "Grunch"
 
 var current := ""  # the folder of the character in use; "" = none yet
 
 func _ready() -> void:
-	_copy_old_save()
 	var last := ConfigFile.new()
 	last.load(LAST_FILE)
 	var id: String = last.get_value("characters", "last", "")
@@ -77,17 +73,3 @@ func delete(id: String) -> void:
 	DirAccess.remove_absolute(DIR + id)
 	if id == current:
 		use(ids()[0] if not ids().is_empty() else "")
-
-# Once: a save from before characters becomes character 1, and its chest and shop the shared ones.
-# The old files are copied, not moved, so they stay as they were.
-func _copy_old_save() -> void:
-	if DirAccess.dir_exists_absolute(DIR) or not FileAccess.file_exists(OLD_PROGRESS):
-		return
-	DirAccess.make_dir_recursive_absolute(DIR + "1")
-	var progress := ConfigFile.new()
-	progress.load(OLD_PROGRESS)
-	progress.set_value("progress", "name", FIRST_NAME)
-	progress.save(DIR + "1/progress.cfg")
-	if FileAccess.file_exists(OLD_INVENTORY):
-		DirAccess.copy_absolute(OLD_INVENTORY, DIR + "1/inventory.cfg")
-		DirAccess.copy_absolute(OLD_INVENTORY, Inventory.STASH_PATH)

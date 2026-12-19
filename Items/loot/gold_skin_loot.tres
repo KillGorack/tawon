@@ -5,6 +5,10 @@
 [ext_resource type="Resource" path="res://Items/data/coin_gold.tres" id="3_gold"]
 [ext_resource type="Resource" path="res://Items/data/gem_amethyst.tres" id="4_amethyst"]
 [ext_resource type="Resource" path="res://Items/data/gem_topaz.tres" id="5_topaz"]
+[ext_resource type="Resource" path="res://Items/data/gem_emerald.tres" id="6_emerald"]
+[ext_resource type="Resource" path="res://Items/data/gem_sapphire.tres" id="7_sapphire"]
+[ext_resource type="Resource" path="res://Items/data/gem_ruby.tres" id="8_ruby"]
+[ext_resource type="Resource" path="res://Items/data/gem_diamond.tres" id="9_diamond"]
 
 [sub_resource type="Resource" id="Entry_gold"]
 script = ExtResource("2_entry")
@@ -15,13 +19,33 @@ max_amount = 2
 [sub_resource type="Resource" id="Entry_amethyst"]
 script = ExtResource("2_entry")
 item = ExtResource("4_amethyst")
-chance = 0.15
+chance = 0.05
 
 [sub_resource type="Resource" id="Entry_topaz"]
 script = ExtResource("2_entry")
 item = ExtResource("5_topaz")
-chance = 0.15
+chance = 0.05
+
+[sub_resource type="Resource" id="Entry_emerald"]
+script = ExtResource("2_entry")
+item = ExtResource("6_emerald")
+chance = 0.05
+
+[sub_resource type="Resource" id="Entry_sapphire"]
+script = ExtResource("2_entry")
+item = ExtResource("7_sapphire")
+chance = 0.05
+
+[sub_resource type="Resource" id="Entry_ruby"]
+script = ExtResource("2_entry")
+item = ExtResource("8_ruby")
+chance = 0.05
+
+[sub_resource type="Resource" id="Entry_diamond"]
+script = ExtResource("2_entry")
+item = ExtResource("9_diamond")
+chance = 0.05
 
 [resource]
 script = ExtResource("1_table")
-entries = Array[ExtResource("2_entry")]([SubResource("Entry_gold"), SubResource("Entry_amethyst"), SubResource("Entry_topaz")])
+entries = Array[ExtResource("2_entry")]([SubResource("Entry_gold"), SubResource("Entry_amethyst"), SubResource("Entry_topaz"), SubResource("Entry_emerald"), SubResource("Entry_sapphire"), SubResource("Entry_ruby"), SubResource("Entry_diamond")])

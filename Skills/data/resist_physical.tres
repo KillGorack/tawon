@@ -5,12 +5,12 @@
 [resource]
 script = ExtResource("1_skill")
 id = &"resist_physical"
-display_name = "Physical Resistance"
+display_name = "Defence"
 description = "Take less damage from bites and blows."
 tab = &"core"
 tier = 1
 sort_order = 6
 stat = &"resist_physical"
-stat_label = "% physical resistance"
+stat_label = "% defence"
 per_level = 5.0
 percent = false

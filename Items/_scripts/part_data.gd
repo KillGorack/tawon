@@ -11,6 +11,7 @@ extends ItemData
 @export var run_shoot_sheet: Texture2D
 @export var idle_sheet: Texture2D
 @export var dash_sheet: Texture2D
+@export var cast_buff_sheet: Texture2D
 @export var inherents: Array[AffixData] = []  # a Bespoke part's own extra stat: one of these, at random,
                                               # rolled from inherent_min to inherent_max
 @export var inherent_min := 0.0  # (no depth growth)

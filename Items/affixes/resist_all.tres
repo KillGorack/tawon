@@ -1,11 +1,17 @@
-[gd_resource type="Resource" script_class="AffixData" format=3]
+[gd_resource type="Resource" script_class="AffixData" format=3 uid="uid://cwrpomyouborj"]
 
-[ext_resource type="Script" path="res://Items/_scripts/affix_data.gd" id="1_affix"]
+[ext_resource type="Script" uid="uid://cggvprob7cdwi" path="res://Items/_scripts/affix_data.gd" id="1_affix"]
 
 [resource]
 script = ExtResource("1_affix")
 stat = &"resist_all"
-notes = "Added to every resistance (physical, ice, fire, lightning). Type 5 for 5% less (not 0.05). All resistances together stop at 75%. Only a Bespoke cogpiece's inherent stat (inherent_only): its range is set on the cogpiece."
+notes = "Added to every resistance (Defence, ice, fire, lightning). Type 5 for 5% more (not 0.05). Kept small: it counts four times. Also a Bespoke cogpiece's inherent stat (its range is set on the cogpiece)."
 label = "% all resistances"
-step = 1
-inherent_only = true
+prefix = "Waterproof"
+suffix = "of the Iceberg"
+prefix_min = 1
+prefix_max = 3
+suffix_min = 1
+suffix_max = 2
+color = Color(1, 0.55, 0.15, 1)
+cap = 10

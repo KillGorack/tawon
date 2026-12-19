@@ -26,6 +26,7 @@ extends Resource
 @export var item_level := 0  # added to the item level of the parts it drops
 @export var boost_items: Array[ItemData] = []  # these drop `boost` times as often (0: never)
 @export var boost := 1.0
+@export var experience := 1.0  # times the XP monsters give
 
 static func product(mods: Array, field: StringName) -> float:
 	var total := 1.0

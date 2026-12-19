@@ -32,7 +32,7 @@ const BASE := {
 	&"cold_damage": 0.0,
 	&"lightning_damage": 0.0,
 	&"resist_physical": 0.0, # % less damage of each type (capped at MAX_RESIST)
-	&"resist_ice": 0.0,
+	&"resist_frost": 0.0,
 	&"resist_fire": 0.0,
 	&"resist_lightning": 0.0,
 	&"potion_cooldown": 2.0,  # seconds before another potion of the same kind (life / energy) works
@@ -48,6 +48,7 @@ const ATTRIBUTES := &"attributes"  # the tab whose points come from ATTRIBUTE_PO
 const ATTRIBUTE_POINTS_PER_LEVEL := 5
 const TAB_UNLOCK_LEVEL := {ATTRIBUTES: 1, &"core": 2, &"frost": 5, &"fire": 5, &"lightning": 5}  # all elements open together: pick one
 const MAX_RESIST := 75.0  # %
+const MIN_RESIST := -100.0  # %: at worst double damage
 const CONVERTS := [&"physical", &"fire", &"frost", &"lightning"]  # elements a hit can be turned into (convert_<element>)
 const ADDED_DAMAGE := {&"fire": &"fire_damage", &"frost": &"cold_damage", &"lightning": &"lightning_damage"}  # element -> stat
 const TIER_LEVEL := {1: 1, 2: 10, 3: 20}  # level a tier of skills opens at (once its tab is open)
@@ -62,6 +63,7 @@ var xp := 0
 var points := 0  # skill points; attribute points are attribute_points()
 var depth := 1  # the stitched path's: kept whatever maps are played
 var max_depth := 1
+var seeds := {}  # the stitched path's worlds: depth -> world seed, so going back is the same world
 var map_depth := 0  # a Depth Map being played: its depth (0: the stitched path); not saved
 var map_mods: Array = []  # and its modifiers (MapMod)
 
@@ -101,9 +103,14 @@ func load_all(dir: String) -> Array:
 func value(stat: StringName) -> float:
 	return _values[stat]
 
-# Share of damage of one type that gets through (1.0 = all of it): type is physical, ice, fire or lightning
+# A resistance in use, in %: the gear's, less the ramp's penalty at this depth, at most MAX_RESIST and at
+# least MIN_RESIST (below 0: more damage). type is physical (Defence), ice, fire or lightning
+func resistance(type: StringName) -> float:
+	return clampf(value(StringName("resist_" + type)) - DifficultyRamp.current().resist_penalty(world_depth()), MIN_RESIST, MAX_RESIST)
+
+# Share of damage of one type that gets through (1.0 = all of it, 2.0 = double)
 func damage_taken(type: StringName) -> float:
-	return 1.0 - minf(value(StringName("resist_" + type)), MAX_RESIST) / 100.0
+	return 1.0 - resistance(type) / 100.0
 
 func xp_to_next() -> int:
 	return roundi(XP_FIRST_LEVEL * pow(XP_GROWTH, level - 1))
@@ -130,6 +137,18 @@ func change_depth(step: int) -> void:
 	depth = maxi(1, depth + step)
 	max_depth = maxi(max_depth, depth)
 	_changed()
+
+# Back up the stitched path, to a depth already reached (the home portal's choice)
+func go_to_depth(to: int) -> void:
+	depth = clampi(to, 1, max_depth)
+	_changed()
+
+# The stitched path's world at a depth: rolled the first time, the same world ever after
+func seed_for(at: int) -> int:
+	if not seeds.has(at):
+		seeds[at] = randi()
+		_changed()
+	return seeds[at]
 
 func tab_unlocked(tab: StringName) -> bool:
 	return level >= TAB_UNLOCK_LEVEL[tab]
@@ -288,6 +307,7 @@ func load_saved() -> void:
 	points = 0
 	depth = 1
 	max_depth = 1
+	seeds = {}
 	attack = &""
 	buff = &""
 	_levels.clear()
@@ -299,6 +319,7 @@ func load_saved() -> void:
 		points = file.get_value("progress", "points", 0)
 		depth = file.get_value("progress", "depth", 1)
 		max_depth = file.get_value("progress", "max_depth", 1)
+		seeds = file.get_value("progress", "seeds", {})
 		attack = StringName(file.get_value("progress", "attack", ""))
 		buff = StringName(file.get_value("progress", "buff", ""))
 		for id in file.get_section_keys("skills") if file.has_section("skills") else []:
@@ -343,6 +364,7 @@ func _changed() -> void:
 	file.set_value("progress", "points", points)
 	file.set_value("progress", "depth", depth)
 	file.set_value("progress", "max_depth", max_depth)
+	file.set_value("progress", "seeds", seeds)
 	file.set_value("progress", "attack", attack)
 	file.set_value("progress", "buff", buff)
 	for id in _levels:

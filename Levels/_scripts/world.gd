@@ -8,7 +8,7 @@ extends Node2D
 ## and shows its name and health. build_home() makes the player's small private room instead.
 
 signal item_collected(item: ItemData, item_level: int, rolls: Dictionary)
-signal player_bitten(from: Vector2, attacker: Object)  # a bite, or a tank's shell (attacker may be freed by then)
+signal player_bitten(from: Vector2, attacker: Object, elements: Array)  # a bite, or a tank's shell (attacker may be freed by then); elements: Monster.bite
 signal portal_entered(step: int)  # +1 down, 0 out of home
 signal stash_opened
 signal stash_closed
@@ -214,6 +214,7 @@ func generate(world_seed: int, monsters: Dictionary, tanks: Dictionary, world_th
 		var scene := bug_scene if rng.randf() < bug_chance else spider_scene
 		var monster := _new_monster(rng, scene, monsters.health, grade, _roll_skin(rng, grade, monsters.skins))
 		monster.immune = _roll_immunities(rng, monsters)
+		monster.bite = monster.immune
 		_add_monster(monster, far_cells[rng.randi() % far_cells.size()])
 	for i in monsters.packs:  # a boss, and normal minions in its skin on the cells around it
 		var cell: Vector2i = far_cells[rng.randi() % far_cells.size()]
@@ -229,6 +230,7 @@ func generate(world_seed: int, monsters: Dictionary, tanks: Dictionary, world_th
 			pack.append(minion)
 		for monster in pack:
 			monster.immune = _roll_immunities(rng, monsters)
+			monster.bite = pack[0].immune  # minions bite as their boss does
 		for monster in pack:
 			monster.pack = pack
 			_add_monster(monster, cell if monster == pack[0] else around[rng.randi() % around.size()])
@@ -239,6 +241,7 @@ func generate(world_seed: int, monsters: Dictionary, tanks: Dictionary, world_th
 		var grade: MonsterGrade = _pick(rng, grades.chances, grades.normal)
 		var tank := _new_monster(rng, tank_scene, tanks.health, grade, _roll_skin(rng, grade, monsters.skins))
 		tank.immune = _roll_immunities(rng, monsters)
+		tank.bite = tank.immune
 		tank.fire = _fire_shell.bind(tank)
 		_add_monster(tank, guard_cells[rng.randi() % guard_cells.size()])
 
@@ -274,7 +277,7 @@ func _new_monster(rng: RandomNumberGenerator, scene: PackedScene, health: float,
 	monster.skin = skin
 	monster.display_name = grade.roll_name(rng, (skin.display_name + " " if skin else "") + monster.display_name)
 	if monster.has_signal(&"bit"):  # biters; a tank shoots instead (its fire is set by the caller)
-		monster.bit.connect(player_bitten.emit.bind(monster))
+		monster.bit.connect(func(from: Vector2): player_bitten.emit(from, monster, monster.bite))
 	return monster
 
 func _add_monster(monster: Monster, cell: Vector2i) -> void:
@@ -731,7 +734,7 @@ func _fire_shell(from: Vector2, at: Vector2, tank: Node2D) -> void:
 	shell.hostile = true
 	shell.position = from
 	shell.direction = from.direction_to(at)
-	shell.hit_player = player_bitten.emit.bind(tank)
+	shell.hit_player = player_bitten.emit.bind(tank, tank.bite)
 	shell.is_wall = _is_wall
 	objects.add_child(shell)
 

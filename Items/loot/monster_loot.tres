@@ -5,7 +5,7 @@
 [ext_resource type="Resource" uid="uid://3tju0pm8heqp" path="res://Items/data/coin_bronze.tres" id="3_bronze"]
 [ext_resource type="Resource" uid="uid://b21blgcik43c4" path="res://Items/data/coin_silver.tres" id="4_silver"]
 [ext_resource type="Resource" uid="uid://32m2na5bdljn" path="res://Items/data/potion_red.tres" id="5_potion"]
-[ext_resource type="Resource" uid="uid://7l7syv1n8n8u" path="res://Items/data/home_widget.tres" id="20_widget"]
+[ext_resource type="Resource" uid="uid://7l7syv1n8n8u" path="res://Items/data/waypin.tres" id="20_widget"]
 [ext_resource type="Resource" uid="uid://dpsyyg12vy1ou" path="res://Items/data/potion_blue.tres" id="21_blue"]
 [ext_resource type="Resource" uid="uid://g1ocpb6qf0l" path="res://Items/data/reset_token.tres" id="22_token"]
 [ext_resource type="Resource" uid="uid://cu7icrsnlcedd" path="res://Items/data/potion_blue_medium.tres" id="30_potion_blue_medium"]
@@ -14,14 +14,15 @@
 [ext_resource type="Resource" uid="uid://pml76pu0tyhx" path="res://Items/data/potion_red_mega.tres" id="30_potion_red_mega"]
 [ext_resource type="Resource" uid="uid://dcou2n5b5etvt" path="res://Items/data/key.tres" id="40_key"]
 [ext_resource type="Resource" path="res://Items/data/reroll_die.tres" id="50_die"]
-[ext_resource type="Resource" path="res://Items/data/cogpiece.tres" id="51_cog"]
+[ext_resource type="Resource" uid="uid://hcv3dpfixctv" path="res://Items/data/cogpiece.tres" id="51_cog"]
 [ext_resource type="Resource" path="res://Items/data/sprocket.tres" id="52_sprocket"]
 [ext_resource type="Resource" uid="uid://b0runckfwisgw" path="res://Items/data/whippoorwills_karma.tres" id="53_karma"]
 [ext_resource type="Resource" uid="uid://d05jjrb6ou6y3" path="res://Items/data/depth_map.tres" id="54_map"]
 [ext_resource type="Resource" path="res://Items/data/map_modifier.tres" id="55_map_mod"]
-[ext_resource type="Resource" path="res://Items/data/potion_pink.tres" id="90_potion_pink"]
-[ext_resource type="Resource" path="res://Items/data/potion_pink_medium.tres" id="90_potion_pink_medium"]
-[ext_resource type="Resource" path="res://Items/data/potion_pink_mega.tres" id="90_potion_pink_mega"]
+[ext_resource type="Resource" path="res://Items/data/echostone.tres" id="56_echostone"]
+[ext_resource type="Resource" uid="uid://b7iy67isiyubv" path="res://Items/data/potion_pink.tres" id="90_potion_pink"]
+[ext_resource type="Resource" uid="uid://bi42g7wdl6evo" path="res://Items/data/potion_pink_medium.tres" id="90_potion_pink_medium"]
+[ext_resource type="Resource" uid="uid://bsbu4bux2p0da" path="res://Items/data/potion_pink_mega.tres" id="90_potion_pink_mega"]
 
 [sub_resource type="Resource" id="Entry_bronze"]
 script = ExtResource("2_entry")
@@ -142,6 +143,11 @@ script = ExtResource("2_entry")
 item = ExtResource("55_map_mod")
 chance = 0.0033
 
+[sub_resource type="Resource" id="Entry_echostone"]
+script = ExtResource("2_entry")
+item = ExtResource("56_echostone")
+chance = 0.0002
+
 [resource]
 script = ExtResource("1_table")
-entries = Array[ExtResource("2_entry")]([SubResource("Entry_bronze"), SubResource("Entry_silver"), SubResource("Entry_potion"), SubResource("Entry_potion_pink"), SubResource("Entry_widget"), SubResource("Entry_blue"), SubResource("Entry_token"), SubResource("Entry_potion_red_medium"), SubResource("Entry_potion_pink_medium"), SubResource("Entry_potion_blue_medium"), SubResource("Entry_potion_red_mega"), SubResource("Entry_potion_pink_mega"), SubResource("Entry_potion_blue_mega"), SubResource("Entry_key"), SubResource("Entry_die"), SubResource("Entry_cog"), SubResource("Entry_sprocket"), SubResource("Entry_karma"), SubResource("Entry_map"), SubResource("Entry_map_mod")])
+entries = Array[ExtResource("2_entry")]([SubResource("Entry_bronze"), SubResource("Entry_silver"), SubResource("Entry_potion"), SubResource("Entry_potion_pink"), SubResource("Entry_widget"), SubResource("Entry_blue"), SubResource("Entry_token"), SubResource("Entry_potion_red_medium"), SubResource("Entry_potion_pink_medium"), SubResource("Entry_potion_blue_medium"), SubResource("Entry_potion_red_mega"), SubResource("Entry_potion_pink_mega"), SubResource("Entry_potion_blue_mega"), SubResource("Entry_key"), SubResource("Entry_die"), SubResource("Entry_cog"), SubResource("Entry_sprocket"), SubResource("Entry_karma"), SubResource("Entry_map"), SubResource("Entry_map_mod"), SubResource("Entry_echostone")])

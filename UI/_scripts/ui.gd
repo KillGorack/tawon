@@ -1,13 +1,13 @@
 extends Control
 
-signal play_pressed(world_seed: int)
+signal play_pressed
+signal depth_chosen(depth: int)  # the home portal's depth picker
 signal slot_used(index: int)
 signal skills_closed
 signal reset_skills_pressed
 signal ability_pressed(index: int)
 signal attack_cycled(step: int)
 signal inventory_close_pressed
-signal shop_close_pressed
 signal shop_icon_pressed        # the home icons (shown at home only)
 signal transmuter_icon_pressed
 signal map_icon_pressed
@@ -27,10 +27,14 @@ const EMPTY_SOCKET_ALPHA := 0.5  # empty sockets, faded
 const SHATTER_SOUND := preload("res://Items/sounds/shatter.ogg")  # a reroll that broke the part
 const BODY_SLOT_SIZE := Vector2(112, 112)  # the body's slots, above the belly
 const CREDITS_FILE := "res://ATTRIBUTION.md"  # the one list of credits (exported with the game)
-const CHEST_TABS := ["Parts", "Maps", "Items"]
-const ITEMS_TAB := 2
+const CHEST_TABS := ["Items", "Parts", "Maps"]
+const ITEMS_TAB := 0
+const PARTS_TAB := 1
+const MAPS_TAB := 2
 var _chest_tab := 0
 var _chest_tabs: Array[Button] = []
+const MAP_GROUP := 25  # the Maps tab groups maps by depth, this many depths a group
+var _map_group := 0  # the Maps tab's group shown: 0 all, n depths (n-1)*MAP_GROUP+1 .. n*MAP_GROUP
 const CHEST_SLOTS := 24  # shown at least, 6 x 4 (one per kind of item; it grows past that)
 
 @onready var menu: Control = $Menu
@@ -59,11 +63,21 @@ func _ready() -> void:
 	%MapIcon.pressed.connect(map_icon_pressed.emit)
 	%OpenMap.pressed.connect(map_open_pressed.emit)
 	%CloseInventory.pressed.connect(inventory_close_pressed.emit)
-	%CloseShop.pressed.connect(shop_close_pressed.emit)
+	%Shop.set_drag_forwarding(Callable(), _can_sell, _sell)  # drag an item onto the shop to sell it
 	%DestroyKeep.pressed.connect(%DestroyConfirm.hide)
+	%DepthStay.pressed.connect(hide_depth_picker)
+	%DepthGo.pressed.connect(_choose_depth)
+	%DepthSpin.get_line_edit().text_submitted.connect(func(_t): _choose_depth())
 	%DestroyYes.pressed.connect(func():
 		%DestroyConfirm.hide()
-		Inventory.destroy(_to_destroy.where, _to_destroy.key))
+		if _to_destroy.has("first"):  # a group of maps
+			Inventory.destroy_maps(_to_destroy.first, _to_destroy.last)
+		else:
+			Inventory.destroy(_to_destroy.where, _to_destroy.key))
+	%DestroyMaps.pressed.connect(_ask_destroy_maps)
+	%MapGroups.item_selected.connect(func(index: int):
+		_map_group = %MapGroups.get_item_id(index)
+		_refresh_inventory())
 	Stats.changed.connect(_refresh_level)
 	Controls.changed.connect(_show_keys)
 	Stats.changed.connect(_refresh_stats)
@@ -235,7 +249,7 @@ func _build_characters() -> void:
 	play.text = "Play"
 	play.custom_minimum_size = Vector2(0, ROW_HEIGHT)
 	play.disabled = Characters.current == ""
-	play.pressed.connect(func(): play_pressed.emit(randi()))
+	play.pressed.connect(play_pressed.emit)
 	right.add_child(play)
 
 # A build's element icons in a row (Characters.ELEMENTS), each `size` px, named in its tooltip
@@ -307,7 +321,7 @@ func _ask_name() -> void:
 		_build_characters(), true)
 
 func _ask_delete(id: String, player_name: String) -> void:
-	_menu_popup("Delete %s for good? Their level, skills, belt, belly and body parts are lost.\nThe home chest is shared and stays." % player_name,
+	_menu_popup("Delete %s for good? Their level, skills, belt, inventory and body parts are lost.\nThe home chest is shared and stays." % player_name,
 		"Delete", func(_t):
 			Characters.delete(id)
 			_build_characters())
@@ -415,23 +429,26 @@ func _refresh_inventory() -> void:
 		return
 	var stashed := Inventory.all_items().filter(func(item): return Inventory.stashed(item) > 0)
 	var parts := Inventory.stash_parts()
-	var counts := [0, 0, stashed.size()]  # per tab: Parts, Maps, Items
+	var counts := [stashed.size(), 0, 0]  # per tab: Items, Parts, Maps
 	for entry in parts:
 		counts[_chest_tab_of(Inventory.get_item(entry.id))] += 1
 	for i in CHEST_TABS.size():
 		_chest_tabs[i].text = "%s  %d" % [CHEST_TABS[i], counts[i]]
 	_chest_tabs[_chest_tab].button_pressed = true
+	_fill_map_groups(parts)
 	var shown := 0
 	for item: ItemData in stashed if _chest_tab == ITEMS_TAB else []:
 		var slot := _item_slot(item, Inventory.stashed(item))
 		slot.pressed.connect(func():  # to the belt or belly, as a pickup would go
 			_play_sounds({item: Inventory.take(item, -1 if Input.is_key_pressed(KEY_SHIFT) else 1)}))
+		slot.where = Inventory.CHEST
+		slot.key = item.id
 		slot.set_drag_forwarding(_slot_drag.bind(Inventory.CHEST, item.id), _can_drop.bind(Inventory.CHEST, null), _drop.bind(Inventory.CHEST, null))
 		%ChestGrid.add_child(slot)
 		shown += 1
 	for i in parts.size():  # body parts and maps, one slot each; a click sends it to the belly
 		var item := Inventory.get_item(parts[i].id)
-		if _chest_tab_of(item) != _chest_tab:
+		if _chest_tab_of(item) != _chest_tab or (item.opens_map and not _in_map_group(parts[i].rolls)):
 			continue
 		shown += 1
 		var slot := _item_slot(item, 1, "", parts[i].rolls)
@@ -439,6 +456,8 @@ func _refresh_inventory() -> void:
 			var free := Inventory.slots(Inventory.BELLY).find_custom(func(st): return st.id == &"")
 			if free != -1:
 				_play_sounds({item: Inventory.move(Inventory.CHEST, i, Inventory.BELLY, free)}))
+		slot.where = Inventory.CHEST
+		slot.key = i
 		slot.set_drag_forwarding(_slot_drag.bind(Inventory.CHEST, i), _can_drop.bind(Inventory.CHEST, i), _drop.bind(Inventory.CHEST, i))
 		_right_click_menu(slot, Inventory.CHEST, i)
 		%ChestGrid.add_child(slot)
@@ -446,6 +465,38 @@ func _refresh_inventory() -> void:
 		var empty := _empty_slot()
 		empty.set_drag_forwarding(Callable(), _can_drop.bind(Inventory.CHEST, null), _drop.bind(Inventory.CHEST, null))
 		%ChestGrid.add_child(empty)
+
+# Whether a map (its rolls) is in the Maps tab's group shown
+func _in_map_group(rolls: Dictionary) -> bool:
+	return _map_group == 0 or _map_group_of(rolls) == _map_group
+
+func _map_group_of(rolls: Dictionary) -> int:
+	return maxi(ceili(rolls.get("depth", 1) / float(MAP_GROUP)), 1)
+
+# The Maps tab's depth group dropdown (All, 1-25, 26-50...: only groups holding maps, with their counts)
+# and its Destroy button; hidden on the other tabs
+func _fill_map_groups(parts: Array) -> void:
+	var on_maps := _chest_tab == MAPS_TAB
+	var menu: OptionButton = %MapGroups
+	menu.visible = on_maps
+	%DestroyMaps.visible = on_maps
+	if not on_maps:
+		return
+	var counts := {}  # group: maps in it
+	for p in parts:
+		if Inventory.get_item(p.id).opens_map:
+			counts[_map_group_of(p.rolls)] = counts.get(_map_group_of(p.rolls), 0) + 1
+	if not counts.has(_map_group):
+		_map_group = 0  # its maps are gone
+	var groups := counts.keys()
+	groups.sort()
+	menu.clear()
+	menu.add_item("All depths  (%d)" % counts.values().reduce(func(a, b): return a + b, 0), 0)
+	for g in groups:
+		menu.add_item("Depth %d-%d  (%d)" % [(g - 1) * MAP_GROUP + 1, g * MAP_GROUP, counts[g]], g)
+	menu.select(menu.get_item_index(_map_group))
+	%DestroyMaps.disabled = counts.is_empty()
+	%DestroyMaps.tooltip_text = "Destroy all maps" if _map_group == 0 else "Destroy these maps"
 
 # The chest's tabs, across its top row (the X sits at the right): only the view is split, the chest is one store
 func _build_chest_tabs() -> void:
@@ -470,8 +521,8 @@ func _build_chest_tabs() -> void:
 # Which chest tab an item lives in
 func _chest_tab_of(item: ItemData) -> int:
 	if item is PartData:
-		return 0
-	return 1 if item.opens_map else ITEMS_TAB
+		return PARTS_TAB
+	return MAPS_TAB if item.opens_map else ITEMS_TAB
 
 # Belt or belly slots. Belt: numbered for keys 1-4, a click uses it, an item at 0 keeps its slot dimmed.
 # Belly: at the home chest a click moves one to the chest, with the Transmuter open one into it, and back
@@ -514,6 +565,8 @@ func _fill_slots(container: Container, where: StringName) -> void:
 						var at := Inventory.slot_for(to, item)
 						if at != -1:
 							Inventory.move(where, i, to, at, amount))
+			button.where = where
+			button.key = i
 			slot = button
 			slot.set_drag_forwarding(_slot_drag.bind(where, i), _can_drop.bind(where, i), _drop.bind(where, i))
 			if where == Inventory.BELLY:
@@ -551,7 +604,10 @@ func _body_slot(i: int) -> Control:
 	var item := Inventory.item_in(Inventory.BODY, i)
 	var slot: Control
 	if item:
-		slot = _item_slot(item, 1, "", Inventory.rolls_at(Inventory.BODY, i))
+		var item_slot := _item_slot(item, 1, "", Inventory.rolls_at(Inventory.BODY, i))
+		item_slot.where = Inventory.BODY
+		item_slot.key = i
+		slot = item_slot
 		slot.set_drag_forwarding(_slot_drag.bind(Inventory.BODY, i), _can_drop.bind(Inventory.BODY, i), _drop.bind(Inventory.BODY, i))
 		_right_click_menu(slot, Inventory.BODY, i)
 	else:
@@ -571,7 +627,7 @@ func _refresh_stats() -> void:
 		child.queue_free()
 	var w := Stats.selected_weapon()
 	var n := Stats.attack_numbers(w)
-	var resist := func(type): return "%d%%" % roundi(minf(Stats.value(StringName("resist_" + type)), Stats.MAX_RESIST))
+	var resist := func(type): return "%d%%" % roundi(Stats.resistance(type))
 	_stats_section("Character", [
 		["Level", str(Stats.level)],
 		["XP", "%d / %d" % [Stats.xp, Stats.xp_to_next()]]])
@@ -593,8 +649,8 @@ func _refresh_stats() -> void:
 	_stats_section("Defense", [
 		["Max life", "%d" % roundi(Stats.value(&"max_life"))],
 		["Life regen", "%.1f /s" % Stats.value(&"life_regen")],
-		["Physical resistance", resist.call("physical")],
-		["Ice resistance", resist.call("ice")],
+		["Defence", resist.call("physical")],
+		["Ice resistance", resist.call("frost")],
 		["Fire resistance", resist.call("fire")],
 		["Lightning resistance", resist.call("lightning")]])
 	_stats_section("Energy and more", [
@@ -685,7 +741,16 @@ func _open_recolor(where: StringName, key: Variant) -> void:
 	add_child(panel)
 	panel.popup(Rect2i(Vector2i(get_viewport().get_mouse_position()), Vector2i.ZERO))
 
-var _to_destroy := {}  # {where, key} of the part the warning asks about
+var _to_destroy := {}  # {where, key} of the part the warning asks about, or {first, last} depths of maps
+
+# Asks before destroying every map in the chest in the Maps tab's group
+func _ask_destroy_maps() -> void:
+	var first := 1 if _map_group == 0 else (_map_group - 1) * MAP_GROUP + 1
+	var last := 1 << 30 if _map_group == 0 else _map_group * MAP_GROUP
+	var n := Inventory.stash_parts().filter(func(p): return Inventory.get_item(p.id).opens_map and p.rolls.get("depth", 0) >= first and p.rolls.get("depth", 0) <= last).size()
+	_to_destroy = {first = first, last = last}
+	%DestroyText.text = "Destroy %d map%s%s?\nThey are gone for good." % [n, "" if n == 1 else "s", "" if _map_group == 0 else " (depth %d-%d)" % [first, last]]
+	%DestroyConfirm.show()
 
 # Asks before destroying the part or map at where/key (other items: nothing)
 func _ask_destroy(where: StringName, key: Variant) -> void:
@@ -719,7 +784,7 @@ func _slot_drag(_at: Vector2, where: StringName, key: Variant) -> Variant:
 func _can_drop(_at: Vector2, data: Variant, where: StringName, key: Variant) -> bool:
 	if not (data is Dictionary and data.has("where")):
 		return false
-	if _is_reroll(data, where, key) or _modifies_map(data, where, key) or _sockets(data, where, key):
+	if _is_reroll(data, where, key) or _modifies_map(data, where, key) or _sockets(data, where, key) or _copies(data, where, key):
 		return true
 	if where == Inventory.CHEST:
 		return data.where != Inventory.CHEST
@@ -743,6 +808,11 @@ func _drop(_at: Vector2, data: Variant, where: StringName, key: Variant) -> void
 		if Inventory.socket(data.where, data.key, where, key):
 			_play_sounds({item: 1})
 		return
+	if _copies(data, where, key):
+		var target := Inventory.item_at(where, key)
+		var made := Inventory.copy_item(data.where, data.key, key)
+		if made > 0:
+			_play_sounds({target: made})
 	if where == Inventory.CHEST:
 		_chest_tab = _chest_tab_of(item)  # show where it went
 	var moved := Inventory.move(data.where, data.key, where, key)
@@ -752,6 +822,10 @@ func _drop(_at: Vector2, data: Variant, where: StringName, key: Variant) -> void
 # A Reroll Die or Map Modifier dragged onto a Depth Map
 func _modifies_map(data: Dictionary, where: StringName, key: Variant) -> bool:
 	return key != null and Inventory.can_modify_map(Inventory.item_at(data.where, data.key), where, key)
+
+# An Echostone dragged onto an item in the belly, with room for its copies
+func _copies(data: Dictionary, where: StringName, key: Variant) -> bool:
+	return Inventory.can_copy(Inventory.item_at(data.where, data.key), where, key)
 
 # A gem dragged onto a body part with an empty socket
 func _sockets(data: Dictionary, where: StringName, key: Variant) -> bool:
@@ -780,7 +854,7 @@ func _empty_slot() -> Panel:
 	return slot
 
 # One item as a square slot: icon, count bottom-right, optional key top-left
-func _item_slot(item: ItemData, count: int, key := "", rolls := {}) -> Button:
+func _item_slot(item: ItemData, count: int, key := "", rolls := {}) -> ItemSlot:
 	var slot := ItemSlot.new()
 	slot.theme_type_variation = &"InvSlot"
 	slot.item = item
@@ -816,12 +890,14 @@ func inventory_open() -> bool:
 	return %InventoryPanel.visible
 
 # with_transmuter / with_map: the Transmuter's or the Map Table's panel instead (opened from their home icons)
-func show_inventory(with_chest: bool, with_transmuter := false, with_map := false) -> void:
+func show_inventory(with_chest: bool, with_transmuter := false, with_map := false, with_shop := false) -> void:
 	%InventoryPanel.show()
 	%Chest.visible = with_chest
 	%Transmuter.visible = with_transmuter
 	%MapTable.visible = with_map
-	%StatsPanel.visible = not (with_chest or with_transmuter or with_map)  # one of them takes its place
+	%Shop.visible = with_shop
+	ItemSlot.selling = with_shop
+	%StatsPanel.visible = not (with_chest or with_transmuter or with_map or with_shop)  # one of them takes its place
 	var corner: Control = %OwnCorner
 	if with_chest:
 		corner = %ChestCorner
@@ -829,8 +905,11 @@ func show_inventory(with_chest: bool, with_transmuter := false, with_map := fals
 		corner = %TransmuterCorner
 	elif with_map:
 		corner = %MapCorner
+	elif with_shop:
+		corner = %ShopCorner
 	%CloseInventory.reparent(corner, false)  # in the rightmost panel
 	_refresh_inventory()
+	_refresh_shop()
 
 # Under Open map: the map on the table, its depth and each modifier (what it makes harder and pays)
 func _fill_map_details() -> void:
@@ -846,53 +925,90 @@ func show_home_icons(shown: bool) -> void:
 	%HomeIcons.visible = shown
 	_refresh_tray()
 	if not shown:  # leaving home closes what they opened
-		hide_shop()
-		if %Transmuter.visible or %MapTable.visible:
+		if %Transmuter.visible or %MapTable.visible or %Shop.visible:
 			hide_inventory()
 
 
-# The home shop: one square per offer with its price under it and how many are left; a click buys one
+# The home shop, beside the inventory: one square per offer with its price under it and how many are
+# left (a click buys one), the body parts for sale under them; an item dragged onto it is sold
 func shop_open() -> bool:
-	return %ShopPanel.visible
+	return %InventoryPanel.visible and %Shop.visible
 
 func show_shop() -> void:
-	%ShopPanel.show()
-	_refresh_shop()
-
-func hide_shop() -> void:
-	%ShopPanel.hide()
+	show_inventory(false, false, false, true)
 
 func _refresh_shop() -> void:
-	if not %ShopPanel.visible:
+	if not shop_open():
 		return
-	for child in %Offers.get_children():
-		child.queue_free()
+	for grid in [%Offers, %ShopParts]:
+		for child in grid.get_children():
+			child.queue_free()
 	var money := Inventory.money()
 	%Money.text = "%d coins" % money
 	for entry in Inventory.shop_offers():
 		var left := Inventory.shop_left(entry)
-		var offer := VBoxContainer.new()
-		offer.add_theme_constant_override("separation", 4)
-		var slot := _item_slot(entry.item, left)
-		slot.tooltip_text = "%s  -  %d coins" % [entry.item.display_name, entry.price]
-		slot.disabled = left <= 0 or money < entry.price
-		if slot.disabled:
-			slot.modulate = Color(1, 1, 1, 0.4)
-		slot.pressed.connect(func():
+		%Offers.add_child(_shop_offer(_item_slot(entry.item, left), entry.price, left > 0 and money >= entry.price, func():
 			if Inventory.buy(entry):
-				_play_sounds({entry.item: 1}))
-		offer.add_child(slot)
-		var price := Label.new()
-		price.text = "%d" % entry.price
-		price.theme_type_variation = &"SkillText"
-		price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		offer.add_child(price)
-		%Offers.add_child(offer)
+				_play_sounds({entry.item: 1})))
+	var parts := Inventory.shop_parts()
+	for i in parts.size():
+		var part: ItemData = Inventory.get_item(parts[i].id)
+		%ShopParts.add_child(_shop_offer(_item_slot(part, 1, "", parts[i].rolls), Inventory.SHOP.part_price,
+			money >= Inventory.SHOP.part_price, func():
+				if Inventory.buy_part(i):
+					_play_sounds({part: 1})))
+
+# One thing for sale: its slot (a click buys it), its price under it; faded when it can't be bought.
+# Items dragged onto it are sold, as onto the shop.
+func _shop_offer(slot: Button, price: int, can_buy: bool, buy: Callable) -> VBoxContainer:
+	var offer := VBoxContainer.new()
+	offer.add_theme_constant_override("separation", 4)
+	slot.disabled = not can_buy
+	if slot.disabled:
+		slot.modulate = Color(1, 1, 1, 0.4)
+	slot.pressed.connect(buy)
+	slot.set_drag_forwarding(Callable(), _can_sell, _sell)
+	offer.add_child(slot)
+	var label := Label.new()
+	label.text = "%d" % price
+	label.theme_type_variation = &"SkillText"
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	offer.add_child(label)
+	return offer
+
+# An item dragged from the inventory or chest onto the shop: sold if the shop buys it (Shift: the whole stack)
+func _can_sell(_at: Vector2, data: Variant) -> bool:
+	return data is Dictionary and data.has("where") and Inventory.sell_price_at(data.where, data.key) > 0
+
+func _sell(_at: Vector2, data: Variant) -> void:
+	var item := Inventory.item_at(data.where, data.key)
+	if Inventory.sell(data.where, data.key, Input.is_key_pressed(KEY_SHIFT)) > 0:
+		_play_sounds({item: 1})
 
 func _process(_delta: float) -> void:
-	if %ShopPanel.visible:  # the restock countdown
+	if shop_open():  # the restock countdown
 		var seconds := Inventory.shop_restock_seconds()
 		%Restock.text = "Restocks in %d:%02d" % [seconds / 60, seconds % 60]
+
+# The home portal: which depth of the stitched path to go to (any reached; the path's own first)
+func show_depth_picker(depth: int, deepest: int) -> void:
+	%DepthSpin.max_value = deepest
+	%DepthSpin.value = depth
+	%DepthNote.text = "Deepest reached: %d" % deepest
+	%DepthPicker.show()
+
+func hide_depth_picker() -> void:
+	%DepthPicker.hide()
+
+func depth_picker_open() -> bool:
+	return %DepthPicker.visible
+
+func _choose_depth() -> void:
+	var typed: String = %DepthSpin.get_line_edit().text
+	if typed.is_valid_int():  # a typed number counts too, Enter pressed or not
+		%DepthSpin.value = int(typed)
+	hide_depth_picker()
+	depth_chosen.emit(int(%DepthSpin.value))
 
 func hide_inventory() -> void:
 	%InventoryPanel.hide()

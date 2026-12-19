@@ -1,6 +1,9 @@
 @tool
 extends EditorPlugin
 
+# Project > Tools > "Wipe Norkelp save data...": deletes the game's saves (characters, the shared chest)
+# so the next Play starts fresh; the audio and key settings stay.
+#
 # Project > Tools > "Publish Norkelp ...". Runs ~/dev/godot/_publish_workflows/publish_game.py --game norkelp
 # (export both builds, zip them, replace the Linux/Windows builds on Portal-X) and
 # prints its output in the editor's Output panel. The real runs ask first.
@@ -11,10 +14,13 @@ extends EditorPlugin
 # Brings back the dry-run, local-site and zip-only entries (see _extra_items).
 const SHOW_EXTRA_ITEMS := false
 const SCRIPT_REL := "dev/godot/_publish_workflows/publish_game.py"
+const WIPE_ITEM := "Wipe Norkelp save data..."
+# In user:// and kept by the wipe: settings, logs and the engine's caches; everything else goes
+const WIPE_KEEPS := ["audio.cfg", "controls.cfg", "logs", "shader_cache", "vulkan", "objectdb_snapshots"]
 
 var _confirm: ConfirmationDialog
 var _done: AcceptDialog
-var _pending_args: PackedStringArray = []
+var _pending: Callable  # what the confirm dialog's OK runs
 var _thread: Thread
 var _busy: bool = false
 
@@ -24,13 +30,15 @@ func _enter_tree() -> void:
 	_confirm.confirmed.connect(_on_confirmed)
 	EditorInterface.get_base_control().add_child(_confirm)
 	# The two real publishes. Both export fresh first.
-	add_tool_menu_item("Publish Norkelp to itch...", _ask.bind(PackedStringArray(["--itch-push"]),
+	add_tool_menu_item("Publish Norkelp to itch...", _ask.bind(_start.bind(PackedStringArray(["--itch-push"])),
 		"Export both builds and push them to killgorack.itch.io/the-absolute-wonder-of-norkelp (linux and windows channels) with butler?"))
-	add_tool_menu_item("Publish Norkelp to LIVE site...", _ask.bind(PackedStringArray(["--profile", "live", "--go"]),
+	add_tool_menu_item("Publish Norkelp to LIVE site...", _ask.bind(_start.bind(PackedStringArray(["--profile", "live", "--go"])),
 		"Export both builds, upload them, and DELETE every other file of the Norkelp downloads part on the LIVE site (killgorack.com)?\n\nThere is no backup."))
 	if SHOW_EXTRA_ITEMS:
 		for item in _extra_items():
 			add_tool_menu_item(item[0], item[1])
+	add_tool_menu_item(WIPE_ITEM, _ask.bind(_wipe_saves,
+		"Delete every Norkelp save (all characters, the home chest, the shop) from\n%s?\n\nThe audio and key settings stay. There is no backup." % OS.get_user_data_dir()))
 
 
 # The dry runs, the local-site copies and the zip-only pack: still here, just not in the menu.
@@ -40,7 +48,7 @@ func _extra_items() -> Array:
 		["Publish Norkelp to itch: dry run", _start.bind(PackedStringArray(["--itch-push", "--dry-run"]))],
 		["Pack Norkelp for itch (export + zip)", _start.bind(PackedStringArray(["--itch"]))],
 		["Publish Norkelp: dry run (local site)", _start.bind(PackedStringArray(["--profile", "local"]))],
-		["Publish Norkelp: to LOCAL site...", _ask.bind(PackedStringArray(["--profile", "local", "--go"]),
+		["Publish Norkelp: to LOCAL site...", _ask.bind(_start.bind(PackedStringArray(["--profile", "local", "--go"])),
 			"Export both builds, upload them, and DELETE every other file of the Norkelp downloads part on the LOCAL site?")],
 	]
 
@@ -48,6 +56,7 @@ func _extra_items() -> Array:
 func _exit_tree() -> void:
 	remove_tool_menu_item("Publish Norkelp to itch...")
 	remove_tool_menu_item("Publish Norkelp to LIVE site...")
+	remove_tool_menu_item(WIPE_ITEM)
 	if SHOW_EXTRA_ITEMS:
 		for item in _extra_items():
 			remove_tool_menu_item(item[0])
@@ -59,14 +68,41 @@ func _exit_tree() -> void:
 		_done.queue_free()
 
 
-func _ask(args: PackedStringArray, question: String) -> void:
-	_pending_args = args
+func _ask(action: Callable, question: String) -> void:
+	_pending = action
 	_confirm.dialog_text = question
 	_confirm.popup_centered()
 
 
 func _on_confirmed() -> void:
-	_start(_pending_args)
+	_pending.call()
+
+
+# Deletes everything in user:// but WIPE_KEEPS (run the game afterwards: it starts with no characters)
+func _wipe_saves() -> void:
+	var dir := OS.get_user_data_dir()
+	var gone: PackedStringArray = []
+	for entry in DirAccess.get_files_at(dir) + DirAccess.get_directories_at(dir):
+		if entry in WIPE_KEEPS:
+			continue
+		var path := dir.path_join(entry)
+		if DirAccess.dir_exists_absolute(path):
+			_delete_dir(path)
+		else:
+			DirAccess.remove_absolute(path)
+		gone.append(entry)
+	print("Norkelp: save data wiped (%s)." % (", ".join(gone) if not gone.is_empty() else "nothing there"))
+	_done_dialog().title = "Norkelp"
+	_done_dialog().dialog_text = "Save data wiped. The next Play starts fresh."
+	_done_dialog().popup_centered()
+
+
+func _delete_dir(path: String) -> void:
+	for entry in DirAccess.get_files_at(path):
+		DirAccess.remove_absolute(path.path_join(entry))
+	for entry in DirAccess.get_directories_at(path):
+		_delete_dir(path.path_join(entry))
+	DirAccess.remove_absolute(path)
 
 
 func _start(args: PackedStringArray) -> void:
@@ -115,6 +151,7 @@ func _finished(code: int, text: String) -> void:
 	for line in text.split("\n"):
 		if line.begins_with("FINISHED"):
 			summary = line
+	_done_dialog().title = "Norkelp publish"
 	if code == 0:
 		print("Norkelp publish: finished.")
 		_done_dialog().dialog_text = summary if summary != "" else "Finished."

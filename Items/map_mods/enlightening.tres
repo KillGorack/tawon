@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MapMod" format=3]
+
+[ext_resource type="Script" path="res://Items/_scripts/map_mod.gd" id="1_mod"]
+
+[resource]
+script = ExtResource("1_mod")
+id = &"enlightening"
+display_name = "Enlightening"
+about = "+30% monster health; +50% experience"
+monster_health = 1.3
+experience = 1.5

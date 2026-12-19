@@ -13,7 +13,7 @@
 [ext_resource type="Resource" uid="uid://dtofqkrdt71x3" path="res://Items/data/gem_sapphire.tres" id="13_sapphire"]
 [ext_resource type="Resource" uid="uid://cgjuq7cax4ik1" path="res://Items/data/gem_ruby.tres" id="14_ruby"]
 [ext_resource type="Resource" uid="uid://cf0m0gjbpja6w" path="res://Items/data/gem_diamond.tres" id="15_diamond"]
-[ext_resource type="Resource" uid="uid://7l7syv1n8n8u" path="res://Items/data/home_widget.tres" id="20_widget"]
+[ext_resource type="Resource" uid="uid://7l7syv1n8n8u" path="res://Items/data/waypin.tres" id="20_widget"]
 [ext_resource type="Resource" uid="uid://dpsyyg12vy1ou" path="res://Items/data/potion_blue.tres" id="21_blue"]
 [ext_resource type="Resource" uid="uid://g1ocpb6qf0l" path="res://Items/data/reset_token.tres" id="22_token"]
 [ext_resource type="Resource" uid="uid://cu7icrsnlcedd" path="res://Items/data/potion_blue_medium.tres" id="30_potion_blue_medium"]

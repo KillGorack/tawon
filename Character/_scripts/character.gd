@@ -3,7 +3,7 @@ extends Walker
 ## Arrow keys, or follow the path set by a mouse click (see world.gd).
 
 func _physics_process(delta):
-	if _dashing(delta):
+	if _dashing(delta) or _casting(delta):
 		return
 	speed = Stats.value(&"speed")
 	var direction := Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
@@ -51,6 +51,26 @@ func _dashing(delta: float) -> bool:
 	move_and_slide()
 	sprite.animation = &"dash"
 	var done := 1.0 - maxf(_dash_left, 0.0) / _dash_seconds
+	sprite.frame = facing * frames_per_angle + mini(int(done * frames_per_angle), frames_per_angle - 1)
+	return true
+
+const CAST_SECONDS := 0.45  # casting a buff: stands still this long, playing the cast_buff animation once
+
+var _cast_left := 0.0
+
+# Stops (a click-to-walk too) and plays the cast animation, facing as it was
+func cast() -> void:
+	path.clear()
+	_cast_left = CAST_SECONDS
+
+# While casting: still, showing the cast frame for how far along it is; false once done
+func _casting(delta: float) -> bool:
+	if _cast_left <= 0.0:
+		return false
+	_cast_left -= delta
+	velocity = Vector2.ZERO
+	sprite.animation = &"cast_buff"
+	var done := 1.0 - maxf(_cast_left, 0.0) / CAST_SECONDS
 	sprite.frame = facing * frames_per_angle + mini(int(done * frames_per_angle), frames_per_angle - 1)
 	return true
 

@@ -94,6 +94,7 @@ Converted to Ogg Vorbis and levelled to about the same loudness (forest raised, 
 | `Audio/sfx/level_up.ogg` | Level Up, from 7 Assorted Sound Effects (Menu, Level Up) by Joth, converted to Ogg Vorbis | [OpenGameArt](https://opengameart.org/content/7-assorted-sound-effects-menu-level-up) | character level up |
 | `Items/sounds/equip.ogg` | armor-light, from RPG Sound Pack by artisticdude, converted to Ogg Vorbis | [OpenGameArt](https://opengameart.org/content/rpg-sound-pack) | rerolling a part with a Reroll Die |
 | `Items/sounds/shatter.ogg` | metal-ringing, from RPG Sound Pack by artisticdude, converted to Ogg Vorbis | [OpenGameArt](https://opengameart.org/content/rpg-sound-pack) | a reroll that shatters the part |
+| `Items/sounds/clink.ogg` | clink3, from Metal Impact Sounds by Brian MacIntosh (BMacZero), converted to Ogg Vorbis | [OpenGameArt](https://opengameart.org/content/metal-impact-sounds) | body parts dropping, picked up and moved |
 | `Audio/sfx/lightning_strike.ogg`, `Audio/sfx/arc_recursion.ogg` | hit and death_1, from Electricity Game Sound Pack by faxcorp, converted to Ogg Vorbis | [OpenGameArt](https://opengameart.org/node/150369) | Lightning Strike, Arc Fork |
 
 ## Sound effects (attribution required)

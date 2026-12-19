@@ -9,6 +9,9 @@ const PART_NAMES := {&"head": "Head", &"core": "Core", &"weapon_arm": "Weapon ar
 const GEM_PLACES := {"arms": "In an arm", "legs": "In a leg", "head": "In the head", "core": "In the core"}
 const ICON_SIZE := Vector2(96, 96)  # a body part's icon on its popup
 
+static var selling := false  # the shop is open: popups say what it pays
+var where := &""  # where the item is (Inventory places), for its sell price; "" = not the player's (a shop offer)
+var key: Variant = null
 var item: ItemData
 var rolls := {}  # a body part's (Inventory.Stack.rolls)
 
@@ -81,6 +84,9 @@ func _make_custom_tooltip(_for_text: String) -> Object:
 			lines.add_child(_line(Inventory.gem_bonus_text([stat, totals[stat]]), &"Label"))
 	if rolls.has("level"):
 		lines.add_child(_line("Item level %d" % rolls.level, &"SkillText"))
+	if selling and where != &"":
+		var price := Inventory.sell_price_at(where, key)
+		lines.add_child(_line(("Sells for %d coin%s" % [price, "" if price == 1 else "s"]) if price > 0 else "The shop won't buy this", &"SkillText"))
 	return card
 
 func _line(text: String, style: StringName) -> Label:

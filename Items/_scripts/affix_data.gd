@@ -15,7 +15,7 @@ extends Resource
 @export var label := ""        # how it reads: "max life"; one starting with "%" reads "+5% fire resistance"
 @export var percent := false
 @export var prefix := ""
-@export var suffix := ""       # "of Longevity"
+@export var suffix := ""       # "of Longevity"; empty = prefix only
 @export var prefix_min := 0.0
 @export var prefix_max := 0.0
 @export var suffix_min := 0.0
@@ -24,10 +24,19 @@ extends Resource
 @export var color := Color(1, 1, 1, 0)  # tints a part with this as its prefix; transparent = no tint
 @export var cap := 0.0         # the most one roll can reach (its size: 0.5 caps -0.6 at -0.5); 0 = no cap
 @export var max_level := 300   # the item level where rolls reach full size (a top prefix roll = cap)
+@export var weight := 1.0      # how often it is picked as a prefix or suffix, against the others' (1 = as often)
+@export var jewellery_cap := 0.0  # on a cogpiece or sprocket (PartData.JEWELLERY) one roll stops here instead; 0 = cap
 @export var inherent_only := false  # never rolled as a prefix or suffix: only a part's inherent stat
 
-func roll(as_prefix: bool, level: int, boost := 1.0) -> float:
-	var value := randf_range(prefix_min, prefix_max) if as_prefix else randf_range(suffix_min, suffix_max)
+# weak: from the weaker half of the range only (the shop's parts)
+func roll(as_prefix: bool, level: int, boost := 1.0, weak := false) -> float:
+	var low := prefix_min if as_prefix else suffix_min
+	var high := prefix_max if as_prefix else suffix_max
+	if weak:  # the end nearer zero is the weak one (energy and cooldown rolls are negative)
+		var faint := low if absf(low) < absf(high) else high
+		high = (low + high) / 2.0
+		low = faint
+	var value := randf_range(low, high)
 	value *= growth(level) * boost
 	if cap > 0.0:
 		value = clampf(value, -cap, cap)

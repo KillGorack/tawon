@@ -28,6 +28,10 @@ extends Resource
 @export var drops_per_depth := 0.0  # times every loot chance: 1 at depth 1, plus this per depth
 @export var max_drops := 3.0  # the most it grows to
 
+@export_group("Resistances")
+@export var resist_penalty_per_depth := 0.5  # taken off every player resistance per depth (0 at depth 1), before the 75% cap; may go below 0
+@export var max_resist_penalty := 60.0  # the most it grows to
+
 @export_group("Death")
 @export_range(0.0, 1.0, 0.01) var death_xp_loss := 0.1  # of the XP a level takes: lost, but never below the level's start
 @export_range(0.0, 1.0, 0.005) var death_gem_break := 0.02  # chance of each gem socketed in a worn part breaking
@@ -50,6 +54,9 @@ func damage(depth: int) -> float:
 
 func speed(depth: int) -> float:
 	return minf(1.0 + speed_per_depth * (depth - 1), max_speed)
+
+func resist_penalty(depth: int) -> float:
+	return minf(resist_penalty_per_depth * (depth - 1), max_resist_penalty)
 
 func drops(depth: int) -> float:
 	return minf(1.0 + drops_per_depth * (depth - 1), max_drops)
