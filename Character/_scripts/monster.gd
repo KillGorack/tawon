@@ -67,8 +67,8 @@ func _ready() -> void:
 func _show_numbers() -> void:
 	if not SHOW_NUMBERS:
 		return
-	var bite: float = DifficultyRamp.current().damage(Stats.world_depth()) * MapMod.product(Stats.map_mods, &"monster_damage")
-	health_bar.debug_line = "Life %d/%d  Bite %d  Speed %d (x%.2f)" % [ceili(health), ceili(max_health), roundi(bite), roundi(_base_speed), speed_scale]
+	var damage: float = DifficultyRamp.current().damage(Stats.world_depth()) * MapMod.product(Stats.map_mods, &"monster_damage")
+	health_bar.debug_line = "Life %d/%d  Bite %d  Speed %d (x%.2f)" % [ceili(health), ceili(max_health), roundi(damage), roundi(_base_speed), speed_scale]
 	health_bar.queue_redraw()
 
 # Damage of an element plus any added elemental damage ({element: damage}), each cut by an immunity to

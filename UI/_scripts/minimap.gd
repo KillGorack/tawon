@@ -53,6 +53,8 @@ func _reveal(center: Vector2i) -> void:
 	_texture.update(_image)
 
 func _cell_color(cell: Vector2i) -> Color:
+	if world.ground.get_cell_source_id(cell) == -1:  # no floor (the home's unbuilt area)
+		return Color.TRANSPARENT
 	if world.walls.get_cell_source_id(cell) != -1:
 		return WALL_COLOR
 	if world.ground.get_cell_atlas_coords(cell) == world.WATER:

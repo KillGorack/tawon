@@ -36,9 +36,9 @@ func _init() -> void:
 	_key.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT, Control.PRESET_MODE_MINSIZE, 4)
 	add_child(_key)
 
-func show_skill(display_name: String, icon: Texture2D, key := "") -> void:
-	_icon.texture = icon
-	_placeholder.text = "" if icon else display_name
+func show_skill(display_name: String, texture: Texture2D, key := "") -> void:
+	_icon.texture = texture
+	_placeholder.text = "" if texture else display_name
 	_key.text = key
 	tooltip_text = display_name if key == "" else "%s (%s)" % [display_name, key]
 

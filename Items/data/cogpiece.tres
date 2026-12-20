@@ -18,5 +18,6 @@ texture = ExtResource("2_spin")
 rows = 1
 sort_order = 32
 stack_size = 1
+copy_odds = null
 light_color = Color(1, 0.78, 0.25, 1)
 sound = ExtResource("3_sound")

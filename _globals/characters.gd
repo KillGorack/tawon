@@ -1,6 +1,6 @@
 extends Node
 ## The player's characters (at most MAX). Each has its own folder of saves under DIR (Stats' progress,
-## Inventory's belt, belly, body parts and home stations); the home chest and the shop are shared by
+## Inventory's belt, belly, body parts and home stations; HomeLayout's built home); the home chest and the shop are shared by
 ## all of them (Inventory.STASH_PATH). The one last played is remembered in LAST_FILE.
 
 const DIR := "user://characters/"
@@ -33,7 +33,7 @@ func info(id: String) -> Dictionary:
 	var file := ConfigFile.new()
 	file.load(DIR + id + "/progress.cfg")
 	var points := {}
-	for skill_id in file.get_section_keys("skills") if file.has_section("skills") else []:
+	for skill_id in file.get_section_keys("skills") if file.has_section("skills") else PackedStringArray():
 		var skill := Stats.skill(StringName(skill_id))
 		if skill and skill.tab in ELEMENTS:
 			points[skill.tab] = points.get(skill.tab, 0) + int(file.get_value("skills", skill_id))
@@ -48,8 +48,10 @@ func use(id: String) -> void:
 	var folder := DIR + id + "/" if id != "" else ""
 	Stats.save_path = folder + "progress.cfg" if id != "" else ""
 	Inventory.save_path = folder + "inventory.cfg" if id != "" else ""
+	HomeLayout.save_path = folder + "home.cfg" if id != "" else ""
 	Stats.load_saved()
 	Inventory.load_saved()
+	HomeLayout.load_saved()
 	var last := ConfigFile.new()
 	last.set_value("characters", "last", id)
 	last.save(LAST_FILE)

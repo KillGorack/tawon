@@ -70,5 +70,6 @@ unlock_depth = 25
 
 [resource]
 script = ExtResource("1_shop")
+part_count = 4
 entries = Array[ExtResource("2_entry")]([SubResource("Entry_key"), SubResource("Entry_waypin"), SubResource("Entry_potion_red"), SubResource("Entry_potion_blue"), SubResource("Entry_potion_red_medium"), SubResource("Entry_potion_blue_medium"), SubResource("Entry_potion_red_mega"), SubResource("Entry_potion_blue_mega")])
 change = Array[ExtResource("1_tyvq7")]([ExtResource("30_coin_bronze"), ExtResource("30_coin_silver"), ExtResource("30_coin_gold"), ExtResource("30_coin_crown")])

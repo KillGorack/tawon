@@ -75,6 +75,8 @@ const CRYSTAL_ABOVE := 0.5
 @onready var walls: TileMapLayer = $Objects/Walls
 @onready var upper: TileMapLayer = $Objects/Upper  # second block up (no collision): tower tops, battlements
 @onready var top: TileMapLayer = $Objects/Top      # third block up
+@onready var fourth: TileMapLayer = $Objects/Fourth  # fourth and fifth blocks up: only built at home
+@onready var fifth: TileMapLayer = $Objects/Fifth
 @onready var objects: Node2D = $Objects
 @onready var player: CharacterBody2D = $Objects/Player
 @onready var tint: CanvasModulate = $Tint
@@ -102,13 +104,12 @@ var _portals: Array[Node2D] = []
 var portal_cell := Vector2i(-1, -1)  # down
 var map_size := Vector2i.ZERO  # cells in the current map (world or home)
 var _monster_speed := 1.0  # times each monster's own speed (generate's monsters.speed)
-const HOME_SIZE := Vector2i(13, 13)
-# Home decoration (atlas coords): grey brick pieces from row 2, green crystal from row 9
-const HOME_CYLINDER := Vector2i(2, 2)
-const HOME_SLAB := Vector2i(4, 2)       # half-height block: battlements
-const HOME_CONE := Vector2i(22, 9)
-const HOME_SPHERE := Vector2i(3, 9)
-const HOME_PATH := Vector2i(1, 5)       # square floor tiles
+const LAMP_POST := preload("res://Items/scenes/lamp_post.tscn")
+const HOME_LANTERN_REACH := 700.0  # px the player's light reaches at home, when the mood dims it
+var building := false  # the home builder is open: clicks build instead of walk (home_builder.gd)
+var _home_props := {}  # cell -> its tree or lamp post (home only)
+var _home_stash: Node2D
+var _home_edge: StaticBody2D  # stops the player at the edge of the home's floor
 var _show_marker := false
 const ClickMarker := preload("res://Levels/_scripts/click_marker.gd")
 const FrostWave := preload("res://Character/_scripts/frost_wave.gd")
@@ -124,6 +125,8 @@ func _ready() -> void:
 	# The stacked layers sort with everything else by the floor cell they stand on
 	upper.y_sort_origin = int(-upper.position.y)
 	top.y_sort_origin = int(-top.position.y)
+	fourth.y_sort_origin = int(-fourth.position.y)
+	fifth.y_sort_origin = int(-fifth.position.y)
 
 # One of `chances` (thing -> chance) by its chance, or `leftover` with what's left
 func _pick(rng: RandomNumberGenerator, chances: Dictionary, leftover: Resource) -> Resource:
@@ -154,6 +157,7 @@ func generate(world_seed: int, monsters: Dictionary, tanks: Dictionary, world_th
 	map_size = Vector2i((Vector2(size) * size_scale).round())
 	_monster_speed = monsters.get("speed", 1.0)
 
+	@warning_ignore("integer_division")
 	var start := Vector2i(map_size / 2)  # where the player should start; the nearest reachable cell is used
 	var keep_clear := {}             # cells nothing may stand on, so the way through stays open
 	var path: Array[Vector2i] = []
@@ -388,52 +392,107 @@ func _keeps_apart(leg: Array[Vector2i], path: Array[Vector2i], gap: int) -> bool
 
 # Walled room with the home chest at the back between two pillars, a path to the portal at the
 # front, corner towers and battlements on the back walls.
+# The home as HomeLayout has it: its tiles, props, chest, portal and mood
 func build_home() -> void:
 	_clear()
-	_use_theme(themes[0])
-	_set_darkness(1.0, 0.0)
-	map_size = HOME_SIZE
-	var last := HOME_SIZE - Vector2i.ONE
-	var middle := HOME_SIZE / 2
-	var chest_cell := Vector2i(middle.x, 2)
-	var portal_at := Vector2i(middle.x, last.y - 2)
-	for x in HOME_SIZE.x:
-		for y in HOME_SIZE.y:
-			var cell := Vector2i(x, y)
-			var on_path := x == middle.x and y > chest_cell.y and y < portal_at.y
-			ground.set_cell(cell, 0, HOME_PATH if on_path else theme.floor_tile)
-			if x == 0 or y == 0 or x == last.x or y == last.y:
-				walls.set_cell(cell, 0, theme.wall_tile)
-				var back_wall := x == 0 or y == 0
-				var corner := (x == 0 or x == last.x) and (y == 0 or y == last.y)
-				if corner:  # tower: the wall, a cylinder on it, a crystal cone on top
-					upper.set_cell(cell, 0, HOME_CYLINDER)
-					top.set_cell(cell, 0, HOME_CONE)
-				elif back_wall and (x + y) % 2 == 0:
-					upper.set_cell(cell, 0, HOME_SLAB)
-			else:
-				_open_cells.append(cell)
-	for side in [-2, 2]:
-		_home_piece(Vector2i(middle.x + side, chest_cell.y), HOME_CYLINDER, HOME_SPHERE)  # pillars by the chest
-		_home_piece(Vector2i(middle.x + side / 2, portal_at.y), HOME_CONE)                 # cones by the portal
+	_use_theme(HomeLayout.LOOK)
+	map_size = HomeLayout.SIZE
+	for layer in HomeLayout.LAYERS:
+		var tiles: Dictionary = HomeLayout.layers[layer]
+		for cell in tiles:
+			home_layer(layer).set_cell(cell, 0, tiles[cell])
+	for cell in HomeLayout.layers[&"ground"]:
+		if HomeLayout.walkable(cell, WATER):
+			_open_cells.append(cell)
 	_setup_grid()
-	for cell in walls.get_used_cells():
-		_grid.set_point_solid(cell, true)
-	var stash := stash_scene.instantiate()
-	stash.position = ground.map_to_local(chest_cell)
-	stash.opened.connect(func(): _open_stash = stash; stash_opened.emit())
-	stash.closed.connect(func(): _open_stash = null; stash_closed.emit())
-	objects.add_child(stash)
-	_grid.set_point_solid(chest_cell, true)
-	portal_cell = _place_portal(portal_at, 0)
-	player.position = ground.map_to_local(middle)
+	for cell in HomeLayout.props:
+		_add_home_prop(cell)
+	_home_stash = stash_scene.instantiate()
+	_home_stash.position = ground.map_to_local(HomeLayout.chest)
+	_home_stash.opened.connect(func(): _open_stash = _home_stash; stash_opened.emit())
+	_home_stash.closed.connect(func(): _open_stash = null; stash_closed.emit())
+	objects.add_child(_home_stash)
+	portal_cell = _place_portal(HomeLayout.portal, 0)
+	rebuild_home_edge()
+	apply_home_mood()
+	player.position = ground.map_to_local(home_start())
 
-# A standing piece inside the home (blocks movement), with an optional piece on top of it
-func _home_piece(cell: Vector2i, base: Vector2i, cap := Vector2i(-1, -1)) -> void:
-	walls.set_cell(cell, 0, base)
-	_open_cells.erase(cell)
-	if cap != Vector2i(-1, -1):
-		upper.set_cell(cell, 0, cap)
+# Where the player stands on arriving: open floor nearest halfway between the chest and the portal
+func home_start() -> Vector2i:
+	return _cell_nearest(HomeLayout.spawn, _open_cells)
+
+# One cell of the home redrawn from HomeLayout after the builder changed it (the edge waits for
+# rebuild_home_edge when the builder closes; the player is held still meanwhile)
+func refresh_home_cell(cell: Vector2i) -> void:
+	for layer in HomeLayout.LAYERS:
+		var coords := HomeLayout.tile(layer, cell)
+		if coords == Vector2i(-1, -1):
+			home_layer(layer).erase_cell(cell)
+		else:
+			home_layer(layer).set_cell(cell, 0, coords)
+	if _home_props.has(cell) and not HomeLayout.props.has(cell):
+		_home_props[cell].free()
+		_home_props.erase(cell)
+	elif HomeLayout.props.has(cell) and not _home_props.has(cell):
+		_add_home_prop(cell)
+	var open := HomeLayout.walkable(cell, WATER)
+	_grid.set_point_solid(cell, not open)
+	if open and not cell in _open_cells:
+		_open_cells.append(cell)
+	elif not open:
+		_open_cells.erase(cell)
+
+# After building: a player left standing where something now stands goes back to open floor
+func put_player_on_floor() -> void:
+	if not ground.local_to_map(player.position) in _open_cells:
+		player.position = ground.map_to_local(home_start())
+
+# The home's light, brightness and mist; the lamp posts glow as it gets darker
+func apply_home_mood() -> void:
+	var mood := HomeLayout.mood
+	var brightness: float = mood.get("brightness", 1.0)
+	_set_mist(mood.get("mist", theme.mist_color))
+	_set_darkness(brightness, HOME_LANTERN_REACH, mood.get("light", theme.tint))
+	for node in _home_props.values():
+		if node.has_node("Light"):
+			node.get_node("Light").energy = 1.0 - brightness
+
+func home_layer(layer: StringName) -> TileMapLayer:
+	return {&"ground": ground, &"walls": walls, &"upper": upper, &"top": top, &"fourth": fourth, &"fifth": fifth}[layer]
+
+func _add_home_prop(cell: Vector2i) -> void:
+	var prop: Dictionary = HomeLayout.props[cell]
+	var node: Node2D
+	if prop.kind == &"tree":
+		node = tree_scene.instantiate()
+		node.get_node("Sprite2D").frame = prop.frame
+	else:
+		node = LAMP_POST.instantiate()
+		node.get_node("Light").energy = 1.0 - HomeLayout.mood.get("brightness", 1.0)
+	node.position = ground.map_to_local(cell)
+	objects.add_child(node)
+	_home_props[cell] = node
+
+# A blocking diamond on every cell without floor that touches the home's floor
+func rebuild_home_edge() -> void:
+	if _home_edge:
+		_home_edge.free()
+	_home_edge = StaticBody2D.new()
+	var floor_cells: Dictionary = HomeLayout.layers[&"ground"]
+	var half := Vector2(ground.tile_set.tile_size) / 2
+	var done := {}
+	for cell in floor_cells:
+		for dx in range(-1, 2):
+			for dy in range(-1, 2):
+				var near: Vector2i = cell + Vector2i(dx, dy)
+				if floor_cells.has(near) or done.has(near):
+					continue
+				done[near] = true
+				var shape := CollisionPolygon2D.new()
+				var c := ground.map_to_local(near)
+				shape.polygon = PackedVector2Array([c + Vector2(0, -half.y), c + Vector2(half.x, 0), c + Vector2(0, half.y), c + Vector2(-half.x, 0)])
+				_home_edge.add_child(shape)
+	add_child(_home_edge)
 
 func _setup_grid() -> void:
 	_grid.region = Rect2i(Vector2i.ZERO, map_size)
@@ -552,6 +611,8 @@ func random_cell_near(pos: Vector2, cells: int) -> Vector2:
 	return ground.map_to_local(ground.local_to_map(pos) + offset)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if building:
+		return
 	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 		var monster := _monster_at(get_global_mouse_position()) if event.button_index == MOUSE_BUTTON_LEFT and not event.shift_pressed else null
 		if event.button_index == MOUSE_BUTTON_RIGHT or event.shift_pressed or monster:
@@ -595,7 +656,7 @@ func _interactable_at(pos: Vector2) -> Node2D:
 # What is under the mouse lights up. A monster shows its name and health and the cursor turns to a
 # cross; a chest or waypoint turns it to a hand (or a "no" sign when it is locked and there is no key).
 func _update_hover() -> void:
-	if not visible:  # the other world (home / away) owns the cursor
+	if not visible or building:  # the other world (home / away) owns the cursor; the builder has its own
 		return
 	var over_ui := get_viewport().gui_get_hovered_control() != null
 	var mouse := get_global_mouse_position()
@@ -771,14 +832,21 @@ func _clear() -> void:
 	walls.clear()
 	upper.clear()
 	top.clear()
+	fourth.clear()
+	fifth.clear()
 	_open_cells.clear()
 	stop_walking()
 	for child in objects.get_children():
-		if child != walls and child != upper and child != top and child != player:
+		if not child in [walls, upper, top, fourth, fifth, player]:
 			child.free()
 	for portal in _portals:
 		portal.free()
 	_portals.clear()
+	_home_props.clear()  # freed with the objects
+	_home_stash = null
+	if _home_edge:
+		_home_edge.free()
+		_home_edge = null
 	portal_cell = Vector2i(-1, -1)
 
 func _cell_nearest(target: Vector2i, cells: Array) -> Vector2i:
@@ -799,8 +867,10 @@ func _add_shore() -> void:
 func _use_theme(world_theme: WorldTheme) -> void:
 	theme = world_theme
 	tint.color = theme.tint
-	# Cloud layers from dark to light, all in the theme's mist colour
-	var mist := theme.mist_color
+	_set_mist(theme.mist_color)
+
+# Cloud layers from dark to light, all in the mist colour
+func _set_mist(mist: Color) -> void:
 	var clouds: ShaderMaterial = backdrop_clouds.material
 	clouds.set_shader_parameter("sky_color", Color(mist * 0.1, 1.0))
 	clouds.set_shader_parameter("far_color", Color(mist * 0.35, 1.0))
@@ -808,11 +878,13 @@ func _use_theme(world_theme: WorldTheme) -> void:
 	clouds.set_shader_parameter("near_color", Color(mist * 0.9, 1.0))
 
 # Dim the world to `ambient` of the theme's light; the player's light (reaching `reach` px) brings it
-# back up around them. ambient 1 = no darkness, no light.
-func _set_darkness(ambient: float, reach: float) -> void:
-	tint.color = Color(theme.tint * ambient, 1.0)
+# back up around them. ambient 1 = no darkness, no light. `light`: its colour (default the theme's).
+func _set_darkness(ambient: float, reach: float, light := Color.TRANSPARENT) -> void:
+	if light.a == 0.0:
+		light = theme.tint
+	tint.color = Color(light * ambient, 1.0)
 	_lantern.enabled = ambient < 1.0
-	_lantern.color = theme.tint
+	_lantern.color = light
 	_lantern.energy = 1.0 - ambient
 	_lantern.texture_scale = reach / (LANTERN.width / 2.0)
 
@@ -919,10 +991,11 @@ func _add_tile_collision() -> void:
 	ground.tile_set = ground_set
 	walls.tile_set = walls_set
 	_block(ground_set, [WATER], -ground.position.y, false)
-	var wall_tiles := [HOME_CYLINDER, HOME_CONE]  # the home's pillars and cones
-	for t in themes:
-		wall_tiles.append_array([t.wall_tile, t.high_wall_tile, t.cone_tile])
-	_block(walls_set, wall_tiles.filter(func(c): return c != Vector2i(-1, -1)), -walls.position.y, true)
+	var source: TileSetAtlasSource = walls_set.get_source(0)
+	var wall_tiles := []  # every piece blocks on the walls layer: the themes' and whatever is built at home
+	for i in source.get_tiles_count():
+		wall_tiles.append(source.get_tile_id(i))
+	_block(walls_set, wall_tiles, -walls.position.y, true)
 
 # A diamond footprint on each tile, shifted down by `shift` px to sit on the floor cell
 func _block(tile_set: TileSet, tiles: Array, shift: float, sort_by_floor: bool) -> void:

@@ -11,6 +11,7 @@ signal inventory_close_pressed
 signal shop_icon_pressed        # the home icons (shown at home only)
 signal transmuter_icon_pressed
 signal map_icon_pressed
+signal build_icon_pressed
 signal skills_icon_pressed  # shown while points are left to spend
 signal map_open_pressed  # the Map Table's Open
 signal death_dismissed
@@ -59,11 +60,20 @@ func _ready() -> void:
 		elif recipe:  # a part's gems destroyed
 			_play_stream(SHATTER_SOUND))
 	%ShopIcon.pressed.connect(shop_icon_pressed.emit)
+	%BuildIcon.pressed.connect(build_icon_pressed.emit)
 	%TransmuterIcon.pressed.connect(transmuter_icon_pressed.emit)
 	%MapIcon.pressed.connect(map_icon_pressed.emit)
 	%OpenMap.pressed.connect(map_open_pressed.emit)
 	%CloseInventory.pressed.connect(inventory_close_pressed.emit)
-	%Shop.set_drag_forwarding(Callable(), _can_sell, _sell)  # drag an item onto the shop to sell it
+	%Shop.set_drag_forwarding(Callable(), _can_stage, _stage)  # an item dropped anywhere on the shop goes into its cells
+	%SellAll.pressed.connect(func():
+		var sounds := {}
+		for i in Inventory.SELLING_SLOTS:
+			var item := Inventory.item_in(Inventory.SELLING, i)
+			if item:
+				sounds[item] = 1
+		if Inventory.sell_all() > 0:
+			_play_sounds(sounds))
 	%DestroyKeep.pressed.connect(%DestroyConfirm.hide)
 	%DepthStay.pressed.connect(hide_depth_picker)
 	%DepthGo.pressed.connect(_choose_depth)
@@ -253,7 +263,7 @@ func _build_characters() -> void:
 	right.add_child(play)
 
 # A build's element icons in a row (Characters.ELEMENTS), each `size` px, named in its tooltip
-func _element_icons(elements: Array, size: float) -> HBoxContainer:
+func _element_icons(elements: Array, icon_size: float) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.alignment = BoxContainer.ALIGNMENT_BEGIN
@@ -263,7 +273,7 @@ func _element_icons(elements: Array, size: float) -> HBoxContainer:
 		icon.texture = load("res://Graphics/icons/ui/element_%s.svg" % element)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.custom_minimum_size = Vector2(size, size)
+		icon.custom_minimum_size = Vector2(icon_size, icon_size)
 		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(icon)
 	return row
@@ -419,6 +429,11 @@ func _refresh_inventory() -> void:
 	if %Transmuter.visible:
 		_fill_slots(%TransmuterGrid, Inventory.TRANSMUTER)
 		%Transmute.disabled = Inventory.transmuter_recipe() == null  # lights up when the cells match a recipe
+	if %Shop.visible:
+		_fill_slots(%SellGrid, Inventory.SELLING)
+		var price := Inventory.selling_price()
+		%SellAll.disabled = price == 0
+		%SellAll.text = "Sell for %d" % price if price > 0 else "Sell"
 	if %MapTable.visible:
 		_fill_slots(%MapGrid, Inventory.MAP)
 		%OpenMap.disabled = Inventory.item_in(Inventory.MAP, 0) == null
@@ -477,8 +492,8 @@ func _map_group_of(rolls: Dictionary) -> int:
 # and its Destroy button; hidden on the other tabs
 func _fill_map_groups(parts: Array) -> void:
 	var on_maps := _chest_tab == MAPS_TAB
-	var menu: OptionButton = %MapGroups
-	menu.visible = on_maps
+	var dropdown: OptionButton = %MapGroups
+	dropdown.visible = on_maps
 	%DestroyMaps.visible = on_maps
 	if not on_maps:
 		return
@@ -490,11 +505,11 @@ func _fill_map_groups(parts: Array) -> void:
 		_map_group = 0  # its maps are gone
 	var groups := counts.keys()
 	groups.sort()
-	menu.clear()
-	menu.add_item("All depths  (%d)" % counts.values().reduce(func(a, b): return a + b, 0), 0)
+	dropdown.clear()
+	dropdown.add_item("All depths  (%d)" % counts.values().reduce(func(a, b): return a + b, 0), 0)
 	for g in groups:
-		menu.add_item("Depth %d-%d  (%d)" % [(g - 1) * MAP_GROUP + 1, g * MAP_GROUP, counts[g]], g)
-	menu.select(menu.get_item_index(_map_group))
+		dropdown.add_item("Depth %d-%d  (%d)" % [(g - 1) * MAP_GROUP + 1, g * MAP_GROUP, counts[g]], g)
+	dropdown.select(dropdown.get_item_index(_map_group))
 	%DestroyMaps.disabled = counts.is_empty()
 	%DestroyMaps.tooltip_text = "Destroy all maps" if _map_group == 0 else "Destroy these maps"
 
@@ -525,8 +540,8 @@ func _chest_tab_of(item: ItemData) -> int:
 	return MAPS_TAB if item.opens_map else ITEMS_TAB
 
 # Belt or belly slots. Belt: numbered for keys 1-4, a click uses it, an item at 0 keeps its slot dimmed.
-# Belly: at the home chest a click moves one to the chest, with the Transmuter open one into it, and back
-# from the Transmuter (Shift+click: the whole stack).
+# Belly: at the home chest a click moves one to the chest, with the Transmuter, Map Table or shop open one
+# into its cells, and back (Shift+click: the whole stack).
 func _fill_slots(container: Container, where: StringName) -> void:
 	for child in container.get_children():
 		child.queue_free()
@@ -559,8 +574,8 @@ func _fill_slots(container: Container, where: StringName) -> void:
 					if %Chest.visible:
 						_chest_tab = _chest_tab_of(item)  # show where it went
 						_play_sounds({item: Inventory.move(where, i, Inventory.CHEST, null, amount)})
-					elif %Transmuter.visible or %MapTable.visible:  # belly <-> Transmuter or Map Table
-						var table := Inventory.TRANSMUTER if %Transmuter.visible else Inventory.MAP
+					elif %Transmuter.visible or %MapTable.visible or %Shop.visible:  # belly <-> Transmuter, Map Table or shop cells
+						var table := Inventory.TRANSMUTER if %Transmuter.visible else (Inventory.MAP if %MapTable.visible else Inventory.SELLING)
 						var to := table if where == Inventory.BELLY else Inventory.BELLY
 						var at := Inventory.slot_for(to, item)
 						if at != -1:
@@ -930,7 +945,7 @@ func show_home_icons(shown: bool) -> void:
 
 
 # The home shop, beside the inventory: one square per offer with its price under it and how many are
-# left (a click buys one), the body parts for sale under them; an item dragged onto it is sold
+# left (a click buys one), the body parts for sale under them, then the cells of things to sell and Sell
 func shop_open() -> bool:
 	return %InventoryPanel.visible and %Shop.visible
 
@@ -967,7 +982,7 @@ func _shop_offer(slot: Button, price: int, can_buy: bool, buy: Callable) -> VBox
 	if slot.disabled:
 		slot.modulate = Color(1, 1, 1, 0.4)
 	slot.pressed.connect(buy)
-	slot.set_drag_forwarding(Callable(), _can_sell, _sell)
+	slot.set_drag_forwarding(Callable(), _can_stage, _stage)
 	offer.add_child(slot)
 	var label := Label.new()
 	label.text = "%d" % price
@@ -976,18 +991,20 @@ func _shop_offer(slot: Button, price: int, can_buy: bool, buy: Callable) -> VBox
 	offer.add_child(label)
 	return offer
 
-# An item dragged from the inventory or chest onto the shop: sold if the shop buys it (Shift: the whole stack)
-func _can_sell(_at: Vector2, data: Variant) -> bool:
-	return data is Dictionary and data.has("where") and Inventory.sell_price_at(data.where, data.key) > 0
+# An item dragged onto the shop (not onto one of its cells): into the first cell it fits, if the shop buys it
+func _can_stage(_at: Vector2, data: Variant) -> bool:
+	return data is Dictionary and data.has("where") and data.where != Inventory.SELLING \
+		and Inventory.slot_for(Inventory.SELLING, Inventory.item_at(data.where, data.key)) != -1 \
+		and Inventory.fits(Inventory.SELLING, 0, Inventory.item_at(data.where, data.key))
 
-func _sell(_at: Vector2, data: Variant) -> void:
+func _stage(_at: Vector2, data: Variant) -> void:
 	var item := Inventory.item_at(data.where, data.key)
-	if Inventory.sell(data.where, data.key, Input.is_key_pressed(KEY_SHIFT)) > 0:
-		_play_sounds({item: 1})
+	Inventory.move(data.where, data.key, Inventory.SELLING, Inventory.slot_for(Inventory.SELLING, item))
 
 func _process(_delta: float) -> void:
 	if shop_open():  # the restock countdown
 		var seconds := Inventory.shop_restock_seconds()
+		@warning_ignore("integer_division")
 		%Restock.text = "Restocks in %d:%02d" % [seconds / 60, seconds % 60]
 
 # The home portal: which depth of the stitched path to go to (any reached; the path's own first)
@@ -1124,7 +1141,7 @@ func _build_controls() -> void:
 			["Right click, or Shift + left click", "Attack toward the pointer (hold to keep attacking)"],
 			["Mouse wheel", "Change attack"]],
 		"Inventory": [["Drag", "Move an item or part"],
-			["Click", "Move one to or from the chest, Transmuter or Map Table"],
+			["Click", "Move one to or from the chest, Transmuter, Map Table or shop"],
 			["Shift + click", "Move the whole stack"],
 			["Right click a part or map", "Destroy it (asks first)"]],
 	}
@@ -1206,15 +1223,15 @@ func _card_section(title_text: String, rows: Array, text := "") -> VBoxContainer
 	for row in rows:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 25)
-		var name := Label.new()
-		name.text = row[0]
-		name.custom_minimum_size.x = 300
-		name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		line.add_child(name)
+		var label := Label.new()
+		label.text = row[0]
+		label.custom_minimum_size.x = 300
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.add_child(label)
 		var who := _credit_text(row[1])
 		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		who.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		name.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		line.add_child(who)
 		block.add_child(line)
 	return block

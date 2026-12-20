@@ -61,6 +61,18 @@ position = Vector2(0, -183)
 tile_set = ExtResource("2_tiles")
 collision_enabled = false
 
+[node name="Fourth" type="TileMapLayer" parent="Objects"]
+y_sort_enabled = true
+position = Vector2(0, -256)
+tile_set = ExtResource("2_tiles")
+collision_enabled = false
+
+[node name="Fifth" type="TileMapLayer" parent="Objects"]
+y_sort_enabled = true
+position = Vector2(0, -329)
+tile_set = ExtResource("2_tiles")
+collision_enabled = false
+
 [node name="Player" parent="Objects" instance=ExtResource("3_player")]
 
 [node name="Tint" type="CanvasModulate" parent="."]

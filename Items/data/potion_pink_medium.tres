@@ -15,5 +15,6 @@ sort_order = 8
 sell_price = 8
 life = 70
 energy = 70
+copy_odds = null
 light_color = Color(1, 0.4, 0.75, 1)
 sound = ExtResource("3_sound")

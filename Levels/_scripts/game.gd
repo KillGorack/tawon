@@ -54,6 +54,8 @@ var _rebuild_away := false  # the stitched path's world is built again on the wa
 var _map_theme: WorldTheme  # the Depth Map being played's theme (null: the depth's own)
 var _map_layout := -1  # and its world.gd Layout (-1: the seed's own)
 var _busy := false  # a screen fade is running: no input, no travel, no damage
+var _builder: Node2D  # the home builder while it is open (home_builder.gd)
+const HomeBuilder := preload("res://Levels/_scripts/home_builder.gd")
 
 func _ready() -> void:
 	ui.play_pressed.connect(_start)
@@ -79,6 +81,7 @@ func _ready() -> void:
 	ui.shop_icon_pressed.connect(func(): world.close_stash(); ui.show_shop())
 	ui.transmuter_icon_pressed.connect(func(): world.close_stash(); ui.show_inventory(false, true))
 	ui.skills_icon_pressed.connect(_open_skills)
+	ui.build_icon_pressed.connect(_open_builder)
 	ui.map_icon_pressed.connect(func(): world.close_stash(); ui.show_inventory(false, false, true))
 	ui.map_open_pressed.connect(_open_map)
 	ui.set_abilities(Stats.buffs)
@@ -86,7 +89,7 @@ func _ready() -> void:
 	_show_menu("Press Play Game to choose a character.")
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _busy or not world.visible:
+	if _busy or not world.visible or _builder:  # the builder takes its own input
 		return
 	if ui.depth_picker_open():
 		if event.is_action_pressed(&"close"):
@@ -210,8 +213,11 @@ func _travel(step: int) -> void:
 		_show_place(away.theme)
 		ui.minimap.show_world(away, false)
 		return
-	if Stats.map_depth > 0:  # a map's waypoint: the map is done, home (the path's depth stays)
+	if Stats.map_depth > 0:  # a map's waypoint: the map is done, home (the path's depth stays), orbs full
 		_go_home()
+		life = _max_life()
+		energy = Stats.value(&"max_energy")
+		_show_life()
 		return
 	Stats.change_depth(step)
 	_build(Stats.seed_for(Stats.depth))
@@ -244,6 +250,7 @@ func _open_map() -> void:
 
 func _build(world_seed: int) -> void:
 	var depth := Stats.world_depth()
+	@warning_ignore("integer_division")
 	var monsters := {
 		count = DifficultyRamp.current().monster_count(depth),
 		health = DifficultyRamp.current().health(depth),
@@ -286,6 +293,30 @@ func _grades_at(depth: int) -> Dictionary:
 	for grade in Stats.load_all(GRADES_DIR):
 		chances[grade] = grade.chance_at(depth)
 	return {chances = chances, normal = NORMAL_GRADE, boss = BOSS_GRADE}
+
+# The Build icon at home: the builder takes over the screen; the player waits where they stand
+func _open_builder() -> void:
+	home_world.close_stash()
+	ui.hide_inventory()
+	home_world.stop_walking()
+	home_world.building = true
+	home_world.player.process_mode = Node.PROCESS_MODE_DISABLED
+	ui.visible = false
+	_builder = HomeBuilder.new()
+	_builder.world = home_world
+	_builder.done.connect(_close_builder)
+	home_world.add_child(_builder)
+
+func _close_builder() -> void:
+	_builder.queue_free()
+	_builder = null
+	home_world.building = false
+	home_world.rebuild_home_edge()
+	home_world.put_player_on_floor()
+	home_world.player.process_mode = Node.PROCESS_MODE_INHERIT
+	home_world.player.get_node("Camera2D").make_current()
+	ui.visible = true
+	ui.minimap.show_world(home_world)
 
 func _go_home() -> void:
 	if Stats.map_depth > 0:  # coming home ends a map
@@ -459,8 +490,15 @@ func _spend_energy(cost: float) -> bool:
 
 # ------------------------------------------------------------------ attacks and abilities
 
+# The attacks Tab cycles through: the skill attacks learned, or the plain Shot until there are any
+# (after that the Shot only fires on its own, when the selected attack lacks the energy: attack())
 func _learned_attacks() -> Array:
-	return range(Stats.weapons.size()).filter(func(i): return Stats.weapons[i].id == &"" or Stats.knows(Stats.weapons[i].id))
+	var skills := range(Stats.weapons.size()).filter(func(i): return Stats.weapons[i].id != &"" and Stats.knows(Stats.weapons[i].id))
+	return skills if not skills.is_empty() else [_shot()]
+
+# The plain Shot's index in Stats.weapons: free, always there
+func _shot() -> int:
+	return Stats.weapons.find_custom(func(w): return w.id == &"")
 
 # Next / previous learned attack (saved, so it is still selected next time)
 func cycle_attack(step: int) -> void:
@@ -468,10 +506,11 @@ func cycle_attack(step: int) -> void:
 	var at := learned.find(_attack)
 	Stats.select_attack(Stats.weapons[learned[posmod(at + step, learned.size())]].id)  # -> _check_attack
 
-# The saved attack, or the plain Shot if it is no longer learned (after a reset)
+# The saved attack, or the first one learned if it is no longer one Tab offers (after a reset, or the
+# saved Shot once a skill attack is learned)
 func _check_attack() -> void:
 	var saved := Stats.weapons.find_custom(func(w): return w.id == Stats.attack)
-	_attack = saved if saved in _learned_attacks() else 0
+	_attack = saved if saved in _learned_attacks() else _learned_attacks()[0]
 	if Stats.weapons[_attack].id != Stats.attack:
 		Stats.select_attack(Stats.weapons[_attack].id)  # calls back here once, then matches
 		return
@@ -504,6 +543,9 @@ func attack(target: Vector2) -> void:
 		return
 	var w := Stats.weapons[_attack]
 	var n := Stats.attack_numbers(w)
+	if energy < n.energy:  # not enough for the selected attack: the free Shot fires instead
+		w = Stats.weapons[_shot()]
+		n = Stats.attack_numbers(w)
 	var struck: Node2D = null  # STRIKE and FORK: the monster it falls on, or the first one the arc hits
 	if w.kind in [WeaponSettings.Kind.STRIKE, WeaponSettings.Kind.FORK]:
 		struck = world.strike_target(target, n.radius)

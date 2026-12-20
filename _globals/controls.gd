@@ -42,7 +42,7 @@ func _ready() -> void:
 			_add(ability_action(buff), buff.display_name, "Abilities", buff.key)
 	var file := ConfigFile.new()
 	if file.load(save_path) == OK:
-		for action in file.get_section_keys("keys") if file.has_section("keys") else []:
+		for action in file.get_section_keys("keys") if file.has_section("keys") else PackedStringArray():
 			if _defaults.has(StringName(action)):
 				_bind(StringName(action), file.get_value("keys", action))
 
@@ -94,7 +94,7 @@ func _bind(action: StringName, key: Key) -> void:
 	InputMap.action_erase_events(action)
 	if key != KEY_NONE:
 		var event := InputEventKey.new()
-		event.keycode = key & KEY_CODE_MASK
+		event.keycode = (key & KEY_CODE_MASK) as Key
 		event.shift_pressed = key & KEY_MASK_SHIFT != 0
 		event.ctrl_pressed = key & KEY_MASK_CTRL != 0
 		event.alt_pressed = key & KEY_MASK_ALT != 0

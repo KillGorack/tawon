@@ -81,8 +81,8 @@ var _base := {}    # stat -> base value: BASE and the weapon and buff numbers
 var _values := {}  # stat -> current value
 
 func _ready() -> void:
-	for skill in load_all(SKILLS_DIR):
-		_skills[skill.id] = skill
+	for data in load_all(SKILLS_DIR):
+		_skills[data.id] = data
 	weapons.assign(load_all(WEAPONS_DIR))
 	buffs.assign(load_all(BUFFS_DIR))
 	for list in [weapons, buffs]:
@@ -164,34 +164,34 @@ func skill(id: StringName) -> SkillData:
 	return _skills.get(id)
 
 # Points spent in the skill
-func skill_level(skill: SkillData) -> int:
-	return _levels.get(skill.id, 0)
+func skill_level(data: SkillData) -> int:
+	return _levels.get(data.id, 0)
 
-# Levels the equipped parts add to a skill: only once it has a point; never to attributes
-func bonus_levels(skill: SkillData) -> int:
-	if skill.tab == ATTRIBUTES or skill_level(skill) == 0:
+# Levels the equipped parts add to a data: only once it has a point; never to attributes
+func bonus_levels(data: SkillData) -> int:
+	if data.tab == ATTRIBUTES or skill_level(data) == 0:
 		return 0
 	var total := 0.0
 	for bonus in _gear:
-		if bonus[0] in [&"skills_all", StringName("skills_" + skill.tab), StringName("skill_" + skill.id)]:
+		if bonus[0] in [&"skills_all", StringName("skills_" + data.tab), StringName("skill_" + data.id)]:
 			total += bonus[1]
 	return roundi(total)
 
-# The level the skill works at: points spent and the parts' bonus
-func effective_level(skill: SkillData) -> int:
-	return skill_level(skill) + bonus_levels(skill)
+# The level the data works at: points spent and the parts' bonus
+func effective_level(data: SkillData) -> int:
+	return skill_level(data) + bonus_levels(data)
 
-# The level an ability's skill works at (0 for an innate one)
-func ability_level(buff: BuffSettings) -> int:
-	return effective_level(_skills[buff.id]) if _skills.has(buff.id) else 0
+# The level an ability's data works at (0 for an innate one)
+func ability_level(ability: BuffSettings) -> int:
+	return effective_level(_skills[ability.id]) if _skills.has(ability.id) else 0
 
 # Abilities are learned with their first point
 func knows(id: StringName) -> bool:
 	return _levels.get(id, 0) > 0
 
 # Whether an ability can be cast: innate, or learned
-func has_ability(buff: BuffSettings) -> bool:
-	return buff.innate or knows(buff.id)
+func has_ability(ability: BuffSettings) -> bool:
+	return ability.innate or knows(ability.id)
 
 # Points spent in one tab
 func points_in(tab: StringName) -> int:
@@ -201,8 +201,8 @@ func points_in(tab: StringName) -> int:
 			total += _levels[id]
 	return total
 
-func tier_open(skill: SkillData) -> bool:
-	return level >= TIER_LEVEL[skill.tier]
+func tier_open(data: SkillData) -> bool:
+	return level >= TIER_LEVEL[data.tier]
 
 # Unspent attribute points: earned by level, less those spent
 func attribute_points() -> int:
@@ -214,19 +214,19 @@ func spent() -> int:
 		total += _levels[id]
 	return total
 
-func can_spend(skill: SkillData) -> bool:
-	var unspent := attribute_points() if skill.tab == ATTRIBUTES else points
-	var capped := skill.max_level > 0 and skill_level(skill) >= skill.max_level
-	return unspent > 0 and tab_unlocked(skill.tab) and tier_open(skill) and not capped
+func can_spend(data: SkillData) -> bool:
+	var unspent := attribute_points() if data.tab == ATTRIBUTES else points
+	var capped := data.max_level > 0 and skill_level(data) >= data.max_level
+	return unspent > 0 and tab_unlocked(data.tab) and tier_open(data) and not capped
 
-func spend(skill: SkillData) -> void:
-	if can_spend(skill):
-		_levels[skill.id] = skill_level(skill) + 1
-		if skill.tab != ATTRIBUTES:
+func spend(data: SkillData) -> void:
+	if can_spend(data):
+		_levels[data.id] = skill_level(data) + 1
+		if data.tab != ATTRIBUTES:
 			points -= 1
 		_changed()
 
-# Energy a weapon or buff costs. A Genius skill divides the cost of its element's skills by its bonus.
+# Energy a weapon or buff costs. A Genius data divides the cost of its element's skills by its bonus.
 func cost(entry: Resource) -> float:
 	return value(entry.stat(&"energy")) / power(entry)
 
@@ -322,7 +322,7 @@ func load_saved() -> void:
 		seeds = file.get_value("progress", "seeds", {})
 		attack = StringName(file.get_value("progress", "attack", ""))
 		buff = StringName(file.get_value("progress", "buff", ""))
-		for id in file.get_section_keys("skills") if file.has_section("skills") else []:
+		for id in file.get_section_keys("skills") if file.has_section("skills") else PackedStringArray():
 			if _skills.has(StringName(id)):
 				_levels[StringName(id)] = int(file.get_value("skills", id))
 			else:  # a skill that no longer exists (e.g. the old Vitality, Aether): its points come back

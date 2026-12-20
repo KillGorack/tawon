@@ -30,6 +30,7 @@ sort_order = 18
 stack_size = 9999
 currency = true
 value = 1250
+copy_odds = null
 glints = true
 light_color = Color(0.3, 1, 0.35, 1)
 sound = ExtResource("3_sound")

@@ -60,11 +60,11 @@ static func make(rolls: Dictionary) -> MapCard:
 # The largest text size, 14 down to 10, at which `text` wraps inside the stone panel (up to 5 modifiers)
 static func _fitting_size(text: String) -> int:
 	var font: Font = THEME.default_font
-	for size in range(14, 9, -1):
-		var lines := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, TEXT.size.x, size, -1,
-			TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND).y / font.get_height(size)
-		if lines * (font.get_height(size) + LINE_SPACING) <= TEXT.size.y:
-			return size
+	for font_size in range(14, 9, -1):
+		var lines := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, TEXT.size.x, font_size, -1,
+			TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND).y / font.get_height(font_size)
+		if lines * (font.get_height(font_size) + LINE_SPACING) <= TEXT.size.y:
+			return font_size
 	return 10
 
 func _place(node: Control, rect: Rect2) -> void:

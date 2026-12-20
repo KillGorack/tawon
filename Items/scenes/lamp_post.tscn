@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" uid="uid://crwdhqo3pheqn" path="res://Graphics/spritesheets/world/lamp_post.png" id="1_lamp"]
+[ext_resource type="Texture2D" uid="uid://di44c5w48cp54" path="res://Graphics/lantern.tres" id="1_glow"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_post"]
+radius = 10.0
+
+[node name="LampPost" type="StaticBody2D"]
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("1_lamp")
+
+[node name="Light" type="PointLight2D" parent="."]
+scale = Vector2(1, 0.57)
+color = Color(1, 0.8, 0.5, 1)
+energy = 0.0
+texture = ExtResource("1_glow")
+texture_scale = 2.5
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_post")

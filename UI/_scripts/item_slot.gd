@@ -30,14 +30,14 @@ func _make_custom_tooltip(_for_text: String) -> Object:
 		frame.theme_type_variation = &"EmptySlot"
 		frame.custom_minimum_size = ICON_SIZE
 		frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		var icon := TextureRect.new()
-		icon.texture = item.icon()
-		icon.material = PartData.tint_material(Inventory.tint(rolls), bespoke, Inventory.is_shattered(rolls))
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		icon.set_anchors_preset(Control.PRESET_FULL_RECT)
-		frame.add_child(icon)
+		var picture := TextureRect.new()
+		picture.texture = item.icon()
+		picture.material = PartData.tint_material(Inventory.tint(rolls), bespoke, Inventory.is_shattered(rolls))
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		picture.set_anchors_preset(Control.PRESET_FULL_RECT)
+		frame.add_child(picture)
 		row.add_child(frame)
 		row.add_child(lines)
 		card.add_child(row)
@@ -89,8 +89,8 @@ func _make_custom_tooltip(_for_text: String) -> Object:
 		lines.add_child(_line(("Sells for %d coin%s" % [price, "" if price == 1 else "s"]) if price > 0 else "The shop won't buy this", &"SkillText"))
 	return card
 
-func _line(text: String, style: StringName) -> Label:
+func _line(line_text: String, style: StringName) -> Label:
 	var label := Label.new()
-	label.text = text
+	label.text = line_text
 	label.theme_type_variation = style
 	return label

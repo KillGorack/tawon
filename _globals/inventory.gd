@@ -37,6 +37,8 @@ const BODY := &"body"
 const CHEST := &"chest"
 const TRANSMUTER := &"transmuter"
 const TRANSMUTER_SLOTS := 9
+const SELLING := &"selling"  # the shop's cells: things put there to sell together
+const SELLING_SLOTS := 12
 const MAP := &"map"  # the home Map Table's one slot: the Depth Map to open
 const MAP_SPREAD := 5  # a map's depth is the depth it dropped at, give or take at most this
 const MAP_SPREAD_SD := 2.0  # how far it usually strays (a bell curve): +/-1 and 2 common, 4 and 5 rare
@@ -63,7 +65,7 @@ var _items := {}  # id -> ItemData
 var _affixes := {}  # stat -> AffixData
 var _stash := {}  # id -> int (not body parts)
 var _stash_parts: Array = []  # body parts in the chest: {id, rolls} each
-var _slots := {BELT: [], BELLY: [], BODY: [], TRANSMUTER: [], MAP: []}  # where -> Array of Stack
+var _slots := {BELT: [], BELLY: [], BODY: [], TRANSMUTER: [], MAP: [], SELLING: []}  # where -> Array of Stack
 var _recipes: Array[RecipeData] = []
 var _map_mods := {}  # id -> MapMod
 var _shop_left := {}  # item id -> how many the shop has left (not there = its full stock)
@@ -187,8 +189,8 @@ func _roll_map_mods() -> Array:
 	var mods := _map_mods.keys()
 	mods.shuffle()
 	var r := randf()
-	var count := 0 if r < MAP_MOD_CHANCES[0] else (1 if r < MAP_MOD_CHANCES[0] + MAP_MOD_CHANCES[1] else 2)
-	return mods.slice(0, mini(count, mods.size()))
+	var picked := 0 if r < MAP_MOD_CHANCES[0] else (1 if r < MAP_MOD_CHANCES[0] + MAP_MOD_CHANCES[1] else 2)
+	return mods.slice(0, mini(picked, mods.size()))
 
 func _random_theme() -> String:
 	return THEMES_DIR + Array(ResourceLoader.list_directory(THEMES_DIR)).filter(func(f): return f.ends_with(".tres")).pick_random()
@@ -284,10 +286,10 @@ func all_items() -> Array[ItemData]:
 # (a body part keeps `rolls` when given, rolled when it dropped; otherwise its stats are rolled now,
 # at `item_level`: the depth, or more from a big monster)
 func add(item: ItemData, amount := 1, item_level := Stats.depth, rolls := {}) -> int:
-	var fits := _put(item, amount, item_level, rolls)
-	if fits > 0:
+	var placed := _put(item, amount, item_level, rolls)
+	if placed > 0:
 		_changed()
-	return fits
+	return placed
 
 # Spends carried ones (a Reset Token), from the belly first; false if there are not enough
 func remove(item: ItemData, amount := 1) -> bool:
@@ -405,6 +407,20 @@ func sell(where: StringName, key, whole := false) -> int:
 	_give_coins(price * amount)
 	_changed()
 	return price * amount
+
+# What the shop's cells would sell for together
+func selling_price() -> int:
+	var total := 0
+	for i in SELLING_SLOTS:
+		total += sell_price_at(SELLING, i) * _slots[SELLING][i].n
+	return total
+
+# Sells everything in the shop's cells. What it paid
+func sell_all() -> int:
+	var total := 0
+	for i in SELLING_SLOTS:
+		total += sell(SELLING, i, true)
+	return total
 
 # Spends the cheapest coins and gems first (the chest's before the carried ones); change for the
 # last one comes back in the shop's change coins, largest first, into the chest
@@ -656,6 +672,8 @@ func fits(where: StringName, index: int, item: ItemData) -> bool:
 			return item is PartData and item.part == BODY_PARTS[index]
 		MAP:
 			return item.opens_map
+		SELLING:  # only what the shop buys
+			return not item.currency and (item is PartData or item.sell_price > 0)
 	return true
 
 # The slot in `where` that `item` would go to: one of the same item with room, else the first empty
@@ -726,8 +744,8 @@ func transmute() -> RecipeData:
 		_changed()
 		return recipe
 	var made: int = recipe.output_count * found[1]
-	var fits := _put_in(TRANSMUTER, recipe.output, made)
-	_put(recipe.output, made - fits)  # no room left in the cells: carried instead
+	var placed := _put_in(TRANSMUTER, recipe.output, made)
+	_put(recipe.output, made - placed)  # no room left in the cells: carried instead
 	_changed()
 	return recipe
 
@@ -892,31 +910,31 @@ func _room(item: ItemData) -> int:
 
 # Belt slots of the item, then the belly; returns how many fit
 func _put(item: ItemData, amount: int, item_level := Stats.depth, rolls := {}) -> int:
-	var fits := 0
+	var placed := 0
 	for s: Stack in _slots[BELT]:
 		if s.id == item.id:
-			var n := mini(amount - fits, item.stack_size - s.n)
+			var n := mini(amount - placed, item.stack_size - s.n)
 			s.n += n
-			fits += n
-	return fits + _put_in(BELLY, item, amount - fits, item_level, rolls)
+			placed += n
+	return placed + _put_in(BELLY, item, amount - placed, item_level, rolls)
 
 # Into stacks of the item first, then empty slots
 func _put_in(where: StringName, item: ItemData, amount: int, item_level := Stats.depth, rolls := {}) -> int:
-	var fits := 0
+	var placed := 0
 	for empty in [false, true]:
 		for s: Stack in _slots[where]:
-			if s.id == (&"" if empty else item.id) and fits < amount:
-				var n := mini(amount - fits, item.stack_size - s.n)
+			if s.id == (&"" if empty else item.id) and placed < amount:
+				var n := mini(amount - placed, item.stack_size - s.n)
 				s.id = item.id
 				s.n += n
-				fits += n
+				placed += n
 				if item.keeps_rolls() and s.rolls.is_empty():  # a new one: the rolls it dropped with, or rolled now
 					s.rolls = rolls if not rolls.is_empty() else new_rolls(item, item_level)
-	return fits
+	return placed
 
 # Belly and body slots at 0 are freed (belt slots keep their item)
 func _tidy(where: StringName) -> void:
-	if where in [BELLY, BODY, TRANSMUTER, MAP]:
+	if where in [BELLY, BODY, TRANSMUTER, MAP, SELLING]:
 		for s: Stack in _slots[where]:
 			if s.n <= 0:
 				s.id = &""
@@ -931,7 +949,7 @@ func load_saved() -> void:
 	_shop_parts = []
 	for where in _slots:
 		_slots[where].clear()
-		for i in {BELT: BELT_SLOTS, BELLY: BELLY_SLOTS, BODY: BODY_PARTS.size(), TRANSMUTER: TRANSMUTER_SLOTS, MAP: 1}[where]:
+		for i in {BELT: BELT_SLOTS, BELLY: BELLY_SLOTS, BODY: BODY_PARTS.size(), TRANSMUTER: TRANSMUTER_SLOTS, MAP: 1, SELLING: SELLING_SLOTS}[where]:
 			_slots[where].append(Stack.new())
 	var shared := ConfigFile.new()
 	if shared.load(STASH_PATH) == OK:
@@ -958,6 +976,7 @@ func load_saved() -> void:
 		_tidy(BODY)
 		_tidy(TRANSMUTER)
 		_tidy(MAP)
+		_tidy(SELLING)
 	else:  # no save: a new player
 		var i := 0
 		for id in STARTING_BELT:

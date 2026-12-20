@@ -13,5 +13,6 @@ rows = 1
 sort_order = 4
 sell_price = 1
 energy = 50
+copy_odds = null
 light_color = Color(0.3, 0.55, 1, 1)
 sound = ExtResource("3_sound")

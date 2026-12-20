@@ -8,13 +8,13 @@
 script = ExtResource("1_item")
 id = &"whippoorwills_karma"
 display_name = "Whippoorwill's Karma"
-about = "Drop it on a body part to reroll everything: its grade and all its stats.
-1 in 20 chance the part shatters."
+about = "Change is in the air.. well at least most of the time. You know what they say about karma.."
 texture = ExtResource("2_tex")
 rows = 1
 sort_order = 13
+sell_price = 40
 rerolls_parts = true
 rerolls_grade = true
+copy_odds = null
 light_color = Color(1, 1, 1, 1)
 sound = ExtResource("3_sound")
-sell_price = 40

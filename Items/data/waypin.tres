@@ -12,4 +12,5 @@ rows = 1
 sort_order = 10
 sell_price = 4
 teleports_home = true
+copy_odds = null
 light_color = Color(0.35, 1, 0.5, 1)

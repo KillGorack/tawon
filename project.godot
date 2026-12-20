@@ -26,6 +26,7 @@ Inventory="*res://_globals/inventory.gd"
 ScreenCapture="*res://_globals/screen_capture.gd"
 Music="*res://_globals/music.gd"
 Controls="*res://_globals/controls.gd"
+HomeLayout="*res://_globals/home_layout.gd"
 Characters="*res://_globals/characters.gd"
 
 [display]
