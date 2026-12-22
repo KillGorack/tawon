@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://cu6k6niewnpdy"]
+
+[ext_resource type="Script" uid="uid://c21fbygynauhb" path="res://Items/_scripts/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" uid="uid://d4ja1b7c1afy" path="res://Graphics/spritesheets/drops/pearls.png" id="2_tex"]
+[ext_resource type="AudioStream" uid="uid://bus72i2qf3lio" path="res://Items/sounds/ding.ogg" id="3_sound"]
+
+[sub_resource type="AtlasTexture" id="Icon"]
+atlas = ExtResource("2_tex")
+region = Rect2(128, 0, 128, 128)
+
+[resource]
+script = ExtResource("1_item")
+id = &"pearl_lagoon"
+display_name = "Lagoon Pearl"
+about = "Drop it on a body part to reroll its third stat.
+Works on Bespoke parts."
+texture = SubResource("Icon")
+columns = 1
+rows = 1
+sort_order = 38
+stack_size = 9999
+rerolls_line = "inherent"
+copy_odds = null
+beams = true
+glints = true
+light_color = Color(0.2, 0.85, 1, 1)
+sound = ExtResource("3_sound")

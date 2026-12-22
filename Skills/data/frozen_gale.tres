@@ -6,7 +6,7 @@
 script = ExtResource("1_skill")
 id = &"frozen_gale"
 display_name = "Frozen Gale"
-description = "An attack (pick it with < > or the mouse wheel): a ring of frost bursts out from you, damaging and chilling everything it passes. Costs 20 energy."
+description = "An attack (pick it with < > or the mouse wheel): a ring of frost bursts out from you, damaging and chilling everything it passes. Costs 15 energy."
 tab = &"frost"
 tier = 2
 sort_order = 3
@@ -14,3 +14,7 @@ stat = &"wave_damage"
 stat_label = "ring damage"
 per_level = 0.15
 percent = true
+stat_2 = &"wave_radius"
+stat_label_2 = "px wider ring"
+per_level_2 = 10.0
+percent_2 = false

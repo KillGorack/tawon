@@ -18,4 +18,5 @@ energy = 15.0
 cooldown = 0.6
 attack_speed_applies = true
 radius = 450.0
+max_radius = 800.0
 sound = ExtResource("3_4v4l1")

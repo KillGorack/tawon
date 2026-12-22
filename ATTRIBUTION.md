@@ -13,8 +13,17 @@ Unless stated otherwise below, all audio is by the author.
 | File | Pack | Author | Source |
 |---|---|---|---|
 | `Graphics/icons/skill_icons.png` (cut into `Graphics/icons/*.tres`) | Free Fantasy Spell Icons | Bosshogge | [itch.io](https://bosshogge.itch.io/free-fantasy-spell-icons) |
+| `Graphics/icons/skill_icons_elements.png` (nine of them, recoloured) | Free Fantasy Spell Icons | Bosshogge | [itch.io](https://bosshogge.itch.io/free-fantasy-spell-icons) |
 
 Free with credit (the author's condition: "Just give credit when using them").
+
+## Effects (CC-BY 4.0)
+
+| File | Asset | Author | Source |
+|---|---|---|---|
+| `Graphics/spritesheets/effects/inferno_aura.png` (Warmth) | Fire Aura (compatible with FLARE) | Astiar (astiar_rpg) | [OpenGameArt](https://opengameart.org/content/fire-aura-compatible-with-flare) |
+
+Licensed under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/). Unchanged.
 
 ## Interface icons (ISC License)
 
@@ -125,6 +134,34 @@ The fonts' OFL texts ship with the game as `UI/fonts/OFL.txt` (Uncial Antiqua) a
 Copyright (c) 2014-present Godot Engine contributors. Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.
 Godot bundles third-party libraries with their own notices; a credits screen can show them all with
 `Engine.get_license_text()` and `Engine.get_copyright_info()`.
+
+## Discord Rich Presence (MIT License)
+
+The Discord status (`addons/discord_rich_presence/`) is the [Discord Rich Presence addon](https://github.com/SlayHorizon/discord-rich-presence-godot) by SlayHorizon.
+
+```
+MIT License
+
+Copyright (c) 2026 SlayHorizon (Ekonia Online)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ## Code
 

@@ -16,9 +16,10 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 config/name="The Absolute Wonder of Norkelp"
 config/description="s"
-config/version="1.0.5"
+config/version="1.0.7"
 run/main_scene="uid://dytxckecq42lh"
 config/features=PackedStringArray("4.7", "Forward Plus")
+config/icon="res://icon.png"
 
 [autoload]
 
@@ -29,6 +30,7 @@ Music="*res://_globals/music.gd"
 Controls="*res://_globals/controls.gd"
 Characters="*res://_globals/characters.gd"
 HomeLayout="*res://_globals/home_layout.gd"
+Presence="*res://_globals/presence.gd"
 
 [display]
 

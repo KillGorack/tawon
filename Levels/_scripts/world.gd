@@ -113,6 +113,7 @@ var _home_edge: StaticBody2D  # stops the player at the edge of the home's floor
 var _show_marker := false
 const ClickMarker := preload("res://Levels/_scripts/click_marker.gd")
 const FrostWave := preload("res://Character/_scripts/frost_wave.gd")
+const Meteor := preload("res://Character/_scripts/meteor.gd")
 const FloatingText := preload("res://Levels/_scripts/floating_text.gd")
 
 func _ready() -> void:
@@ -719,8 +720,10 @@ func _process(_delta: float) -> void:
 # A click on a monster's body (drawn above its feet) aims at the monster itself
 const AIM_ASSIST_PX := 70.0
 
-# Fires one bolt toward `target` (aim assist included). slow_percent > 0 makes it a chilling (frost) bolt.
-func shoot(target: Vector2, damage: float, slow_percent := 0.0, chill_seconds := 0.0, element := &"physical", added := {}) -> void:
+# Fires one bolt toward `target` (aim assist included). slow_percent > 0 makes it a chilling (frost) bolt;
+# burst_radius > 0 a Napalm bolt, bursting into fire that wide on the first monster it hits; pierces: on through monsters.
+func shoot(target: Vector2, damage: float, slow_percent := 0.0, chill_seconds := 0.0, element := &"physical", added := {},
+		burst_radius := 0.0, pierces := false) -> void:
 	for monster in objects.get_children().filter(func(n): return n.has_method("hit")):
 		if (monster.position + monster.sprite.position).distance_to(target) < AIM_ASSIST_PX:
 			target = monster.position
@@ -736,6 +739,9 @@ func shoot(target: Vector2, damage: float, slow_percent := 0.0, chill_seconds :=
 	bolt.element = element
 	bolt.added = added
 	bolt.is_wall = _is_wall
+	bolt.pierces = pierces
+	if burst_radius > 0.0:
+		bolt.burst = func(at: Vector2): fire_burst(at, burst_radius, damage, element, added)
 	objects.add_child(bolt)
 
 # Lightning Strike's target: the monster nearest the click (its body or its feet) within STRIKE_PICK_PX;
@@ -813,6 +819,34 @@ func frost_wave(radius: float, damage: float, slow_percent: float, chill_seconds
 	wave.chill_seconds = chill_seconds
 	wave.targets = objects.get_children().filter(func(n): return n.has_method("hit"))
 	_add_to_floor(wave, player.position)
+
+# A ring of fire bursting out from `at` (Napalm): hits every monster it passes once
+func fire_burst(at: Vector2, radius: float, damage: float, element := &"fire", added := {}) -> void:
+	var wave := FrostWave.new()
+	wave.shader = FrostWave.FIRE_SHADER
+	wave.knockback = FIRE_KNOCKBACK
+	wave.seconds = FIRE_BURST_SECONDS
+	wave.element = element
+	wave.added = added
+	wave.radius = radius
+	wave.damage = damage
+	wave.slow_percent = 0.0
+	wave.chill_seconds = 0.0
+	wave.targets = objects.get_children().filter(func(n): return n.has_method("hit"))
+	_add_to_floor(wave, at)
+
+const FIRE_KNOCKBACK := 150.0
+const FIRE_BURST_SECONDS := 0.35
+# Fireball: a molten rock falls from the sky onto `monster`, following it as it falls, and hits it on landing
+func fireball(monster: Node2D, damage: float, element := &"fire", added := {}) -> void:
+	player.aim(player.position.direction_to(monster.position))
+	var rock := Meteor.new()
+	rock.position = monster.position
+	rock.target = monster
+	rock.landed = func(_at: Vector2, struck: Node2D):  # the rock hands the monster back: a freed one can't be captured here
+		if struck:
+			struck.hit(damage, 0.0, 0.0, element, added)
+	objects.add_child(rock)
 
 # Text that floats up from above something standing at `pos` (e.g. "+10 XP" over a kill)
 func float_text(pos: Vector2, text: String) -> void:

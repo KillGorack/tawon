@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_skill")
 id = &"frost_genius"
-description = "Makes every Frost skill stronger: more damage, chills and shields that last longer, and a lower energy cost."
+description = "Makes every Frost skill stronger: more damage, chills that last longer, and a lower energy cost."
 display_name = "Frost Genius"
 tab = &"frost"
 sort_order = 2

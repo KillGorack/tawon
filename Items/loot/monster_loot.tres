@@ -20,6 +20,9 @@
 [ext_resource type="Resource" uid="uid://d05jjrb6ou6y3" path="res://Items/data/depth_map.tres" id="54_map"]
 [ext_resource type="Resource" uid="uid://dry5m83o54mww" path="res://Items/data/map_modifier.tres" id="55_map_mod"]
 [ext_resource type="Resource" uid="uid://dm6po0yanq1mq" path="res://Items/data/echostone.tres" id="56_echostone"]
+[ext_resource type="Resource" uid="uid://dx7qbfxkcwmj5" path="res://Items/data/pearl_golden.tres" id="57_pearl_golden"]
+[ext_resource type="Resource" uid="uid://cu6k6niewnpdy" path="res://Items/data/pearl_lagoon.tres" id="57_pearl_lagoon"]
+[ext_resource type="Resource" uid="uid://c12klpvv2dovq" path="res://Items/data/pearl_orchid.tres" id="57_pearl_orchid"]
 [ext_resource type="Resource" uid="uid://b7iy67isiyubv" path="res://Items/data/potion_pink.tres" id="90_potion_pink"]
 [ext_resource type="Resource" uid="uid://bi42g7wdl6evo" path="res://Items/data/potion_pink_medium.tres" id="90_potion_pink_medium"]
 [ext_resource type="Resource" uid="uid://bsbu4bux2p0da" path="res://Items/data/potion_pink_mega.tres" id="90_potion_pink_mega"]
@@ -148,6 +151,21 @@ script = ExtResource("2_entry")
 item = ExtResource("56_echostone")
 chance = 0.0002
 
+[sub_resource type="Resource" id="Entry_pearl_golden"]
+script = ExtResource("2_entry")
+item = ExtResource("57_pearl_golden")
+chance = 0.00019999999999999998
+
+[sub_resource type="Resource" id="Entry_pearl_lagoon"]
+script = ExtResource("2_entry")
+item = ExtResource("57_pearl_lagoon")
+chance = 0.0003
+
+[sub_resource type="Resource" id="Entry_pearl_orchid"]
+script = ExtResource("2_entry")
+item = ExtResource("57_pearl_orchid")
+chance = 9.999999999999999e-05
+
 [resource]
 script = ExtResource("1_table")
-entries = Array[ExtResource("2_entry")]([SubResource("Entry_bronze"), SubResource("Entry_silver"), SubResource("Entry_potion"), SubResource("Entry_potion_pink"), SubResource("Entry_widget"), SubResource("Entry_blue"), SubResource("Entry_token"), SubResource("Entry_potion_red_medium"), SubResource("Entry_potion_pink_medium"), SubResource("Entry_potion_blue_medium"), SubResource("Entry_potion_red_mega"), SubResource("Entry_potion_pink_mega"), SubResource("Entry_potion_blue_mega"), SubResource("Entry_key"), SubResource("Entry_die"), SubResource("Entry_cog"), SubResource("Entry_sprocket"), SubResource("Entry_karma"), SubResource("Entry_map"), SubResource("Entry_map_mod"), SubResource("Entry_echostone")])
+entries = Array[ExtResource("2_entry")]([SubResource("Entry_bronze"), SubResource("Entry_silver"), SubResource("Entry_potion"), SubResource("Entry_potion_pink"), SubResource("Entry_widget"), SubResource("Entry_blue"), SubResource("Entry_token"), SubResource("Entry_potion_red_medium"), SubResource("Entry_potion_pink_medium"), SubResource("Entry_potion_blue_medium"), SubResource("Entry_potion_red_mega"), SubResource("Entry_potion_pink_mega"), SubResource("Entry_potion_blue_mega"), SubResource("Entry_key"), SubResource("Entry_die"), SubResource("Entry_cog"), SubResource("Entry_sprocket"), SubResource("Entry_karma"), SubResource("Entry_map"), SubResource("Entry_map_mod"), SubResource("Entry_echostone"), SubResource("Entry_pearl_golden"), SubResource("Entry_pearl_lagoon"), SubResource("Entry_pearl_orchid")])

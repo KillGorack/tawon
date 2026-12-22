@@ -16,8 +16,12 @@ extends Node
 ## and the part's inherent stat (one of PartData.inherents).
 ## The equipped parts' rolls are added to the robot's stats (Stats.set_gear).
 ## - the Map Table (at home): one slot, the Depth Map to open (MAP)
+## - Scratch (the chest's last tab): one slot, the body part or Depth Map being worked on with modifiers from the
+##   chest. Saved with the chest (STASH_PATH), so every character sees it.
 ## - the Transmuter (at home): TRANSMUTER_SLOTS slots of anything; transmute() turns them into a recipe's
 ##   output (RECIPES_DIR) when they match one exactly. What is left in it stays there (it is saved).
+## The loot filter: items the player marked "don't pick up" (any kind, body parts and maps too) stay on the
+## floor until clicked; everything else is picked up. Saved with the chest (STASH_PATH): one list for every character.
 ## Money is the coins and gems carried and in the chest (ItemData.value); the home shop (SHOP) sells
 ## from a stock that refills every restock_minutes.
 
@@ -36,6 +40,7 @@ const BELLY := &"belly"
 const BODY := &"body"
 const CHEST := &"chest"
 const TRANSMUTER := &"transmuter"
+const SCRATCH := &"scratch"
 const TRANSMUTER_SLOTS := 9
 const SELLING := &"selling"  # the shop's cells: things put there to sell together
 const SELLING_SLOTS := 12
@@ -52,6 +57,8 @@ const BESPOKE_BOOST := 1.5
 const SHATTER_CHANCE := 0.05  # a reroll shatters the part instead: it keeps its name, grey, with no stats
 const CRACK_CHANCE := 0.1  # a full reroll (ItemData.rerolls_grade) that survives: one of its stats comes out doubled, unmarked
 const SHOP: ShopData = preload("res://Items/shop/shop.tres")
+# How far above the deepest depth reached a No Returns part can be: never more than a boss there drops
+const MYSTERY_LEVELS: int = preload("res://Character/grades/boss.tres").item_level_bonus
 var save_path := ""  # the character in use (Characters); "" = none, nothing saves
 const STASH_PATH := "user://stash.cfg"  # the home chest and the shop: shared by every character
 
@@ -65,12 +72,14 @@ var _items := {}  # id -> ItemData
 var _affixes := {}  # stat -> AffixData
 var _stash := {}  # id -> int (not body parts)
 var _stash_parts: Array = []  # body parts in the chest: {id, rolls} each
-var _slots := {BELT: [], BELLY: [], BODY: [], TRANSMUTER: [], MAP: [], SELLING: []}  # where -> Array of Stack
+var _slots := {BELT: [], BELLY: [], BODY: [], TRANSMUTER: [], MAP: [], SELLING: [], SCRATCH: []}  # where -> Array of Stack
+const SHARED_SLOTS := [SCRATCH]  # saved with the chest (STASH_PATH), not the character
 var _recipes: Array[RecipeData] = []
 var _map_mods := {}  # id -> MapMod
 var _shop_left := {}  # item id -> how many the shop has left (not there = its full stock)
 var _shop_restock_at := 0  # unix time
 var _shop_parts: Array = []  # the body parts the shop has for sale: {id, rolls} each
+var _skipped := {}  # the loot filter: item id -> true for each item not picked up by walking over it
 
 func _ready() -> void:
 	for file in ResourceLoader.list_directory(ITEMS_DIR):
@@ -120,6 +129,13 @@ func rolls_at(where: StringName, key) -> Dictionary:
 func is_bespoke(rolls: Dictionary) -> bool:
 	return rolls.get("grade", 0) == BESPOKE and not is_shattered(rolls)
 
+# Replaces the rolls of the body part at a place (as item_at)
+func _set_rolls(where: StringName, key, rolls: Dictionary) -> void:
+	if where == CHEST:
+		_stash_parts[key].rolls = rolls
+	else:
+		_slots[where][key].rolls = rolls
+
 # A part a reroll broke (SHATTER_CHANCE): no stats, can't be rerolled again
 func is_shattered(rolls: Dictionary) -> bool:
 	return rolls.get("shattered", false)
@@ -130,6 +146,8 @@ func full_name(item: ItemData, rolls: Dictionary) -> String:
 		return map_theme(rolls).display_name + " Map"
 	if rolls.is_empty() or not item is PartData:
 		return item.display_name
+	if rolls.has("unknown"):  # No Returns' offers (BLIND_ROLLS)
+		return "Unidentified " + item.display_name
 	if is_shattered(rolls):
 		return "Shattered " + item.display_name
 	var text := "%s %s" % [_affixes[rolls.prefix].prefix, item.display_name]
@@ -151,10 +169,7 @@ func set_color(where: StringName, key, color: Variant) -> void:
 		rolls.erase("color")
 	else:
 		rolls.color = color
-	if where == CHEST:
-		_stash_parts[key].rolls = rolls
-	else:
-		_slots[where][key].rolls = rolls
+	_set_rolls(where, key, rolls)
 	_changed()
 
 # A body part's rolled stats as they read: prefix first ("+24 max life", "+2% attack speed")
@@ -217,16 +232,22 @@ func take_map() -> Dictionary:
 func roll_part(part: PartData, level := Stats.depth, grade := -1, weak := false) -> Dictionary:
 	if grade < 0:
 		grade = _roll_grade()
-	var boost := BESPOKE_BOOST if grade == BESPOKE else 1.0
-	var stats := _affixes.keys().filter(func(stat): return not _affixes[stat].inherent_only)
-	var prefix := _pick_affix(stats)
-	var rolls := {grade = grade, level = level, prefix = prefix, prefix_value = _part_roll(part, prefix, true, level, boost, weak)}
-	if grade > 0:  # a different stat, one with a suffix (an affix without one is prefix-only)
-		var suffix := _pick_affix(stats.filter(func(stat): return stat != prefix and _affixes[stat].suffix != ""))
-		rolls.suffix = suffix
-		rolls.suffix_value = _part_roll(part, suffix, false, level, boost, weak)
+	var rolls := {grade = grade, level = level}
+	_roll_line(rolls, part, "prefix", weak)
+	if grade > 0:
+		_roll_line(rolls, part, "suffix", weak)
 	_roll_inherent(rolls, part)
 	return rolls
+
+# Rolls one line of a body part's stats anew ("prefix" or "suffix"), at its item level and grade: a stat
+# other than its other line's (a suffix: one that has a suffix; an affix without one is prefix-only)
+func _roll_line(rolls: Dictionary, part: PartData, line: String, weak := false) -> void:
+	var other: String = "suffix" if line == "prefix" else "prefix"
+	var stats := _affixes.keys().filter(func(stat): return not _affixes[stat].inherent_only \
+		and stat != rolls.get(other) and (line == "prefix" or _affixes[stat].suffix != ""))
+	var boost := BESPOKE_BOOST if rolls.grade == BESPOKE else 1.0
+	rolls[line] = _pick_affix(stats)
+	rolls[line + "_value"] = _part_roll(part, rolls[line], line == "prefix", rolls.level, boost, weak)
 
 # One of these affix stats at random, by their weights
 func _pick_affix(stats: Array) -> StringName:
@@ -274,6 +295,17 @@ func stashed(item: ItemData) -> int:
 
 func can_carry(item: ItemData) -> bool:
 	return _room(item) > 0
+
+# Whether walking over `item` picks it up (else it waits on the floor to be clicked: the loot filter)
+func picks_up(item: ItemData) -> bool:
+	return not _skipped.has(item.id)
+
+func set_picks_up(item: ItemData, on: bool) -> void:
+	if on:
+		_skipped.erase(item.id)
+	else:
+		_skipped[item.id] = true
+	_changed()
 
 # Every known item, by sort_order
 func all_items() -> Array[ItemData]:
@@ -347,11 +379,27 @@ func _restock_if_due() -> void:
 
 # New body parts for sale: SHOP.part_count random ones, Stock grade, weak rolls, at the deepest depth reached
 func _stock_parts() -> void:
-	var parts := all_items().filter(func(item): return item is PartData and not item.part in PartData.JEWELLERY)
 	_shop_parts = []
 	for i in SHOP.part_count:
-		var part: PartData = parts.pick_random()
+		var part: PartData = blind_parts().pick_random()
 		_shop_parts.append({id = part.id, rolls = roll_part(part, Stats.max_depth, 0, true)})
+
+# The body parts the shop sells (not the cogpiece or sprockets): No Returns has one of each, always
+func blind_parts() -> Array:
+	return all_items().filter(func(item): return item is PartData and not item.part in PartData.JEWELLERY)
+
+# No Returns: pays SHOP.blind_price for a new `part`, rolled only now like a drop (any grade), its item level
+# from the deepest depth reached up to MYSTERY_LEVELS above it, and carries it (into the chest if there is no
+# room). Its rolls; {} if the money is short
+func buy_blind(part: PartData) -> Dictionary:
+	if money() < SHOP.blind_price:
+		return {}
+	_pay(SHOP.blind_price)
+	var rolls := roll_part(part, randi_range(Stats.max_depth, Stats.max_depth + MYSTERY_LEVELS))
+	if _put(part, 1, rolls.level, rolls) == 0:
+		_stash_parts.append({id = part.id, rolls = rolls})
+	_changed()
+	return rolls
 
 # The body parts for sale ({id, rolls} each)
 func shop_parts() -> Array:
@@ -472,16 +520,33 @@ func remove_from_belt(index: int) -> bool:
 	_changed()
 	return true
 
+# Whether `item` rerolls the body part at where/key: a Reroll Die any part that isn't shattered, a pearl
+# (ItemData.rerolls_line) only a part that has its line (a Stock part has no suffix, only a Bespoke an inherent)
+func can_reroll(item: ItemData, where: StringName, key) -> bool:
+	if item == null or not item_at(where, key) is PartData or is_shattered(rolls_at(where, key)):
+		return false
+	return item.rerolls_parts or (item.rerolls_line != "" and rolls_at(where, key).has(item.rerolls_line))
+
 # A Reroll Die (ItemData.rerolls_parts) at from/from_key dropped on the body part at where/key (places as
 # item_at): spends the die and rolls all the part's stats anew, keeping its grade and item level.
-# False (nothing changes) if it is not a die on a part.
-# returns &"rerolled", &"shattered" (SHATTER_CHANCE) or &"" (nothing done)
+# A pearl (ItemData.rerolls_line) rolls only its line anew, and never shatters.
+# returns &"rerolled", &"shattered" (SHATTER_CHANCE) or &"" (nothing done: not one on a part it rerolls)
 func reroll(from: StringName, from_key, where: StringName, key) -> StringName:
 	var die := item_at(from, from_key)
-	var part := item_at(where, key) as PartData
-	if die == null or not die.rerolls_parts or part == null or is_shattered(rolls_at(where, key)):
+	if not can_reroll(die, where, key):
 		return &""
+	var part := item_at(where, key) as PartData
 	var old := rolls_at(where, key)
+	if die.rerolls_line != "":
+		var rerolled := old.duplicate()
+		if die.rerolls_line == "inherent":
+			_roll_inherent(rerolled, part)
+		else:
+			_roll_line(rerolled, part, die.rerolls_line)
+		_set_rolls(where, key, rerolled)
+		_spend(from, from_key, die)
+		_changed()
+		return &"rerolled"
 	var shatters := randf() < SHATTER_CHANCE
 	var grade: int = -1 if die.rerolls_grade else old.grade  # -1: a new grade too
 	var rolls := {grade = old.grade, level = old.level, shattered = true} if shatters else roll_part(part, old.level, grade)
@@ -491,10 +556,7 @@ func reroll(from: StringName, from_key, where: StringName, key) -> StringName:
 	for kept in ["gems", "color"]:  # socketed gems stay in; its paint stays on
 		if old.has(kept):
 			rolls[kept] = old[kept]
-	if where == CHEST:
-		_stash_parts[key].rolls = rolls
-	else:
-		_slots[where][key].rolls = rolls
+	_set_rolls(where, key, rolls)
 	_spend(from, from_key, die)
 	_changed()
 	return &"shattered" if shatters else &"rerolled"
@@ -558,10 +620,7 @@ func socket(from: StringName, from_key, where: StringName, key) -> bool:
 		return false
 	var rolls := rolls_at(where, key).duplicate()
 	rolls.gems = gems(rolls) + [gem.id]
-	if where == CHEST:
-		_stash_parts[key].rolls = rolls
-	else:
-		_slots[where][key].rolls = rolls
+	_set_rolls(where, key, rolls)
 	_spend(from, from_key, gem)
 	_changed()
 	return true
@@ -587,21 +646,19 @@ func modify_map(from: StringName, from_key, where: StringName, key) -> bool:
 		rolls.mods = rolls.get("mods", []) + [missing.pick_random()]
 	else:
 		rolls.mods = _roll_map_mods()
-	if where == CHEST:
-		_stash_parts[key].rolls = rolls
-	else:
-		_slots[where][key].rolls = rolls
+	_set_rolls(where, key, rolls)
 	_spend(from, from_key, item)
 	_changed()
 	return true
 
-# Whether `stone` (an Echostone: ItemData.copy_odds) can copy the item in belly slot `key`: never another
-# Echostone, and only with room in the belly for the most copies it can make, so a lucky roll is never lost
+# Whether `stone` (an Echostone: ItemData.copy_odds) can copy the item in belly or Scratch slot `key`: never
+# another Echostone. In the belly only with room for the most copies it can make, so a lucky roll is never
+# lost; Scratch's copies go to the chest, which always has room.
 func can_copy(stone: ItemData, where: StringName, key) -> bool:
-	if stone == null or stone.copy_odds.is_empty() or where != BELLY or not key is int:
+	if stone == null or stone.copy_odds.is_empty() or not where in [BELLY, SCRATCH] or not key is int:
 		return false
-	var target := item_in(BELLY, key)
-	return target != null and target.copy_odds.is_empty() and _room_in(BELLY, target) >= stone.copy_odds.size()
+	var target := item_in(where, key)
+	return target != null and target.copy_odds.is_empty() and (where == SCRATCH or _room_in(BELLY, target) >= stone.copy_odds.size())
 
 # How many more of `item` fit in `where`: its stacks' room, and empty slots
 func _room_in(where: StringName, item: ItemData) -> int:
@@ -613,28 +670,35 @@ func _room_in(where: StringName, item: ItemData) -> int:
 			room += item.stack_size - s.n
 	return room
 
-# Uses the Echostone at from/from_key on the item in belly slot `key` (as can_copy): 1 to 5 exact copies
-# (a part's rolls and socketed gems, a map's world) into the belly, one item copied, never a whole stack.
-# How many were made (0: nothing done)
-func copy_item(from: StringName, from_key, key: int) -> int:
+# Uses the Echostone at from/from_key on the item in belly or Scratch slot `key` (as can_copy): 1 to 5 exact
+# copies (a part's rolls and socketed gems, a map's world) into the belly (from Scratch: the chest), one item
+# copied, never a whole stack. How many were made (0: nothing done)
+func copy_item(from: StringName, from_key, where: StringName, key: int) -> int:
 	var stone := item_at(from, from_key)
-	if not can_copy(stone, BELLY, key):
+	if not can_copy(stone, where, key):
 		return 0
-	var target := item_in(BELLY, key)
-	var rolls := rolls_at(BELLY, key)
+	var target := item_in(where, key)
+	var rolls := rolls_at(where, key)
 	var r: float = randf() * Array(stone.copy_odds).reduce(func(sum, w): return sum + w, 0.0)
 	var copies := 1
 	while copies < stone.copy_odds.size() and r >= stone.copy_odds[copies - 1]:
 		r -= stone.copy_odds[copies - 1]
 		copies += 1
 	_spend(from, from_key, stone)
-	if target.keeps_rolls():
+	if where == SCRATCH:  # only parts and maps are worked on there
+		for i in copies:
+			_stash_parts.append({id = target.id, rolls = rolls.duplicate(true)})
+	elif target.keeps_rolls():
 		for i in copies:
 			_put_in(BELLY, target, 1, 1, rolls.duplicate(true))
 	else:
 		_put_in(BELLY, target, copies)
 	_changed()
 	return copies
+
+# Whether `item` does something used on the item at where/key: a reroll, a map modifier or a copy
+func can_use_on(item: ItemData, where: StringName, key) -> bool:
+	return can_reroll(item, where, key) or can_modify_map(item, where, key) or can_copy(item, where, key)
 
 # One of `item` used up from where it lies
 func _spend(from: StringName, from_key, item: ItemData) -> void:
@@ -644,9 +708,10 @@ func _spend(from: StringName, from_key, item: ItemData) -> void:
 		_slots[from][from_key].n -= 1
 		_tidy(from)
 
-# Destroys the body part or Depth Map at where/key (belly or body slot, or chest index); other items stay
+# Destroys what is at where/key: a slot's whole stack, or a body part or Depth Map in the chest (its index).
+# The chest's stacks of other items stay (a slip would lose a whole hoard).
 func destroy(where: StringName, key: Variant) -> void:
-	if not item_at(where, key).keeps_rolls():
+	if where == CHEST and not key is int:
 		return
 	if where == CHEST:
 		_stash_parts.remove_at(key)
@@ -672,6 +737,8 @@ func fits(where: StringName, index: int, item: ItemData) -> bool:
 			return item is PartData and item.part == BODY_PARTS[index]
 		MAP:
 			return item.opens_map
+		SCRATCH:
+			return item.keeps_rolls()
 		SELLING:  # only what the shop buys
 			return not item.currency and (item is PartData or item.sell_price > 0)
 	return true
@@ -934,7 +1001,7 @@ func _put_in(where: StringName, item: ItemData, amount: int, item_level := Stats
 
 # Belly and body slots at 0 are freed (belt slots keep their item)
 func _tidy(where: StringName) -> void:
-	if where in [BELLY, BODY, TRANSMUTER, MAP, SELLING]:
+	if where in [BELLY, BODY, TRANSMUTER, MAP, SELLING, SCRATCH]:
 		for s: Stack in _slots[where]:
 			if s.n <= 0:
 				s.id = &""
@@ -947,9 +1014,10 @@ func load_saved() -> void:
 	_shop_left = {}
 	_shop_restock_at = 0
 	_shop_parts = []
+	_skipped = {}
 	for where in _slots:
 		_slots[where].clear()
-		for i in {BELT: BELT_SLOTS, BELLY: BELLY_SLOTS, BODY: BODY_PARTS.size(), TRANSMUTER: TRANSMUTER_SLOTS, MAP: 1, SELLING: SELLING_SLOTS}[where]:
+		for i in {BELT: BELT_SLOTS, BELLY: BELLY_SLOTS, BODY: BODY_PARTS.size(), TRANSMUTER: TRANSMUTER_SLOTS, MAP: 1, SELLING: SELLING_SLOTS, SCRATCH: 1}[where]:
 			_slots[where].append(Stack.new())
 	var shared := ConfigFile.new()
 	if shared.load(STASH_PATH) == OK:
@@ -960,23 +1028,16 @@ func load_saved() -> void:
 		_shop_left = shared.get_value("shop", "left", {})
 		_shop_restock_at = shared.get_value("shop", "restock_at", 0)
 		_shop_parts = shared.get_value("shop", "parts", []).filter(func(p): return _items.has(StringName(p.id)) and _items[StringName(p.id)] is PartData)
+		for where in SHARED_SLOTS:
+			_read_slots(shared, where)
+		for id in shared.get_value("loot_filter", "skipped", []):
+			if _items.has(StringName(id)):
+				_skipped[StringName(id)] = true
 	var file := ConfigFile.new()
 	if file.load(save_path) == OK:
 		for where in _slots:
-			var ids: PackedStringArray = file.get_value(where, "ids", PackedStringArray())
-			var counts: PackedInt32Array = file.get_value(where, "counts", PackedInt32Array())
-			var rolls: Array = file.get_value(where, "rolls", [])
-			for i in mini(ids.size(), _slots[where].size()):
-				var id := StringName(ids[i])
-				if _items.has(id) and fits(where, i, _items[id]):
-					_slots[where][i].id = id
-					_slots[where][i].n = mini(counts[i] if i < counts.size() else 0, _items[id].stack_size)
-					_slots[where][i].rolls = _valid_rolls(rolls[i] if i < rolls.size() else {}, _items[id])
-		_tidy(BELLY)
-		_tidy(BODY)
-		_tidy(TRANSMUTER)
-		_tidy(MAP)
-		_tidy(SELLING)
+			if not where in SHARED_SLOTS:
+				_read_slots(file, where)
 	else:  # no save: a new player
 		var i := 0
 		for id in STARTING_BELT:
@@ -985,6 +1046,19 @@ func load_saved() -> void:
 			i += 1
 	_push_gear()
 	changed.emit()
+
+# One place's slots from a save file, checked: items that no longer exist or don't fit are left out
+func _read_slots(file: ConfigFile, where: StringName) -> void:
+	var ids: PackedStringArray = file.get_value(where, "ids", PackedStringArray())
+	var counts: PackedInt32Array = file.get_value(where, "counts", PackedInt32Array())
+	var rolls: Array = file.get_value(where, "rolls", [])
+	for i in mini(ids.size(), _slots[where].size()):
+		var id := StringName(ids[i])
+		if _items.has(id) and fits(where, i, _items[id]):
+			_slots[where][i].id = id
+			_slots[where][i].n = mini(counts[i] if i < counts.size() else 0, _items[id].stack_size)
+			_slots[where][i].rolls = _valid_rolls(rolls[i] if i < rolls.size() else {}, _items[id])
+	_tidy(where)
 
 # Saved rolls, checked against what still exists in the game files: a map whose theme is gone gets a
 # new one and drops lost modifiers; a part drops lost gems, and rolls new stats if its affixes are gone
@@ -1052,6 +1126,7 @@ func _save() -> void:
 	shared.set_value("shop", "left", _shop_left)
 	shared.set_value("shop", "restock_at", _shop_restock_at)
 	shared.set_value("shop", "parts", _shop_parts)
+	shared.set_value("loot_filter", "skipped", _skipped.keys())
 	var file := ConfigFile.new()
 	for where in _slots:
 		var ids := PackedStringArray()
@@ -1061,9 +1136,10 @@ func _save() -> void:
 			ids.append(s.id)
 			counts.append(s.n)
 			rolls.append(s.rolls)
-		file.set_value(where, "ids", ids)
-		file.set_value(where, "counts", counts)
-		file.set_value(where, "rolls", rolls)
+		var to := shared if where in SHARED_SLOTS else file
+		to.set_value(where, "ids", ids)
+		to.set_value(where, "counts", counts)
+		to.set_value(where, "rolls", rolls)
 	if save_path != "":
 		shared.save(STASH_PATH)
 		file.save(save_path)

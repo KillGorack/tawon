@@ -121,6 +121,22 @@ func riposte(seconds: float) -> void:
 	aura.seconds = seconds
 	add_child(aura)
 
+const WarmthAura := preload("res://Character/_scripts/warmth_aura.gd")
+
+# Warmth: heals for `seconds` (a new cast replaces the old)
+func warmth(seconds: float) -> void:
+	var old := get_node_or_null("Warmth")
+	if old:
+		old.free()
+	var aura := WarmthAura.new()
+	aura.name = "Warmth"
+	aura.seconds = seconds
+	add_child(aura)
+
+func is_warm() -> bool:
+	var aura := get_node_or_null("Warmth")
+	return aura != null and not aura.is_queued_for_deletion()
+
 func is_riposting() -> bool:
 	var aura := get_node_or_null("Riposte")
 	return aura != null and not aura.is_queued_for_deletion()

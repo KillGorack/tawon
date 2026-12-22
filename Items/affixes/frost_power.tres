@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1_affix")
 stat = &"frost_power"
-notes = "Frost Genius: multiplies every Frost skill's damage and durations (base 1.0). Percent: 0.1 = +10%. All percent bonuses on a stat (parts and skills) add up, then multiply it. cap: the most one roll can be, as a share (0.5 = 50%)."
-label = "frost damage & duration"
+notes = "Frost Genius: multiplies every Frost skill's damage and chill time and divides its energy cost (base 1.0). Percent: 0.1 = +10%. All percent bonuses on a stat (parts and skills) add up, then multiply it. cap: the most one roll can be, as a share (0.5 = 50%)."
+label = "frost damage"
 percent = true
 prefix = "Supernatural"
 suffix = "of Sorcery"

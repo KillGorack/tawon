@@ -16,14 +16,18 @@ var item: ItemData
 var rolls := {}  # a body part's (Inventory.Stack.rolls)
 
 func _make_custom_tooltip(_for_text: String) -> Object:
-	if item.opens_map:  # a Depth Map: its card
+	return make_card()
+
+# Its popup card; with_picture false: lines only, no body part's icon or Depth Map's card (beside its slot in Scratch)
+func make_card(with_picture := true) -> Control:
+	if item.opens_map and with_picture:  # a Depth Map: its card
 		return MapCard.make(rolls)
 	var card := PanelContainer.new()
 	var bespoke := Inventory.is_bespoke(rolls)
 	card.theme_type_variation = &"ItemTipBespoke" if bespoke else &"ItemTip"
 	var lines := VBoxContainer.new()
 	lines.add_theme_constant_override("separation", 4)
-	if item is PartData:  # a body part's icon on the left, its lines beside it
+	if item is PartData and with_picture:  # a body part's icon on the left, its lines beside it
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 16)
 		var frame := Panel.new()  # framed like an empty slot
@@ -65,7 +69,9 @@ func _make_custom_tooltip(_for_text: String) -> Object:
 			lines.add_child(_line("%s: %s" % [GEM_PLACES[kind], does], &"SkillText" if stat == &"" else &"Label"))
 	if rolls.has("depth"):  # a Depth Map: its depth, then its modifiers (as stat lines)
 		lines.add_child(_line("Depth %d" % rolls.depth, &"Label"))
-	if Inventory.is_shattered(rolls):
+	if rolls.has("unknown"):  # No Returns' offers
+		lines.add_child(_line("Any grade. You see it once it's yours.", &"Label"))
+	elif Inventory.is_shattered(rolls):
 		lines.add_child(_line("Shattered: no stats", &"Label"))
 	var stats := Inventory.roll_lines(rolls)
 	for i in stats.size():

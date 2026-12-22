@@ -19,4 +19,5 @@ cooldown = 0.8
 attack_speed_applies = true
 radius = 350.0
 jumps = 3
+max_jumps = 10
 sound = ExtResource("3_31g8m")

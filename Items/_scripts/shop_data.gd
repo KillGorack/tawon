@@ -10,4 +10,5 @@ extends Resource
 @export var change: Array[ItemData] = []  # the coins it gives change (and pays for what it buys) in
 @export var part_count := 3  # Stock body parts for sale each restock, item level the deepest depth reached
 @export var part_price := 60  # what one of them costs
+@export var blind_price := 140  # No Returns: one unseen body part of the kind picked (Inventory.buy_blind)
 @export var part_sell_prices: Array[int] = [15, 40, 150]  # what it pays for a body part, by grade (Stock, Tuned, Bespoke); a shattered one as Stock

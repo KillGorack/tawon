@@ -22,8 +22,9 @@ const BASE := {
 	&"energy_regen": 8.0,    # per second
 	&"chill_slow": 15.0,     # % of speed taken away by weapons that chill; Cold Snap adds to it
 	&"chill_seconds": 2.0,
-	&"frost_power": 1.0,     # Frost Genius: multiplies every Frost skill's damage and durations
+	&"frost_power": 1.0,     # Frost Genius: multiplies every Frost skill's damage and chill time, divides their cost
 	&"lightning_power": 1.0, # Lightning Genius: the same for Lightning skills
+	&"fire_power": 1.0,      # Fire Genius: the same for Fire skills
 	&"life_regen": 0.0,      # life per second (Recoup)
 	&"life_steal": 0.0,      # % of the damage dealt that comes back as life
 	&"attack_speed": 1.0,    # 1.5 = 50% faster (Agility), for weapons with attack_speed_applies
@@ -51,6 +52,8 @@ const MAX_RESIST := 75.0  # %
 const MIN_RESIST := -100.0  # %: at worst double damage
 const CONVERTS := [&"physical", &"fire", &"frost", &"lightning"]  # elements a hit can be turned into (convert_<element>)
 const ADDED_DAMAGE := {&"fire": &"fire_damage", &"frost": &"cold_damage", &"lightning": &"lightning_damage"}  # element -> stat
+const MAX_BONUS_LEVELS := 10  # the most levels the parts and gems add to one skill
+const MAX_CHILL_SLOW := 75.0  # % of a monster's speed a chill can take away, at most
 const TIER_LEVEL := {1: 1, 2: 10, 3: 20}  # level a tier of skills opens at (once its tab is open)
 const XP_FIRST_LEVEL := 100
 const XP_GROWTH := 1.25  # each level needs this much more XP than the last
@@ -175,7 +178,7 @@ func bonus_levels(data: SkillData) -> int:
 	for bonus in _gear:
 		if bonus[0] in [&"skills_all", StringName("skills_" + data.tab), StringName("skill_" + data.id)]:
 			total += bonus[1]
-	return roundi(total)
+	return mini(roundi(total), MAX_BONUS_LEVELS)
 
 # The level the data works at: points spent and the parts' bonus
 func effective_level(data: SkillData) -> int:
@@ -230,11 +233,11 @@ func spend(data: SkillData) -> void:
 func cost(entry: Resource) -> float:
 	return value(entry.stat(&"energy")) / power(entry)
 
-# A Genius skill (Frost, Lightning): multiplies its element's skills' damage and durations
+# A Genius skill (Frost, Fire, Lightning): multiplies its element's skills' damage and chill time (not buffs' time)
 func power(entry: Resource) -> float:
 	return element_power(entry.element)
 
-# <element>_power (frost_power, lightning_power), or 1.0 for an element with no Genius skill
+# <element>_power (frost_power, fire_power, lightning_power), or 1.0 for an element with no Genius skill
 func element_power(element: StringName) -> float:
 	return _values.get(StringName("%s_power" % element), 1.0)
 
@@ -259,9 +262,9 @@ func attack_numbers(w: WeaponSettings) -> Dictionary:
 		added = added,
 		cooldown = cooldown,
 		energy = cost(w),
-		radius = value(w.stat(&"radius")),
-		jumps = roundi(value(w.stat(&"jumps"))),
-		slow = value(&"chill_slow") if w.chills else 0.0,
+		radius = minf(value(w.stat(&"radius")), w.max_radius) if w.max_radius > 0.0 else value(w.stat(&"radius")),
+		jumps = mini(roundi(value(w.stat(&"jumps"))), w.max_jumps) if w.max_jumps > 0 else roundi(value(w.stat(&"jumps"))),
+		slow = minf(value(&"chill_slow"), MAX_CHILL_SLOW) if w.chills else 0.0,
 		chill = value(&"chill_seconds") * power(w) if w.chills else 0.0,
 	}
 

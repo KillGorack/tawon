@@ -1,7 +1,8 @@
 extends Area2D
 ## An item lying on the floor, spinning. Set `item` before adding it to the tree.
 ## pop_to() hops it in an arc to a spot on the floor; it can be picked up once it lands.
-## Once landed, it slides to the player when they come close. Stays put if the bag is full of it.
+## Once landed, it slides to the player when they come close. Stays put if the bag is full of it, or if the
+## loot filter skips it (Inventory.picks_up): then it is clicked to be picked up.
 
 signal collected(item: ItemData, item_level: int, rolls: Dictionary)
 
@@ -22,7 +23,6 @@ const MAGNET_SPEED := 450.0
 var item: ItemData
 var item_level := 1  # a body part's
 var rolls := {}  # a body part's grade and stats, rolled as it drops (kept when picked up)
-var _click_only := false  # a Bespoke part: not drawn in or picked up by walking over it; click it
 var player: Node2D  # the robot of the world this lies in (set by the world)
 var _spin_dir := 1
 var _spin_offset := 0
@@ -48,7 +48,6 @@ func _ready() -> void:
 		if Inventory.is_bespoke(rolls):  # tinted with the gold halo, as its icon, and a beam of light
 			sprite.material = PartData.tint_material(Inventory.tint(rolls), true)
 			_add_beam()
-			_click_only = true
 	_spin_dir = [-1, 1].pick_random()
 	_spin_offset = randi() % item.columns
 
@@ -63,9 +62,10 @@ func _add_glint() -> void:
 			atlas.region.position.y / sheet.y, atlas.region.size.x / sheet.x, atlas.region.size.y / sheet.y))
 	sprite.material.set_shader_parameter("phase", randf() * 100.0)  # any start: the shader wraps it
 
-# A beam of light up from it, in its prefix's colour (gold without one), fading in
+# A beam of light up from it, fading in: a part's in its prefix's colour, another item's in its light_color
+# (gold without one)
 func _add_beam() -> void:
-	var color := Inventory.tint(rolls)
+	var color := Inventory.tint(rolls) if item is PartData else item.light_color
 	for is_pool in [false, true]:  # the beam, then the pool of light it lands in
 		var beam := ColorRect.new()
 		beam.size = POOL_SIZE if is_pool else Vector2(BEAM_WIDTH, BEAM_HEIGHT)
@@ -85,7 +85,7 @@ func _process(_delta: float) -> void:
 	sprite.frame = item.row * sprite.hframes + posmod(spin, sprite.hframes)
 
 func _physics_process(delta: float) -> void:
-	if not _click_only and monitoring and player and position.distance_to(player.position) < Stats.value(&"magnet_range") and Inventory.can_carry(item):
+	if Inventory.picks_up(item) and monitoring and player and position.distance_to(player.position) < Stats.value(&"magnet_range") and Inventory.can_carry(item):
 		position = position.move_toward(player.position, MAGNET_SPEED * delta)
 
 func pop_to(target: Vector2) -> void:
@@ -98,16 +98,16 @@ func pop_to(target: Vector2) -> void:
 	tween.tween_callback(func(): monitoring = true)
 
 func _on_body_entered(body: Node2D) -> void:
-	if body is Player and not _click_only and Inventory.can_carry(item):
+	if body is Player and Inventory.picks_up(item) and Inventory.can_carry(item):
 		_collect()
 
 func _collect() -> void:
 	collected.emit(item, item_level, rolls)
 	queue_free()
 
-# A Bespoke part is clicked like a chest (the world walks the robot to it, then calls interact())
+# An item the loot filter skips is clicked like a chest (the world walks the robot to it, then calls interact())
 func can_interact() -> bool:
-	return _click_only and monitoring  # once it has landed
+	return not Inventory.picks_up(item) and monitoring  # once it has landed
 
 func can_open() -> bool:  # the cursor: a hand, or "no" when there is no room for it
 	return Inventory.can_carry(item)

@@ -16,3 +16,4 @@ seconds = 1.5
 energy = 30.0
 cooldown = 15.0
 reduction_per_level = 0.05
+max_reduction = 0.6

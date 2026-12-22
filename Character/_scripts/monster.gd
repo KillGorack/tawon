@@ -88,7 +88,7 @@ func hit(damage: float, slow_percent := 0.0, chill_seconds := 0.0, element := &"
 	_show_numbers()
 	_stun_until = Time.get_ticks_msec() + int(hit_stun * (grade.hit_stun if grade else 1.0) * 1000)
 	if slow_percent > 0.0:
-		_slow = clampf(slow_percent / 100.0, 0.0, 0.9)
+		_slow = clampf(slow_percent, 0.0, Stats.MAX_CHILL_SLOW) / 100.0
 		_chill_until = Time.get_ticks_msec() + int(chill_seconds * 1000)
 	if health <= 0.0:
 		die()

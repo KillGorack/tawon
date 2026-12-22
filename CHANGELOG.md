@@ -1,5 +1,40 @@
 # Changelog
 
+## 1.0.6
+
+### Pearls
+Three new ultra-rare pearls. Drop one on a body part to re-roll one of its stats. The pearl only changes that one stat, never the part's grade, its other stats, its gems or its paint:
+- **Orchid Pearl** (pink, the rarest): re-rolls the first stat. Works on any part.
+- **Golden Pearl** (yellow): re-rolls the second stat. Works on Tuned and Bespoke parts.
+- **Lagoon Pearl** (blue): re-rolls the value of the third stat. Works on Bespoke parts.
+
+New rolls stay within the part's level. A pearl never shatters a part, and it isn't used up if it can't work on that part.
+
+### The Scratch tab
+- The chest has a fourth tab, **Scratch**: a workbench for one body part or Depth Map.
+- Its stats show beside it, so you don't need to hover.
+- Below it are all the modifiers in your chest that work on it: pearls, the Reroll Die, Whippoorwill's Karma, the Map Modifier and the Echostone. Click one to use it.
+- Echostone copies made there go straight into the chest.
+- To put something on the bench, drag it from your inventory, or right-click it in the chest and choose **To Scratch**. Whatever is on the bench stays there when you leave.
+
+### Loot filter
+- Right-click any item and choose **Don't pick up**. From then on it stays on the floor until you click it. Choose **Pick up again** to undo.
+- Filtered items look faded in your slots. The list is shared by all your characters.
+- **Bespoke parts are picked up like everything else** again.
+
+### Inventory
+- Drag any stack out of the inventory to destroy it, potions included. It asks first.
+- Right-clicking a map opens a menu instead of going straight to Destroy.
+- Fixed: using an Echostone in the inventory with stones left over no longer swaps the stones with the copied item.
+
+### Look
+- New icons for the lightning skills (gold) and the frost skills (ice blue), so each skill is easy to tell apart.
+- Loot beams take the colour of the item.
+- The game has its own icon: an open treasure chest.
+
+### Discord
+- Discord shows what you're doing: in the menus, at home, or exploring a depth or a Depth Map, with your robot's name and level.
+
 ## 1.0.2
 
 ### Characters

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://Skills/_scripts/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"warmth"
+display_name = "Warmth"
+description = "A buff (E; Shift+Tab picks which buff E casts): a warm glow at your feet heals 5% of your max life every second for 4 s. Costs 25 energy."
+tab = &"fire"
+tier = 1
+sort_order = 1
+stat = &"warmth_heal"
+stat_label = "% of max life healed each second"
+per_level = 0.5
+percent = false
+stat_2 = &"warmth_seconds"
+stat_label_2 = "s longer"
+per_level_2 = 0.3
+percent_2 = false

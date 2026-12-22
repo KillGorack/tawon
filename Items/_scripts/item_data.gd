@@ -22,6 +22,7 @@ extends Resource
 @export var opens_locks := false  # a key: one is spent opening a locked chest (chest.gd)
 @export var rerolls_parts := false  # a Reroll Die: one is spent dropped on a body part, rolling its stats anew (Inventory.reroll)
 @export var rerolls_grade := false  # with rerolls_parts: the part's grade (Stock/Tuned/Bespoke) is rolled anew too
+@export var rerolls_line := ""  # a pearl: "prefix", "suffix" or "inherent"; dropped on a body part that has that line of stats, rolls it alone anew (Inventory.reroll)
 @export var copy_odds := PackedFloat32Array()  # an Echostone: the chances of 1, 2, 3... copies of the item it is dropped on in the belly (Inventory.copy_item); empty = not one
 @export var adds_map_mod := false  # dropped on a Depth Map: adds one modifier it lacks (Inventory.modify_map)
 @export var socketable := false  # a gem: dropped on a body part, it fills one of its empty sockets (Inventory.socket)

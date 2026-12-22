@@ -6,7 +6,7 @@
 script = ExtResource("1_skill")
 id = &"cold_snap"
 display_name = "Cold Snap"
-description = "An attack (pick it with < > or the mouse wheel): shots that chill (slow) what they hit and hit harder. Each costs 4 energy."
+description = "An attack (pick it with < > or the mouse wheel): shots that pierce through monsters, chilling (slowing) each they hit, and hit harder. Each costs 15 energy."
 tab = &"frost"
 tier = 1
 sort_order = 0
@@ -16,5 +16,5 @@ per_level = 5.0
 percent = false
 stat_2 = &"cold_snap_damage"
 stat_label_2 = "Cold Snap damage"
-per_level_2 = 0.1
+per_level_2 = 0.15
 percent_2 = true

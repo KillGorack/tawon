@@ -9,6 +9,7 @@ signal ability_pressed(index: int)
 signal attack_cycled(step: int)
 signal inventory_close_pressed
 signal shop_icon_pressed        # the home icons (shown at home only)
+signal games_icon_pressed
 signal transmuter_icon_pressed
 signal map_icon_pressed
 signal build_icon_pressed
@@ -28,12 +29,17 @@ const EMPTY_SOCKET_ALPHA := 0.5  # empty sockets, faded
 const SHATTER_SOUND := preload("res://Items/sounds/shatter.ogg")  # a reroll that broke the part
 const BODY_SLOT_SIZE := Vector2(112, 112)  # the body's slots, above the belly
 const CREDITS_FILE := "res://ATTRIBUTION.md"  # the one list of credits (exported with the game)
-const CHEST_TABS := ["Items", "Parts", "Maps"]
+const CHEST_TABS := ["Items", "Parts", "Maps", "Scratch"]
+const GAMES_TABS := ["No Returns"]  # the Games panel's; only one game so far
+const BLIND_ROLLS := {shattered = true, unknown = true}  # how No Returns shows its parts: grey, "Unidentified"
 const ITEMS_TAB := 0
 const PARTS_TAB := 1
 const MAPS_TAB := 2
+const SKIPPED_ALPHA := 0.4  # an item the loot filter skips, faded in its slots
+const SCRATCH_TAB := 3  # one part or map worked on with the chest's modifiers (no grid)
 var _chest_tab := 0
 var _chest_tabs: Array[Button] = []
+var _blind_last := {}  # No Returns: the part bought last, {id, rolls} as it came (not saved)
 const MAP_GROUP := 25  # the Maps tab groups maps by depth, this many depths a group
 var _map_group := 0  # the Maps tab's group shown: 0 all, n depths (n-1)*MAP_GROUP+1 .. n*MAP_GROUP
 const CHEST_SLOTS := 24  # shown at least, 6 x 4 (one per kind of item; it grows past that)
@@ -50,9 +56,18 @@ func _ready() -> void:
 	Inventory.changed.connect(_refresh_inventory)
 	%MapDetails.custom_minimum_size = MapCard.SIZE  # room for the card from the start: the panels don't jump when a map is put down
 	Inventory.changed.connect(_refresh_shop)
+	Inventory.changed.connect(_refresh_games)
 	%StoreAll.pressed.connect(func(): _play_sounds(Inventory.store_all()))
 	%Organize.pressed.connect(Inventory.organize)
-	_build_chest_tabs()
+	_chest_tabs = _build_tabs(%ChestCorner, CHEST_TABS.size(), func(i):
+		_chest_tab = i
+		_refresh_inventory())
+	for tab in _build_tabs(%GamesCorner, GAMES_TABS.size(), func(_i): pass):
+		tab.text = GAMES_TABS[tab.get_index()]
+		tab.button_pressed = tab.get_index() == 0
+	var grid: GridContainer = %ChestGrid  # Scratch (no grid) as wide as the chest's grid and its scroll bar: the panel keeps its size
+	%Scratch.custom_minimum_size.x = grid.columns * SLOT_SIZE.x + (grid.columns - 1) * grid.get_theme_constant("h_separation") \
+		+ %ChestScroll.get_v_scroll_bar().get_combined_minimum_size().x
 	%Transmute.pressed.connect(func():
 		var recipe := Inventory.transmute()
 		if recipe and recipe.output:
@@ -60,6 +75,7 @@ func _ready() -> void:
 		elif recipe:  # a part's gems destroyed
 			_play_stream(SHATTER_SOUND))
 	%ShopIcon.pressed.connect(shop_icon_pressed.emit)
+	%GamesIcon.pressed.connect(games_icon_pressed.emit)
 	%BuildIcon.pressed.connect(build_icon_pressed.emit)
 	%TransmuterIcon.pressed.connect(transmuter_icon_pressed.emit)
 	%MapIcon.pressed.connect(map_icon_pressed.emit)
@@ -444,9 +460,13 @@ func _refresh_inventory() -> void:
 		return
 	var stashed := Inventory.all_items().filter(func(item): return Inventory.stashed(item) > 0)
 	var parts := Inventory.stash_parts()
-	var counts := [stashed.size(), 0, 0]  # per tab: Items, Parts, Maps
+	var counts := [stashed.size(), 0, 0, 0 if Inventory.item_in(Inventory.SCRATCH, 0) == null else 1]  # per tab
 	for entry in parts:
 		counts[_chest_tab_of(Inventory.get_item(entry.id))] += 1
+	%Scratch.visible = _chest_tab == SCRATCH_TAB
+	%ChestScroll.visible = not %Scratch.visible
+	if %Scratch.visible:
+		_fill_scratch()
 	for i in CHEST_TABS.size():
 		_chest_tabs[i].text = "%s  %d" % [CHEST_TABS[i], counts[i]]
 	_chest_tabs[_chest_tab].button_pressed = true
@@ -459,6 +479,7 @@ func _refresh_inventory() -> void:
 		slot.where = Inventory.CHEST
 		slot.key = item.id
 		slot.set_drag_forwarding(_slot_drag.bind(Inventory.CHEST, item.id), _can_drop.bind(Inventory.CHEST, null), _drop.bind(Inventory.CHEST, null))
+		_right_click_menu(slot, Inventory.CHEST, item.id)
 		%ChestGrid.add_child(slot)
 		shown += 1
 	for i in parts.size():  # body parts and maps, one slot each; a click sends it to the belly
@@ -480,6 +501,41 @@ func _refresh_inventory() -> void:
 		var empty := _empty_slot()
 		empty.set_drag_forwarding(Callable(), _can_drop.bind(Inventory.CHEST, null), _drop.bind(Inventory.CHEST, null))
 		%ChestGrid.add_child(empty)
+
+# The Scratch tab: the part or map in its slot, its card beside it (no hovering), and below them every
+# modifier in the chest that works on it, a click using one
+func _fill_scratch() -> void:
+	for place in [%ScratchGrid, %ScratchInfo, %ScratchTools]:
+		for child in place.get_children():
+			child.queue_free()
+	_fill_slots(%ScratchGrid, Inventory.SCRATCH)
+	var item := Inventory.item_in(Inventory.SCRATCH, 0)
+	if item == null:
+		%ScratchInfo.add_child(_scratch_note("Drag a body part or Depth Map here from the inventory, or right-click one in the chest: To Scratch."))
+		return
+	%ScratchInfo.add_child(_info_card(item, Inventory.rolls_at(Inventory.SCRATCH, 0)))
+	for tool: ItemData in Inventory.all_items():
+		if Inventory.stashed(tool) > 0 and Inventory.can_use_on(tool, Inventory.SCRATCH, 0):
+			var slot := _item_slot(tool, Inventory.stashed(tool))
+			slot.pressed.connect(func(): _use_on({where = Inventory.CHEST, key = tool.id}, Inventory.SCRATCH, 0))
+			%ScratchTools.add_child(slot)
+	if %ScratchTools.get_child_count() == 0:
+		%ScratchInfo.add_child(_scratch_note("Nothing in the chest works on it."))
+
+func _scratch_note(text: String) -> Label:
+	var note := Label.new()
+	note.text = text
+	note.theme_type_variation = &"SkillText"
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return note
+
+# The chest's part or map at `index` into Scratch, shown there; what was there goes back to the chest first
+func _to_scratch(index: int) -> void:
+	var item := Inventory.item_at(Inventory.CHEST, index)
+	if Inventory.item_in(Inventory.SCRATCH, 0):  # it goes to the chest's end, so `index` still points at the same one
+		Inventory.move(Inventory.SCRATCH, 0, Inventory.CHEST, null)
+	_chest_tab = SCRATCH_TAB
+	_play_sounds({item: Inventory.move(Inventory.CHEST, index, Inventory.SCRATCH, 0)})
 
 # Whether a map (its rolls) is in the Maps tab's group shown
 func _in_map_group(rolls: Dictionary) -> bool:
@@ -514,24 +570,25 @@ func _fill_map_groups(parts: Array) -> void:
 	%DestroyMaps.tooltip_text = "Destroy all maps" if _map_group == 0 else "Destroy these maps"
 
 # The chest's tabs, across its top row (the X sits at the right): only the view is split, the chest is one store
-func _build_chest_tabs() -> void:
+# A row of tabs in a panel's top corner (the chest's, the Games panel's): picked(index) when one is pressed
+func _build_tabs(corner: Control, count: int, picked: Callable) -> Array[Button]:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 0)  # side by side
 	row.position = Vector2(28, 28)  # 28 in from the side and top: the slots' bronze frames sit 28 in (25 margin + 3 px rim)
 	var group := ButtonGroup.new()
-	for i in CHEST_TABS.size():
+	var tabs: Array[Button] = []
+	for i in count:
 		var tab := Button.new()
 		tab.theme_type_variation = &"ChestTab"
 		tab.toggle_mode = true
 		tab.button_group = group
 		tab.focus_mode = Control.FOCUS_NONE
 		tab.custom_minimum_size = Vector2(96, 32)
-		tab.pressed.connect(func():
-			_chest_tab = i
-			_refresh_inventory())
+		tab.pressed.connect(picked.bind(i))
 		row.add_child(tab)
-		_chest_tabs.append(tab)
-	%ChestCorner.add_child(row)
+		tabs.append(tab)
+	corner.add_child(row)
+	return tabs
 
 # Which chest tab an item lives in
 func _chest_tab_of(item: ItemData) -> int:
@@ -572,7 +629,8 @@ func _fill_slots(container: Container, where: StringName) -> void:
 				button.pressed.connect(func():
 					var amount := -1 if Input.is_key_pressed(KEY_SHIFT) else 1
 					if %Chest.visible:
-						_chest_tab = _chest_tab_of(item)  # show where it went
+						if where != Inventory.SCRATCH:
+							_chest_tab = _chest_tab_of(item)  # show where it went
 						_play_sounds({item: Inventory.move(where, i, Inventory.CHEST, null, amount)})
 					elif %Transmuter.visible or %MapTable.visible or %Shop.visible:  # belly <-> Transmuter, Map Table or shop cells
 						var table := Inventory.TRANSMUTER if %Transmuter.visible else (Inventory.MAP if %MapTable.visible else Inventory.SELLING)
@@ -697,38 +755,48 @@ func _stats_section(title: String, rows: Array) -> void:
 		section.add_child(line)
 	%StatsList.add_child(section)
 
-# A body part's slot: right-click opens its menu (paint it, destroy it); a Depth Map's asks to destroy it
+# An item's slot: right-click opens its menu (_open_item_menu)
 func _right_click_menu(slot: Control, where: StringName, key: Variant) -> void:
-	if Inventory.item_at(where, key).keeps_rolls():
-		slot.gui_input.connect(func(event: InputEvent):
-			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
-				if Inventory.item_at(where, key) is PartData:
-					_open_part_menu(where, key)
-				else:
-					_ask_destroy(where, key))
+	slot.gui_input.connect(func(event: InputEvent):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+			_open_item_menu(where, key))
 
-enum PartMenu { RECOLOR, PLAIN, PREFIX_COLOR, DESTROY }
+enum PartMenu { RECOLOR, PLAIN, PREFIX_COLOR, DESTROY, TO_SCRATCH, PICK_UP, SELL }
 
-# A body part's right-click menu, at the mouse: Recolor... (a colour picker), Plain (its own metal),
-# Prefix colour (back to it), Destroy... (asks first). A shattered part can only be destroyed.
-func _open_part_menu(where: StringName, key: Variant) -> void:
+# An item's right-click menu, at the mouse. With the shop or Games open: Sell first.
+# A part or map in the chest: To Scratch. A body part: Recolor...
+# (a colour picker), Plain (its own metal), Prefix colour (back to it); a shattered one can't be painted.
+# Every item: Don't pick up, or Pick up again if the loot filter skips it. A part or map: Destroy... (asks first).
+func _open_item_menu(where: StringName, key: Variant) -> void:
+	var item := Inventory.item_at(where, key)
 	var rolls := Inventory.rolls_at(where, key)
 	var paintable := not Inventory.is_shattered(rolls)
-	var part_menu := PopupMenu.new()
-	part_menu.add_item("Recolor...", PartMenu.RECOLOR)
-	part_menu.add_item("Plain", PartMenu.PLAIN)
-	part_menu.add_item("Prefix colour", PartMenu.PREFIX_COLOR)
-	part_menu.add_separator()
-	part_menu.add_item("Destroy...", PartMenu.DESTROY)
-	part_menu.set_item_disabled(part_menu.get_item_index(PartMenu.RECOLOR), not paintable)
-	part_menu.set_item_disabled(part_menu.get_item_index(PartMenu.PLAIN), not paintable or Inventory.tint(rolls).a == 0.0)
-	part_menu.set_item_disabled(part_menu.get_item_index(PartMenu.PREFIX_COLOR), not paintable or not rolls.has("color"))
-	part_menu.id_pressed.connect(_part_menu_chosen.bind(where, key))
-	part_menu.popup_hide.connect(part_menu.queue_free)
-	add_child(part_menu)
-	part_menu.popup(Rect2i(Vector2i(get_viewport().get_mouse_position()), Vector2i.ZERO))
+	var popup := PopupMenu.new()
+	var price := Inventory.sell_price_at(where, key)
+	if (shop_open() or games_open()) and price > 0:  # sell (the whole stack) to the shop
+		popup.add_item(("Sell (%d)" if item.keeps_rolls() else "Sell all (%d each)") % price, PartMenu.SELL)
+		popup.add_separator()
+	if where == Inventory.CHEST and item.keeps_rolls():
+		popup.add_item("To Scratch", PartMenu.TO_SCRATCH)
+		popup.add_separator()
+	if item is PartData:
+		popup.add_item("Recolor...", PartMenu.RECOLOR)
+		popup.add_item("Plain", PartMenu.PLAIN)
+		popup.add_item("Prefix colour", PartMenu.PREFIX_COLOR)
+		popup.set_item_disabled(popup.get_item_index(PartMenu.RECOLOR), not paintable)
+		popup.set_item_disabled(popup.get_item_index(PartMenu.PLAIN), not paintable or Inventory.tint(rolls).a == 0.0)
+		popup.set_item_disabled(popup.get_item_index(PartMenu.PREFIX_COLOR), not paintable or not rolls.has("color"))
+		popup.add_separator()
+	popup.add_item("Don't pick up" if Inventory.picks_up(item) else "Pick up again", PartMenu.PICK_UP)
+	if item.keeps_rolls():
+		popup.add_separator()
+		popup.add_item("Destroy...", PartMenu.DESTROY)
+	popup.id_pressed.connect(_item_menu_chosen.bind(where, key))
+	popup.popup_hide.connect(popup.queue_free)
+	add_child(popup)
+	popup.popup(Rect2i(Vector2i(get_viewport().get_mouse_position()), Vector2i.ZERO))
 
-func _part_menu_chosen(id: int, where: StringName, key: Variant) -> void:
+func _item_menu_chosen(id: int, where: StringName, key: Variant) -> void:
 	match id:
 		PartMenu.RECOLOR:
 			_open_recolor(where, key)
@@ -738,6 +806,13 @@ func _part_menu_chosen(id: int, where: StringName, key: Variant) -> void:
 			Inventory.set_color(where, key, null)
 		PartMenu.DESTROY:
 			_ask_destroy(where, key)
+		PartMenu.TO_SCRATCH:
+			_to_scratch(key)
+		PartMenu.PICK_UP:
+			var item := Inventory.item_at(where, key)
+			Inventory.set_picks_up(item, not Inventory.picks_up(item))
+		PartMenu.SELL:
+			Inventory.sell(where, key, true)
 
 # A colour picker by the mouse for the body part at where/key: the part takes each colour as it is picked
 func _open_recolor(where: StringName, key: Variant) -> void:
@@ -767,19 +842,23 @@ func _ask_destroy_maps() -> void:
 	%DestroyText.text = "Destroy %d map%s%s?\nThey are gone for good." % [n, "" if n == 1 else "s", "" if _map_group == 0 else " (depth %d-%d)" % [first, last]]
 	%DestroyConfirm.show()
 
-# Asks before destroying the part or map at where/key (other items: nothing)
+# Asks before destroying what is at where/key: a slot's whole stack, or a part or map (the chest's other
+# stacks: nothing, as Inventory.destroy)
 func _ask_destroy(where: StringName, key: Variant) -> void:
 	var item := Inventory.item_at(where, key)
-	if not item.keeps_rolls():
+	if where == Inventory.CHEST and not key is int:
 		return
 	_to_destroy = {where = where, key = key}
 	var rolls := Inventory.rolls_at(where, key)
 	var what := Inventory.full_name(item, rolls) + (" (depth %d)" % rolls.depth if rolls.has("depth") else "")
+	var n: int = 1 if where == Inventory.CHEST else Inventory.slots(where)[key].n
+	if n > 1:
+		what += " x%d" % n
 	%DestroyText.text = "Destroy %s?\nIt is gone for good." % what
 	%DestroyConfirm.show()
 
 # Drag a slot onto another slot, or onto the chest. A belt slot let go anywhere else comes off the belt
-# (what it holds goes to the belly); a body part or map let go outside the panels (on the ground) is destroyed.
+# (what it holds goes to the belly); anything else let go outside the panels (on the ground) asks to be destroyed.
 var _dragged := {}  # {where, key} while dragging a slot
 
 func _slot_drag(_at: Vector2, where: StringName, key: Variant) -> Variant:
@@ -807,6 +886,18 @@ func _can_drop(_at: Vector2, data: Variant, where: StringName, key: Variant) -> 
 	return Inventory.fits(where, key, item)
 
 func _drop(_at: Vector2, data: Variant, where: StringName, key: Variant) -> void:
+	if _use_on(data, where, key):
+		return
+	var item: ItemData = Inventory.item_at(data.where, data.key)
+	if where == Inventory.CHEST:
+		_chest_tab = _chest_tab_of(item)  # show where it went
+	var moved := Inventory.move(data.where, data.key, where, key)
+	if Inventory.CHEST in [where, data.where]:
+		_play_sounds({item: moved})
+
+# The item at data's place used on the item at where/key, if it does something there: a reroll, a map
+# modifier, a gem socketed or an Echostone's copies; false if it does nothing there
+func _use_on(data: Dictionary, where: StringName, key: Variant) -> bool:
 	var item: ItemData = Inventory.item_at(data.where, data.key)
 	if _is_reroll(data, where, key):
 		match Inventory.reroll(data.where, data.key, where, key):
@@ -814,25 +905,20 @@ func _drop(_at: Vector2, data: Variant, where: StringName, key: Variant) -> void
 				_play_sounds({item: 1})  # the die's sound
 			&"shattered":
 				_play_stream(SHATTER_SOUND)
-		return
-	if _modifies_map(data, where, key):
+	elif _modifies_map(data, where, key):
 		if Inventory.modify_map(data.where, data.key, where, key):
 			_play_sounds({item: 1})
-		return
-	if _sockets(data, where, key):
+	elif _sockets(data, where, key):
 		if Inventory.socket(data.where, data.key, where, key):
 			_play_sounds({item: 1})
-		return
-	if _copies(data, where, key):
+	elif _copies(data, where, key):
 		var target := Inventory.item_at(where, key)
-		var made := Inventory.copy_item(data.where, data.key, key)
+		var made := Inventory.copy_item(data.where, data.key, where, key)
 		if made > 0:
 			_play_sounds({target: made})
-	if where == Inventory.CHEST:
-		_chest_tab = _chest_tab_of(item)  # show where it went
-	var moved := Inventory.move(data.where, data.key, where, key)
-	if Inventory.CHEST in [where, data.where]:
-		_play_sounds({item: moved})
+	else:
+		return false
+	return true
 
 # A Reroll Die or Map Modifier dragged onto a Depth Map
 func _modifies_map(data: Dictionary, where: StringName, key: Variant) -> bool:
@@ -846,12 +932,9 @@ func _copies(data: Dictionary, where: StringName, key: Variant) -> bool:
 func _sockets(data: Dictionary, where: StringName, key: Variant) -> bool:
 	return key != null and Inventory.can_socket(Inventory.item_at(data.where, data.key), where, key)
 
-# A Reroll Die dragged onto a body part (a chest slot with no key is the chest itself)
+# A Reroll Die or pearl dragged onto a body part it rerolls (a chest slot with no key is the chest itself)
 func _is_reroll(data: Dictionary, where: StringName, key: Variant) -> bool:
-	if key == null:
-		return false
-	return Inventory.item_at(data.where, data.key).rerolls_parts and Inventory.item_at(where, key) is PartData \
-		and not Inventory.is_shattered(Inventory.rolls_at(where, key))
+	return key != null and Inventory.can_reroll(Inventory.item_at(data.where, data.key), where, key)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_DRAG_END and not _dragged.is_empty():
@@ -897,6 +980,8 @@ func _item_slot(item: ItemData, count: int, key := "", rolls := {}) -> ItemSlot:
 		slot.add_child(_slot_label(key, Control.PRESET_TOP_LEFT))
 	if item.stack_size > 1:
 		slot.add_child(_slot_label("x%d" % count, Control.PRESET_BOTTOM_RIGHT))
+	if not Inventory.picks_up(item):  # the loot filter skips it: faded
+		icon.modulate.a = SKIPPED_ALPHA
 	return slot
 
 # The inventory panel: body and belly; at the home chest, the chest too.
@@ -905,14 +990,15 @@ func inventory_open() -> bool:
 	return %InventoryPanel.visible
 
 # with_transmuter / with_map: the Transmuter's or the Map Table's panel instead (opened from their home icons)
-func show_inventory(with_chest: bool, with_transmuter := false, with_map := false, with_shop := false) -> void:
+func show_inventory(with_chest: bool, with_transmuter := false, with_map := false, with_shop := false, with_games := false) -> void:
 	%InventoryPanel.show()
 	%Chest.visible = with_chest
 	%Transmuter.visible = with_transmuter
 	%MapTable.visible = with_map
 	%Shop.visible = with_shop
-	ItemSlot.selling = with_shop
-	%StatsPanel.visible = not (with_chest or with_transmuter or with_map or with_shop)  # one of them takes its place
+	%Games.visible = with_games
+	ItemSlot.selling = with_shop or with_games
+	%StatsPanel.visible = not (with_chest or with_transmuter or with_map or with_shop or with_games)  # one of them takes its place
 	var corner: Control = %OwnCorner
 	if with_chest:
 		corner = %ChestCorner
@@ -922,9 +1008,12 @@ func show_inventory(with_chest: bool, with_transmuter := false, with_map := fals
 		corner = %MapCorner
 	elif with_shop:
 		corner = %ShopCorner
+	elif with_games:
+		corner = %GamesCorner
 	%CloseInventory.reparent(corner, false)  # in the rightmost panel
 	_refresh_inventory()
 	_refresh_shop()
+	_refresh_games()
 
 # Under Open map: the map on the table, its depth and each modifier (what it makes harder and pays)
 func _fill_map_details() -> void:
@@ -940,7 +1029,7 @@ func show_home_icons(shown: bool) -> void:
 	%HomeIcons.visible = shown
 	_refresh_tray()
 	if not shown:  # leaving home closes what they opened
-		if %Transmuter.visible or %MapTable.visible or %Shop.visible:
+		if %Transmuter.visible or %MapTable.visible or %Shop.visible or %Games.visible:
 			hide_inventory()
 
 
@@ -972,6 +1061,52 @@ func _refresh_shop() -> void:
 			money >= Inventory.SHOP.part_price, func():
 				if Inventory.buy_part(i):
 					_play_sounds({part: 1})))
+
+# The Games panel (its home icon), beside the inventory. No Returns: one unseen body part of each kind, always in
+# stock; a click buys one, rolled only then (Inventory.buy_blind), and shows it under them as Last bought.
+func games_open() -> bool:
+	return %InventoryPanel.visible and %Games.visible
+
+func show_games() -> void:
+	show_inventory(false, false, false, false, true)
+
+func _refresh_games() -> void:
+	if not games_open():
+		return
+	for box in [%BlindOffers, %BlindLast]:
+		for child in box.get_children():
+			child.queue_free()
+	var money := Inventory.money()
+	%GamesMoney.text = "%d coins" % money
+	var price: int = Inventory.SHOP.blind_price
+	for part: PartData in Inventory.blind_parts():
+		%BlindOffers.add_child(_shop_offer(_item_slot(part, 1, "", BLIND_ROLLS), price, money >= price, func():
+			var rolls := Inventory.buy_blind(part)
+			if not rolls.is_empty():
+				_blind_last = {id = part.id, rolls = rolls}
+				_play_sounds({part: 1})
+				_refresh_games()))
+	%BlindLastTitle.visible = not _blind_last.is_empty()
+	if _blind_last.is_empty():
+		return
+	var part: ItemData = Inventory.get_item(_blind_last.id)
+	var slot := _item_slot(part, 1, "", _blind_last.rolls)
+	slot.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	%BlindLast.add_child(slot)
+	var card := _info_card(part, _blind_last.rolls)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	%BlindLast.add_child(card)
+
+# An item's card without its picture (beside its slot: Scratch, Last bought), wrapped to the panel's width
+func _info_card(item: ItemData, rolls: Dictionary) -> Control:
+	var shown := ItemSlot.new()  # only to build its card
+	shown.item = item
+	shown.rolls = rolls
+	var card := shown.make_card(false)
+	shown.free()
+	for label: Label in card.find_children("*", "Label", true, false):
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return card
 
 # One thing for sale: its slot (a click buys it), its price under it; faded when it can't be bought.
 # Items dragged onto it are sold, as onto the shop.
@@ -1314,7 +1449,7 @@ func _refresh_attack_info() -> void:
 	row.add_child(_stat_tile(_number(n.damage / n.cooldown), "damage / s"))
 	row.add_child(_stat_tile("%.2f s" % n.cooldown, "cooldown"))
 	row.add_child(_stat_tile(_number(n.energy) if n.energy > 0 else "free", "energy"))
-	if w.kind == WeaponSettings.Kind.RING:
+	if w.kind in [WeaponSettings.Kind.RING, WeaponSettings.Kind.NAPALM]:
 		row.add_child(_stat_tile("%d px" % roundi(n.radius), "radius"))
 	if n.chill > 0:
 		row.add_child(_stat_tile("%d%% for %.1f s" % [roundi(n.slow), n.chill], "chill"))

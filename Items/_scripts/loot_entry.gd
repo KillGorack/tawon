@@ -5,7 +5,7 @@ extends Resource
 ## then (with a fade_depth) shrinking to late_share of it by fade_depth.
 
 @export var item: ItemData
-@export_range(0.0, 1.0) var chance := 1.0
+@export_range(0.0, 1.0, 0.0001) var chance := 1.0
 @export var min_amount := 1
 @export var max_amount := 1
 @export var first_depth := 1

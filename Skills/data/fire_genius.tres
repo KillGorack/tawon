@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://Skills/_scripts/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"fire_genius"
+display_name = "Fire Genius"
+description = "Makes every Fire skill stronger: more damage and a lower energy cost. Also boosts the parts' added fire damage."
+tab = &"fire"
+sort_order = 2
+stat = &"fire_power"
+stat_label = "fire damage & duration"
+per_level = 0.08
+percent = true

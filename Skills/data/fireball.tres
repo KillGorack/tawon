@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://Skills/_scripts/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"fireball"
+display_name = "Fireball"
+description = "An attack (pick it with < > or the mouse wheel): a molten rock falls from the sky onto the monster you click, if it is in reach. It follows the monster as it falls, so it never misses."
+tab = &"fire"
+tier = 1
+sort_order = 0
+stat = &"fireball_damage"
+stat_label = "Fireball damage"
+per_level = 0.15
+percent = true
+stat_2 = &"fireball_radius"
+stat_label_2 = "reach"
+per_level_2 = 20.0
+percent_2 = false

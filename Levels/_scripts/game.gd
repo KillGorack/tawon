@@ -79,6 +79,7 @@ func _ready() -> void:
 	ui.attack_cycled.connect(cycle_attack)
 	ui.inventory_close_pressed.connect(_toggle_inventory)
 	ui.shop_icon_pressed.connect(func(): world.close_stash(); ui.show_shop())
+	ui.games_icon_pressed.connect(func(): world.close_stash(); ui.show_games())
 	ui.transmuter_icon_pressed.connect(func(): world.close_stash(); ui.show_inventory(false, true))
 	ui.skills_icon_pressed.connect(_open_skills)
 	ui.build_icon_pressed.connect(_open_builder)
@@ -368,10 +369,10 @@ func _start_potion_cooldown(kind: StringName) -> void:
 func _buff(id: StringName) -> BuffSettings:
 	return Stats.buffs[Stats.buffs.find_custom(func(b): return b.id == id)]
 
-# Share of damage a defensive buff takes away now (its reduction_per_level by its skill level)
+# Share of damage a defensive buff takes away now (its reduction_per_level by its skill level, up to its max_reduction)
 func _reduction(id: StringName) -> float:
 	var buff := _buff(id)
-	return minf(buff.reduction_per_level * Stats.ability_level(buff), 1.0)
+	return minf(buff.reduction_per_level * Stats.ability_level(buff), buff.max_reduction)
 
 # A bite is split evenly between its elements (the monster's immunities; none = physical), each cut by
 # the player's resistance to it. Frost Aegis takes a share of it away (reduction_per_level per level).
@@ -469,8 +470,13 @@ func _process(delta: float) -> void:
 	if not (world.visible and world.can_process()):
 		return
 	energy = minf(energy + Stats.value(&"energy_regen") * delta, Stats.value(&"max_energy"))
-	if life > 0 and life < _max_life() and Stats.value(&"life_regen") > 0:  # Recoup
-		life = minf(life + Stats.value(&"life_regen") * delta, _max_life())
+	var regen := Stats.value(&"life_regen")  # Recoup
+	if world.player.is_warm():  # Warmth: a share of max life each second
+		var warmth := _buff(&"warmth")
+		var heal := Stats.value(warmth.stat(&"heal"))
+		regen += _max_life() * (minf(heal, warmth.max_heal) if warmth.max_heal > 0.0 else heal) / 100.0
+	if life > 0 and life < _max_life() and regen > 0:
+		life = minf(life + regen * delta, _max_life())
 		ui.set_life_now(life, _max_life())
 	var now := Time.get_ticks_msec()
 	ui.set_energy(energy, Stats.value(&"max_energy"))
@@ -546,8 +552,8 @@ func attack(target: Vector2) -> void:
 	if energy < n.energy:  # not enough for the selected attack: the free Shot fires instead
 		w = Stats.weapons[_shot()]
 		n = Stats.attack_numbers(w)
-	var struck: Node2D = null  # STRIKE and FORK: the monster it falls on, or the first one the arc hits
-	if w.kind in [WeaponSettings.Kind.STRIKE, WeaponSettings.Kind.FORK]:
+	var struck: Node2D = null  # STRIKE, FORK and METEOR: the monster it falls on, or the first one the arc hits
+	if w.kind in [WeaponSettings.Kind.STRIKE, WeaponSettings.Kind.FORK, WeaponSettings.Kind.METEOR]:
 		struck = world.strike_target(target, n.radius)
 		if struck == null:
 			world.float_text(world.player.position, "Out of reach")
@@ -567,8 +573,12 @@ func attack(target: Vector2) -> void:
 			world.strike(struck, n.damage, element, n.added)
 		WeaponSettings.Kind.FORK:
 			world.arc_fork(struck, n.damage, n.jumps, n.radius, element, n.added)
+		WeaponSettings.Kind.NAPALM:
+			world.shoot(target, n.damage, 0.0, 0.0, element, n.added, n.radius)
+		WeaponSettings.Kind.METEOR:
+			world.fireball(struck, n.damage, element, n.added)
 		_:
-			world.shoot(target, n.damage, n.slow, n.chill, element, n.added)
+			world.shoot(target, n.damage, n.slow, n.chill, element, n.added, 0.0, w.pierces)
 
 func cast(buff: BuffSettings) -> void:
 	var now := Time.get_ticks_msec()
@@ -580,9 +590,11 @@ func cast(buff: BuffSettings) -> void:
 		world.player.cast()
 	match buff.id:
 		&"frost_aegis":
-			world.player.shield(Stats.value(buff.stat(&"seconds")) * Stats.power(buff))
+			world.player.shield(Stats.value(buff.stat(&"seconds")))
 		&"riposte":
-			world.player.riposte(Stats.value(buff.stat(&"seconds")) * Stats.power(buff))
+			world.player.riposte(Stats.value(buff.stat(&"seconds")))
+		&"warmth":
+			world.player.warmth(Stats.value(buff.stat(&"seconds")))
 		&"dash":  # toward the mouse
 			world.player.dash(world.player.position.direction_to(world.get_global_mouse_position()),
 				Stats.value(buff.stat(&"distance")), Stats.value(buff.stat(&"seconds")))
