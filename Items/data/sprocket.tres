@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://b5qwh21darfqn" path="res://Graphics/spritesheets/drops/sprocket.png" id="2_tex"]
 [ext_resource type="AudioStream" uid="uid://m0thvvdrl43r" path="res://Items/sounds/clink.ogg" id="3_sound"]
 [ext_resource type="Resource" path="res://Items/affixes/fire_damage.tres" id="4_fire"]
-[ext_resource type="Resource" path="res://Items/affixes/cold_damage.tres" id="5_cold"]
+[ext_resource type="Resource" path="res://Items/affixes/frost_damage.tres" id="5_cold"]
 [ext_resource type="Resource" path="res://Items/affixes/lightning_damage.tres" id="6_lightning"]
 [ext_resource type="Script" uid="uid://cggvprob7cdwi" path="res://Items/_scripts/affix_data.gd" id="20_affix"]
 

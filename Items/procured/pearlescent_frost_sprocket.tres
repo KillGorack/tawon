@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ProcuredData" format=3 uid="uid://b27kq18muxdyw"]
+
+[ext_resource type="Texture2D" uid="uid://b25ll1pxw1km2" path="res://Graphics/icons/procured/pearlescent_frost_sprocket.png" id="1_0f75f"]
+[ext_resource type="Resource" uid="uid://xf10xnbd720a" path="res://Items/data/sprocket.tres" id="2_suv8c"]
+[ext_resource type="Script" uid="uid://dsmnh0ylcam6c" path="res://Items/_scripts/procured_data.gd" id="3_vfgvx"]
+[ext_resource type="Script" uid="uid://cggvprob7cdwi" path="res://Items/_scripts/affix_data.gd" id="4_lgbug"]
+[ext_resource type="Resource" uid="uid://cul131qix0xb" path="res://Items/affixes/skills_frost.tres" id="5_0f75f"]
+[ext_resource type="Resource" uid="uid://c5a46e4ode71l" path="res://Items/affixes/frost_power.tres" id="6_suv8c"]
+[ext_resource type="Resource" uid="uid://c4pxf82rf3qet" path="res://Items/affixes/frost_damage.tres" id="7_vfgvx"]
+[ext_resource type="Resource" uid="uid://d23oeta6i8jd6" path="res://Items/affixes/resist_frost.tres" id="8_lgbug"]
+
+[resource]
+script = ExtResource("3_vfgvx")
+id = &"pearlescent_frost_sprocket"
+display_name = "Pearlescent Frost Sprocket"
+part = ExtResource("2_suv8c")
+color = Color(1, 1, 1, 0.79607844)
+icon = ExtResource("1_0f75f")
+stats = Dictionary[ExtResource("4_lgbug"), float]({
+ExtResource("5_0f75f"): 3.0,
+ExtResource("6_suv8c"): 0.15,
+ExtResource("7_vfgvx"): 15.0,
+ExtResource("8_lgbug"): 20.0
+})
+min_depth = 25
+about = "The guy down the road makes em. Pretty fire I must say."
+can_copy = true
+metadata/_custom_type_script = "uid://dsmnh0ylcam6c"

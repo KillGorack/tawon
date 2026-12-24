@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ProcuredData" format=3 uid="uid://csutg7adn2013"]
+
+[ext_resource type="Resource" uid="uid://hcv3dpfixctv" path="res://Items/data/cogpiece.tres" id="1_awmj5"]
+[ext_resource type="Script" uid="uid://dsmnh0ylcam6c" path="res://Items/_scripts/procured_data.gd" id="1_ous76"]
+[ext_resource type="Texture2D" uid="uid://0yyhn7o8pdy7" path="res://Graphics/icons/procured/aunt_flos_choker.png" id="1_pj1m0"]
+[ext_resource type="Script" uid="uid://cggvprob7cdwi" path="res://Items/_scripts/affix_data.gd" id="2_8d6eu"]
+[ext_resource type="Resource" uid="uid://cthq1ft0u1ppp" path="res://Items/affixes/skills_all.tres" id="4_00p6d"]
+[ext_resource type="Resource" uid="uid://cwrpomyouborj" path="res://Items/affixes/resist_all.tres" id="5_pj1m0"]
+[ext_resource type="Resource" uid="uid://cr1kqd8r7y31l" path="res://Items/affixes/fire_damage.tres" id="6_00p6d"]
+
+[resource]
+script = ExtResource("1_ous76")
+id = &"Aunt_Flos_Choker"
+display_name = "Aunt Flo's Choker"
+part = ExtResource("1_awmj5")
+color = Color(1, 0, 1, 1)
+icon = ExtResource("1_pj1m0")
+stats = Dictionary[ExtResource("2_8d6eu"), float]({
+ExtResource("4_00p6d"): 3.0,
+ExtResource("5_pj1m0"): 30.0,
+ExtResource("6_00p6d"): 15.0
+})
+min_depth = 25
+about = "An old lady's wisdom and power 
+live in the soul of this gear. In her 
+youth... a fiery beast."
+metadata/_custom_type_script = "uid://dsmnh0ylcam6c"

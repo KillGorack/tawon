@@ -28,15 +28,8 @@ extends Resource
 @export var jewellery_cap := 0.0  # on a cogpiece or sprocket (PartData.JEWELLERY) one roll stops here instead; 0 = cap
 @export var inherent_only := false  # never rolled as a prefix or suffix: only a part's inherent stat
 
-# weak: from the weaker half of the range only (the shop's parts)
-func roll(as_prefix: bool, level: int, boost := 1.0, weak := false) -> float:
-	var low := prefix_min if as_prefix else suffix_min
-	var high := prefix_max if as_prefix else suffix_max
-	if weak:  # the end nearer zero is the weak one (energy and cooldown rolls are negative)
-		var faint := low if absf(low) < absf(high) else high
-		high = (low + high) / 2.0
-		low = faint
-	var value := randf_range(low, high)
+func roll(as_prefix: bool, level: int, boost := 1.0) -> float:
+	var value := randf_range(prefix_min if as_prefix else suffix_min, prefix_max if as_prefix else suffix_max)
 	value *= growth(level) * boost
 	if cap > 0.0:
 		value = clampf(value, -cap, cap)

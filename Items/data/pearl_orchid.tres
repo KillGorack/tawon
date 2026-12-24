@@ -11,7 +11,7 @@ region = Rect2(256, 0, 128, 128)
 [resource]
 script = ExtResource("1_item")
 id = &"pearl_orchid"
-display_name = "Orchid Pearl"
+display_name = "Front End Pearl"
 about = "Drop it on a body part to reroll its first stat.
 Works on any part."
 texture = SubResource("Icon")
@@ -23,5 +23,5 @@ rerolls_line = "prefix"
 copy_odds = null
 beams = true
 glints = true
-light_color = Color(1, 0.3, 0.9, 1)
+light_color = Color(0.78431374, 1, 0.78431374, 1)
 sound = ExtResource("3_sound")

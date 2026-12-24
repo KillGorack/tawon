@@ -6,6 +6,6 @@
 script = ExtResource("1_mod")
 id = &"frostproof"
 display_name = "Frostproof"
-about = "Every monster is cold immune; +20% items"
+about = "Every monster is frost immune; +20% items"
 immune_to = &"frost"
 item_quantity = 0.2

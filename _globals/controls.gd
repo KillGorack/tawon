@@ -24,6 +24,7 @@ const ACTIONS := [
 	[&"belt_4", "Use belt slot 4", "Belt", KEY_4],
 	[&"belt_5", "Use belt slot 5", "Belt", KEY_5],
 	[&"inventory", "Inventory", "Screens", KEY_I],
+	[&"character", "Character stats", "Screens", KEY_C],
 	[&"skills", "Skills", "Screens", KEY_K],
 	[&"close", "Close the open screen; with none open, leave to the menu", "Screens", KEY_ESCAPE],
 	[&"screen_capture", "Save a screen capture to Documents/My Games", "Other", KEY_F12],

@@ -14,12 +14,8 @@ region = Rect2(0, 0, 256, 256)
 
 [resource]
 script = ExtResource("1_item")
-arms_stat = &"convert_lightning"
-arms_value = 0.05
 legs_stat = &"dash_energy"
 legs_value = -0.05
-head_stat = &"skill_lightning_genius"
-head_value = 1.0
 core_stat = &"life_steal"
 core_value = 0.5
 id = &"gem_amethyst"
@@ -30,8 +26,6 @@ columns = 1
 rows = 1
 sort_order = 16
 stack_size = 9999
-currency = true
-value = 1250
 copy_odds = null
 glints = true
 light_color = Color(0.7, 0.35, 1, 1)

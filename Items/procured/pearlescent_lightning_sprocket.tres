@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ProcuredData" format=3 uid="uid://cy488gcqd5gf3"]
+
+[ext_resource type="Texture2D" uid="uid://dxl5tte74j6g4" path="res://Graphics/icons/procured/pearlescent_electric_sprocket.png" id="1_n6k3t"]
+[ext_resource type="Resource" uid="uid://xf10xnbd720a" path="res://Items/data/sprocket.tres" id="2_el8lg"]
+[ext_resource type="Script" uid="uid://dsmnh0ylcam6c" path="res://Items/_scripts/procured_data.gd" id="3_0ca03"]
+[ext_resource type="Script" uid="uid://cggvprob7cdwi" path="res://Items/_scripts/affix_data.gd" id="4_h2i5b"]
+[ext_resource type="Resource" uid="uid://cqkhohvhb41ym" path="res://Items/affixes/skills_lightning.tres" id="5_x3qh2"]
+[ext_resource type="Resource" uid="uid://cfq2ldtmjbvrd" path="res://Items/affixes/lightning_power.tres" id="6_6pq4d"]
+[ext_resource type="Resource" uid="uid://b4bepsi85lvtf" path="res://Items/affixes/lightning_damage.tres" id="7_5vcov"]
+[ext_resource type="Resource" uid="uid://bavntnr8v61kh" path="res://Items/affixes/resist_lightning.tres" id="8_w5rnj"]
+
+[resource]
+script = ExtResource("3_0ca03")
+id = &"pearlescent_lightning_sprocket"
+display_name = "Pearlescent Lightning Sprocket"
+part = ExtResource("2_el8lg")
+color = Color(1, 1, 1, 0.79607844)
+icon = ExtResource("1_n6k3t")
+stats = Dictionary[ExtResource("4_h2i5b"), float]({
+ExtResource("5_x3qh2"): 3.0,
+ExtResource("6_6pq4d"): 0.15,
+ExtResource("7_5vcov"): 15.0,
+ExtResource("8_w5rnj"): 20.0
+})
+min_depth = 25
+about = "The guy down the road makes em. Pretty fire I must say."
+can_copy = true
+metadata/_custom_type_script = "uid://dsmnh0ylcam6c"

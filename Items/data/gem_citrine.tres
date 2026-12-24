@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="GemData" format=3 uid="uid://b8t30uj5p40lb"]
+
+[ext_resource type="Script" uid="uid://bhkgr0r5pecn8" path="res://Items/_scripts/gem_data.gd" id="1_item"]
+[ext_resource type="Texture2D" uid="uid://cog2eh2spll2w" path="res://Graphics/spritesheets/drops/gems.png" id="2_tex"]
+[ext_resource type="AudioStream" uid="uid://bus72i2qf3lio" path="res://Items/sounds/ding.ogg" id="3_sound"]
+
+[sub_resource type="AtlasTexture" id="Ground"]
+atlas = ExtResource("2_tex")
+region = Rect2(1536, 256, 256, 256)
+
+[sub_resource type="AtlasTexture" id="Icon"]
+atlas = ExtResource("2_tex")
+region = Rect2(1536, 0, 256, 256)
+
+[resource]
+script = ExtResource("1_item")
+arms_stat = &"convert_lightning"
+arms_value = 0.05
+head_stat = &"skill_lightning_genius"
+head_value = 1.0
+id = &"gem_citrine"
+display_name = "Citrine"
+texture = SubResource("Icon")
+ground_texture = SubResource("Ground")
+columns = 1
+rows = 1
+sort_order = 22
+stack_size = 9999
+copy_odds = null
+glints = true
+light_color = Color(1, 0.84, 0.19, 1)
+sound = ExtResource("3_sound")

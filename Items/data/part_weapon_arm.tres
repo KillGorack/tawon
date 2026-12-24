@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="PartData" format=3]
+[gd_resource type="Resource" script_class="PartData" format=3 uid="uid://ckvpvupjjdcfp"]
 
 [ext_resource type="Script" path="res://Items/_scripts/part_data.gd" id="1_part"]
 [ext_resource type="Texture2D" path="res://Graphics/spritesheets/grunch/weapon_arm_base/spin.png" id="2_spin"]
@@ -6,11 +6,10 @@
 [ext_resource type="Texture2D" path="res://Graphics/spritesheets/grunch/weapon_arm_base/run.png" id="4_run"]
 [ext_resource type="Texture2D" path="res://Graphics/spritesheets/grunch/weapon_arm_base/run_shoot.png" id="5_shoot"]
 [ext_resource type="Texture2D" path="res://Graphics/spritesheets/grunch/weapon_arm_base/idle.png" id="6_idle"]
-[ext_resource type="Texture2D" path="res://Graphics/spritesheets/grunch/weapon_arm_base/dash.png" id="7_dash"]
 [ext_resource type="Texture2D" path="res://Graphics/spritesheets/grunch/weapon_arm_base/cast_buff.png" id="7_cast"]
-
+[ext_resource type="Texture2D" path="res://Graphics/spritesheets/grunch/weapon_arm_base/dash.png" id="7_dash"]
 [ext_resource type="Resource" path="res://Items/affixes/damage.tres" id="9_inherent"]
-[ext_resource type="Script" uid="uid://cggvprob7cdwi" path="res://Items/_scripts/affix_data.gd" id="20_affix"]
+[ext_resource type="Script" path="res://Items/_scripts/affix_data.gd" id="20_affix"]
 
 [resource]
 script = ExtResource("1_part")
@@ -29,4 +28,5 @@ texture = ExtResource("2_spin")
 rows = 1
 sort_order = 28
 stack_size = 1
+copy_odds = PackedFloat32Array()
 sound = ExtResource("3_sound")

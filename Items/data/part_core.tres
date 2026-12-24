@@ -1,15 +1,14 @@
-[gd_resource type="Resource" script_class="PartData" format=3]
+[gd_resource type="Resource" script_class="PartData" format=3 uid="uid://c4i6enl1x5qlf"]
 
-[ext_resource type="Script" path="res://Items/_scripts/part_data.gd" id="1_part"]
-[ext_resource type="Texture2D" path="res://Graphics/spritesheets/grunch/core_base/spin.png" id="2_spin"]
-[ext_resource type="AudioStream" path="res://Items/sounds/clink.ogg" id="3_sound"]
-[ext_resource type="Texture2D" path="res://Graphics/spritesheets/grunch/core_base/run.png" id="4_run"]
-[ext_resource type="Texture2D" path="res://Graphics/spritesheets/grunch/core_base/run_shoot.png" id="5_shoot"]
-[ext_resource type="Texture2D" path="res://Graphics/spritesheets/grunch/core_base/idle.png" id="6_idle"]
-[ext_resource type="Texture2D" path="res://Graphics/spritesheets/grunch/core_base/dash.png" id="7_dash"]
-[ext_resource type="Texture2D" path="res://Graphics/spritesheets/grunch/core_base/cast_buff.png" id="7_cast"]
-
-[ext_resource type="Resource" path="res://Items/affixes/max_life.tres" id="9_inherent"]
+[ext_resource type="Script" uid="uid://4uaapd7xala2" path="res://Items/_scripts/part_data.gd" id="1_part"]
+[ext_resource type="Texture2D" uid="uid://du6m5sxrkhet7" path="res://Graphics/spritesheets/grunch/core_base/spin.png" id="2_spin"]
+[ext_resource type="AudioStream" uid="uid://m0thvvdrl43r" path="res://Items/sounds/clink.ogg" id="3_sound"]
+[ext_resource type="Texture2D" uid="uid://cydagnv0okvsd" path="res://Graphics/spritesheets/grunch/core_base/run.png" id="4_run"]
+[ext_resource type="Texture2D" uid="uid://c8uqmt53ivqay" path="res://Graphics/spritesheets/grunch/core_base/run_shoot.png" id="5_shoot"]
+[ext_resource type="Texture2D" uid="uid://bv304dirljtkg" path="res://Graphics/spritesheets/grunch/core_base/idle.png" id="6_idle"]
+[ext_resource type="Texture2D" uid="uid://b21v1xwrxw7bk" path="res://Graphics/spritesheets/grunch/core_base/cast_buff.png" id="7_cast"]
+[ext_resource type="Texture2D" uid="uid://dbn2tnt5shny2" path="res://Graphics/spritesheets/grunch/core_base/dash.png" id="7_dash"]
+[ext_resource type="Resource" uid="uid://dx62nfmrj58jh" path="res://Items/affixes/max_life.tres" id="9_inherent"]
 [ext_resource type="Script" uid="uid://cggvprob7cdwi" path="res://Items/_scripts/affix_data.gd" id="20_affix"]
 
 [resource]
@@ -21,12 +20,13 @@ idle_sheet = ExtResource("6_idle")
 dash_sheet = ExtResource("7_dash")
 cast_buff_sheet = ExtResource("7_cast")
 inherents = Array[ExtResource("20_affix")]([ExtResource("9_inherent")])
-inherent_min = 10
-inherent_max = 20
+inherent_min = 10.0
+inherent_max = 20.0
 id = &"part_core"
 display_name = "Core"
 texture = ExtResource("2_spin")
 rows = 1
 sort_order = 27
 stack_size = 1
+copy_odds = PackedFloat32Array()
 sound = ExtResource("3_sound")

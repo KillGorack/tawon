@@ -11,7 +11,7 @@ region = Rect2(0, 0, 128, 128)
 [resource]
 script = ExtResource("1_item")
 id = &"pearl_golden"
-display_name = "Golden Pearl"
+display_name = "Middleware Pearl"
 about = "Drop it on a body part to reroll its second stat.
 Works on Tuned and Bespoke parts."
 texture = SubResource("Icon")
@@ -23,5 +23,5 @@ rerolls_line = "suffix"
 copy_odds = PackedFloat32Array()
 beams = true
 glints = true
-light_color = Color(1, 0.75, 0.2, 1)
+light_color = Color(1, 0.78431374, 0.78431374, 1)
 sound = ExtResource("3_sound")

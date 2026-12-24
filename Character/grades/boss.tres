@@ -12,6 +12,7 @@ xp = 8
 loot_rolls = 7
 part_chance = 0.6
 item_level_bonus = 10
+procured_chance = 0.01
 size = 1.6
 hit_stun = 0.15
 tint = Color(1.5, 0.6, 1.9, 1)

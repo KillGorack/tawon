@@ -7,6 +7,7 @@
 script = ExtResource("1_item")
 id = &"reset_token"
 display_name = "Reset Token"
+about = "Gives back every skill and attribute point. Used from the Skills window."
 texture = ExtResource("2_tex")
 rows = 1
 sort_order = 15

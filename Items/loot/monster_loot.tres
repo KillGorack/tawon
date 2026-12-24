@@ -154,7 +154,7 @@ chance = 0.0002
 [sub_resource type="Resource" id="Entry_pearl_golden"]
 script = ExtResource("2_entry")
 item = ExtResource("57_pearl_golden")
-chance = 0.00019999999999999998
+chance = 0.00019999999999999
 
 [sub_resource type="Resource" id="Entry_pearl_lagoon"]
 script = ExtResource("2_entry")
@@ -164,7 +164,7 @@ chance = 0.0003
 [sub_resource type="Resource" id="Entry_pearl_orchid"]
 script = ExtResource("2_entry")
 item = ExtResource("57_pearl_orchid")
-chance = 9.999999999999999e-05
+chance = 0.0001
 
 [resource]
 script = ExtResource("1_table")

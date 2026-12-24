@@ -21,9 +21,9 @@ signal damaged(amount: float)  # health it lost to a hit (the player's life stea
 # and drops IMMUNE_LOOT_ROLLS more loot per immunity
 const IMMUNITIES := {
 	&"physical": ["Physical immune", Color(0.65, 0.65, 0.65)],
-	&"frost": ["Cold immune", Color.WHITE],
-	&"fire": ["Fire immune", Color(1, 0.3, 0.2)],
-	&"lightning": ["Lightning immune", Color(0.4, 0.6, 1)],
+	&"frost": ["Frost immune", Color("3fa0ff")],
+	&"fire": ["Fire immune", Color("ff3b2f")],
+	&"lightning": ["Lightning immune", Color("ffd630")],
 }
 const IMMUNE_DAMAGE := 0.2
 const IMMUNE_LOOT_ROLLS := 2
@@ -137,7 +137,7 @@ func stunned() -> bool:
 func _drop_loot() -> void:
 	for i in (grade.loot_rolls if grade else 1) + IMMUNE_LOOT_ROLLS * immune.size():
 		if i == 0 and grade:  # the one chance of a body part comes with the first roll
-			$LootDrop.drop(null, 0.0, grade.part_chance, grade.item_level_bonus)
+			$LootDrop.drop(null, 0.0, grade.part_chance, grade.item_level_bonus, grade.procured_chance)
 		else:
 			$LootDrop.drop()
 	if skin and skin.extra_loot:

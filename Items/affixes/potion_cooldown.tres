@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="AffixData" format=3]
+[gd_resource type="Resource" script_class="AffixData" format=3 uid="uid://cphw0vbi8ucny"]
 
 [ext_resource type="Script" path="res://Items/_scripts/affix_data.gd" id="1_affix"]
 
@@ -15,5 +15,5 @@ prefix_max = -0.1
 suffix_min = -0.08
 suffix_max = -0.03
 step = 0.01
+color = Color(0.6392, 0.6824, 0.3608, 1)
 cap = 0.5
-color = Color(0.4, 0.8, 0.4, 1)

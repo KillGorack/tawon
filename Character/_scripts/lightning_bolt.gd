@@ -9,7 +9,7 @@ const STEPS := 12       # zigzag points
 const JITTER := 22.0    # px sideways each point can wander
 const SECONDS := 0.3
 const CORE := Color(0.95, 0.97, 1.0)
-const GLOW := Color(0.55, 0.6, 1.0)  # the Lightning tab's violet-blue
+const GLOW := Color("ffd630")  # the Lightning colour
 const FLATTEN := 0.57  # iso floor: a circle on the ground is this much shorter than wide
 
 var from := Vector2(0, -HEIGHT)  # where it starts, from this node

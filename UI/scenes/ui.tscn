@@ -332,7 +332,7 @@ custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
 show_percentage = false
 
-[node name="InventoryPanel" type="CenterContainer" parent="HUD" unique_id=257310306]
+[node name="InventoryPanel" type="Control" parent="HUD" unique_id=257310306]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -343,67 +343,91 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Wrap" type="MarginContainer" parent="HUD/InventoryPanel" unique_id=1475682705]
-layout_mode = 2
+[node name="Docks" type="HBoxContainer" parent="HUD/InventoryPanel" unique_id=1475682705]
+layout_mode = 1
+anchors_preset = 14
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = 16.0
+offset_right = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
-[node name="Panels" type="HBoxContainer" parent="HUD/InventoryPanel/Wrap" unique_id=2099310647]
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="StatsPanel" type="PanelContainer" parent="HUD/InventoryPanel/Wrap/Panels" unique_id=244235206]
+[node name="Left" type="VBoxContainer" parent="HUD/InventoryPanel/Docks" unique_id=2099310647]
 unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Middle" type="Control" parent="HUD/InventoryPanel/Docks" unique_id=1475682799]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Right" type="VBoxContainer" parent="HUD/InventoryPanel/Docks" unique_id=1475682798]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="StatsPanel" type="PanelContainer" parent="HUD/InventoryPanel/Docks/Left" unique_id=244235206]
+unique_name_in_owner = true
+visible = false
 layout_mode = 2
 theme_type_variation = &"InventoryPanel"
 
-[node name="Margin" type="MarginContainer" parent="HUD/InventoryPanel/Wrap/Panels/StatsPanel" unique_id=1386435320]
+[node name="Margin" type="MarginContainer" parent="HUD/InventoryPanel/Docks/Left/StatsPanel" unique_id=1386435320]
 layout_mode = 2
 theme_override_constants/margin_left = 25
 theme_override_constants/margin_top = 25
 theme_override_constants/margin_right = 25
 theme_override_constants/margin_bottom = 25
 
-[node name="StatsList" type="VBoxContainer" parent="HUD/InventoryPanel/Wrap/Panels/StatsPanel/Margin" unique_id=1291086164]
+[node name="StatsList" type="VBoxContainer" parent="HUD/InventoryPanel/Docks/Left/StatsPanel/Margin" unique_id=1291086164]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Stroke" type="Panel" parent="HUD/InventoryPanel/Wrap/Panels/StatsPanel" unique_id=1556369065]
+[node name="Stroke" type="Panel" parent="HUD/InventoryPanel/Docks/Left/StatsPanel" unique_id=1556369065]
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"PanelStroke"
 
-[node name="Own" type="PanelContainer" parent="HUD/InventoryPanel/Wrap/Panels" unique_id=1562905518]
+[node name="Own" type="PanelContainer" parent="HUD/InventoryPanel/Docks/Right" unique_id=1562905518]
+unique_name_in_owner = true
+visible = false
 layout_mode = 2
+size_flags_vertical = 3
 theme_type_variation = &"InventoryPanel"
 
-[node name="Margin" type="MarginContainer" parent="HUD/InventoryPanel/Wrap/Panels/Own" unique_id=1666888151]
+[node name="Margin" type="MarginContainer" parent="HUD/InventoryPanel/Docks/Right/Own" unique_id=1666888151]
 layout_mode = 2
 theme_override_constants/margin_left = 25
 theme_override_constants/margin_top = 25
 theme_override_constants/margin_right = 25
 theme_override_constants/margin_bottom = 25
 
-[node name="Rows" type="VBoxContainer" parent="HUD/InventoryPanel/Wrap/Panels/Own/Margin" unique_id=52801757]
+[node name="Rows" type="VBoxContainer" parent="HUD/InventoryPanel/Docks/Right/Own/Margin" unique_id=52801757]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Figure" type="CenterContainer" parent="HUD/InventoryPanel/Wrap/Panels/Own/Margin/Rows" unique_id=923133493]
+[node name="Figure" type="CenterContainer" parent="HUD/InventoryPanel/Docks/Right/Own/Margin/Rows" unique_id=923133493]
 layout_mode = 2
 
-[node name="BodyGrid" type="GridContainer" parent="HUD/InventoryPanel/Wrap/Panels/Own/Margin/Rows/Figure" unique_id=1066142601]
+[node name="BodyGrid" type="GridContainer" parent="HUD/InventoryPanel/Docks/Right/Own/Margin/Rows/Figure" unique_id=1066142601]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 3
 
-[node name="Cogs" type="Control" parent="HUD/InventoryPanel/Wrap/Panels/Own/Margin/Rows/Figure" unique_id=1850182334]
+[node name="Cogs" type="Control" parent="HUD/InventoryPanel/Docks/Right/Own/Margin/Rows/Figure" unique_id=1850182334]
 custom_minimum_size = Vector2(632, 352)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Cogpiece" type="Control" parent="HUD/InventoryPanel/Wrap/Panels/Own/Margin/Rows/Figure/Cogs" unique_id=1069682227]
+[node name="Cogpiece" type="Control" parent="HUD/InventoryPanel/Docks/Right/Own/Margin/Rows/Figure/Cogs" unique_id=1069682227]
 unique_name_in_owner = true
 anchors_preset = 0
 offset_left = 388.0
@@ -412,7 +436,7 @@ offset_right = 460.0
 offset_bottom = 92.0
 mouse_filter = 2
 
-[node name="LeftSprocket" type="Control" parent="HUD/InventoryPanel/Wrap/Panels/Own/Margin/Rows/Figure/Cogs" unique_id=1865889282]
+[node name="LeftSprocket" type="Control" parent="HUD/InventoryPanel/Docks/Right/Own/Margin/Rows/Figure/Cogs" unique_id=1865889282]
 unique_name_in_owner = true
 anchors_preset = 0
 offset_left = 52.0
@@ -421,7 +445,7 @@ offset_right = 124.0
 offset_bottom = 212.0
 mouse_filter = 2
 
-[node name="RightSprocket" type="Control" parent="HUD/InventoryPanel/Wrap/Panels/Own/Margin/Rows/Figure/Cogs" unique_id=463698062]
+[node name="RightSprocket" type="Control" parent="HUD/InventoryPanel/Docks/Right/Own/Margin/Rows/Figure/Cogs" unique_id=463698062]
 unique_name_in_owner = true
 anchors_preset = 0
 offset_left = 508.0
@@ -430,24 +454,24 @@ offset_right = 580.0
 offset_bottom = 212.0
 mouse_filter = 2
 
-[node name="BellyGrid" type="GridContainer" parent="HUD/InventoryPanel/Wrap/Panels/Own/Margin/Rows" unique_id=1877849777]
+[node name="BellyGrid" type="GridContainer" parent="HUD/InventoryPanel/Docks/Right/Own/Margin/Rows" unique_id=1877849777]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 8
 
-[node name="Stroke" type="Panel" parent="HUD/InventoryPanel/Wrap/Panels/Own" unique_id=2026140858]
+[node name="Stroke" type="Panel" parent="HUD/InventoryPanel/Docks/Right/Own" unique_id=2026140858]
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"PanelStroke"
 
-[node name="OwnCorner" type="Control" parent="HUD/InventoryPanel/Wrap/Panels/Own" unique_id=1899666188]
+[node name="OwnCorner" type="Control" parent="HUD/InventoryPanel/Docks/Right/Own" unique_id=1899666188]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Organize" type="Button" parent="HUD/InventoryPanel/Wrap/Panels/Own/OwnCorner" unique_id=1510242656]
+[node name="Organize" type="Button" parent="HUD/InventoryPanel/Docks/Right/Own/OwnCorner" unique_id=1510242656]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 28.0
@@ -460,7 +484,7 @@ theme_type_variation = &"IconButton"
 icon = ExtResource("44_sort_icon")
 icon_alignment = 1
 
-[node name="CloseInventory" type="Button" parent="HUD/InventoryPanel/Wrap/Panels/Own/OwnCorner" unique_id=62702138]
+[node name="CloseInventory" type="Button" parent="HUD/InventoryPanel/Docks/Right/Own/OwnCorner" unique_id=62702138]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 1
@@ -477,77 +501,78 @@ theme_type_variation = &"IconButton"
 icon = ExtResource("45_close_icon")
 icon_alignment = 1
 
-[node name="Chest" type="PanelContainer" parent="HUD/InventoryPanel/Wrap/Panels" unique_id=77728427]
+[node name="Chest" type="PanelContainer" parent="HUD/InventoryPanel/Docks/Left" unique_id=77728427]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_vertical = 3
 theme_type_variation = &"InventoryPanel"
 
-[node name="Margin" type="MarginContainer" parent="HUD/InventoryPanel/Wrap/Panels/Chest" unique_id=1967933247]
+[node name="Margin" type="MarginContainer" parent="HUD/InventoryPanel/Docks/Left/Chest" unique_id=1967933247]
 layout_mode = 2
 theme_override_constants/margin_left = 25
 theme_override_constants/margin_top = 76
 theme_override_constants/margin_right = 25
 theme_override_constants/margin_bottom = 25
 
-[node name="Rows" type="VBoxContainer" parent="HUD/InventoryPanel/Wrap/Panels/Chest/Margin" unique_id=746126095]
+[node name="Rows" type="VBoxContainer" parent="HUD/InventoryPanel/Docks/Left/Chest/Margin" unique_id=746126095]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="MapGroups" type="OptionButton" parent="HUD/InventoryPanel/Wrap/Panels/Chest/Margin/Rows" unique_id=1548160830]
+[node name="MapGroups" type="OptionButton" parent="HUD/InventoryPanel/Docks/Left/Chest/Margin/Rows" unique_id=1548160830]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 focus_mode = 0
 alignment = 1
 
-[node name="Scratch" type="VBoxContainer" parent="HUD/InventoryPanel/Wrap/Panels/Chest/Margin/Rows"]
+[node name="Scratch" type="VBoxContainer" parent="HUD/InventoryPanel/Docks/Left/Chest/Margin/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 16
 
-[node name="ScratchTop" type="HBoxContainer" parent="HUD/InventoryPanel/Wrap/Panels/Chest/Margin/Rows/Scratch"]
+[node name="ScratchTop" type="HBoxContainer" parent="HUD/InventoryPanel/Docks/Left/Chest/Margin/Rows/Scratch"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="ScratchGrid" type="GridContainer" parent="HUD/InventoryPanel/Wrap/Panels/Chest/Margin/Rows/Scratch/ScratchTop"]
+[node name="ScratchGrid" type="GridContainer" parent="HUD/InventoryPanel/Docks/Left/Chest/Margin/Rows/Scratch/ScratchTop"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 0
 
-[node name="ScratchInfo" type="VBoxContainer" parent="HUD/InventoryPanel/Wrap/Panels/Chest/Margin/Rows/Scratch/ScratchTop"]
+[node name="ScratchInfo" type="VBoxContainer" parent="HUD/InventoryPanel/Docks/Left/Chest/Margin/Rows/Scratch/ScratchTop"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="ScratchTools" type="GridContainer" parent="HUD/InventoryPanel/Wrap/Panels/Chest/Margin/Rows/Scratch"]
+[node name="ScratchTools" type="GridContainer" parent="HUD/InventoryPanel/Docks/Left/Chest/Margin/Rows/Scratch"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 6
 
-[node name="ChestScroll" type="ScrollContainer" parent="HUD/InventoryPanel/Wrap/Panels/Chest/Margin/Rows" unique_id=738990819]
+[node name="ChestScroll" type="ScrollContainer" parent="HUD/InventoryPanel/Docks/Left/Chest/Margin/Rows" unique_id=738990819]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 vertical_scroll_mode = 2
 
-[node name="ChestGrid" type="GridContainer" parent="HUD/InventoryPanel/Wrap/Panels/Chest/Margin/Rows/ChestScroll" unique_id=844756226]
+[node name="ChestGrid" type="GridContainer" parent="HUD/InventoryPanel/Docks/Left/Chest/Margin/Rows/ChestScroll" unique_id=844756226]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 6
 
-[node name="ChestButtons" type="HBoxContainer" parent="HUD/InventoryPanel/Wrap/Panels/Chest/Margin/Rows" unique_id=1638698848]
+[node name="ChestButtons" type="HBoxContainer" parent="HUD/InventoryPanel/Docks/Left/Chest/Margin/Rows" unique_id=1638698848]
 layout_mode = 2
 size_flags_vertical = 8
 theme_override_constants/separation = 8
 alignment = 2
 
-[node name="DestroyMaps" type="Button" parent="HUD/InventoryPanel/Wrap/Panels/Chest/Margin/Rows/ChestButtons" unique_id=792127381]
+[node name="DestroyMaps" type="Button" parent="HUD/InventoryPanel/Docks/Left/Chest/Margin/Rows/ChestButtons" unique_id=792127381]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(48, 48)
 layout_mode = 2
@@ -557,7 +582,7 @@ theme_type_variation = &"IconButton"
 icon = ExtResource("47_destroy_icon")
 icon_alignment = 1
 
-[node name="StoreAll" type="Button" parent="HUD/InventoryPanel/Wrap/Panels/Chest/Margin/Rows/ChestButtons" unique_id=1149841423]
+[node name="StoreAll" type="Button" parent="HUD/InventoryPanel/Docks/Left/Chest/Margin/Rows/ChestButtons" unique_id=1149841423]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(48, 48)
 layout_mode = 2
@@ -567,33 +592,33 @@ theme_type_variation = &"IconButton"
 icon = ExtResource("46_store_icon")
 icon_alignment = 1
 
-[node name="Stroke" type="Panel" parent="HUD/InventoryPanel/Wrap/Panels/Chest" unique_id=1267218259]
+[node name="Stroke" type="Panel" parent="HUD/InventoryPanel/Docks/Left/Chest" unique_id=1267218259]
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"PanelStroke"
 
-[node name="ChestCorner" type="Control" parent="HUD/InventoryPanel/Wrap/Panels/Chest" unique_id=1177802565]
+[node name="ChestCorner" type="Control" parent="HUD/InventoryPanel/Docks/Left/Chest" unique_id=1177802565]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Transmuter" type="PanelContainer" parent="HUD/InventoryPanel/Wrap/Panels" unique_id=48075225]
+[node name="Transmuter" type="PanelContainer" parent="HUD/InventoryPanel/Docks/Left" unique_id=48075225]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"InventoryPanel"
 
-[node name="Margin" type="MarginContainer" parent="HUD/InventoryPanel/Wrap/Panels/Transmuter" unique_id=510146848]
+[node name="Margin" type="MarginContainer" parent="HUD/InventoryPanel/Docks/Left/Transmuter" unique_id=510146848]
 layout_mode = 2
 theme_override_constants/margin_left = 25
-theme_override_constants/margin_top = 76
+theme_override_constants/margin_top = 25
 theme_override_constants/margin_right = 25
 theme_override_constants/margin_bottom = 25
 
-[node name="Rows" type="VBoxContainer" parent="HUD/InventoryPanel/Wrap/Panels/Transmuter/Margin" unique_id=26185788]
+[node name="Rows" type="VBoxContainer" parent="HUD/InventoryPanel/Docks/Left/Transmuter/Margin" unique_id=26185788]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="TransmuterGrid" type="GridContainer" parent="HUD/InventoryPanel/Wrap/Panels/Transmuter/Margin/Rows" unique_id=1303608460]
+[node name="TransmuterGrid" type="GridContainer" parent="HUD/InventoryPanel/Docks/Left/Transmuter/Margin/Rows" unique_id=1303608460]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
@@ -601,7 +626,7 @@ theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 3
 
-[node name="Transmute" type="Button" parent="HUD/InventoryPanel/Wrap/Panels/Transmuter/Margin/Rows" unique_id=1688116728]
+[node name="Transmute" type="Button" parent="HUD/InventoryPanel/Docks/Left/Transmuter/Margin/Rows" unique_id=1688116728]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(232, 48)
 layout_mode = 2
@@ -609,40 +634,35 @@ size_flags_horizontal = 4
 focus_mode = 0
 text = "Transmute"
 
-[node name="Stroke" type="Panel" parent="HUD/InventoryPanel/Wrap/Panels/Transmuter" unique_id=1449006108]
+[node name="Stroke" type="Panel" parent="HUD/InventoryPanel/Docks/Left/Transmuter" unique_id=1449006108]
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"PanelStroke"
 
-[node name="TransmuterCorner" type="Control" parent="HUD/InventoryPanel/Wrap/Panels/Transmuter" unique_id=644460806]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-
-[node name="MapTable" type="PanelContainer" parent="HUD/InventoryPanel/Wrap/Panels" unique_id=612407102]
+[node name="MapTable" type="PanelContainer" parent="HUD/InventoryPanel/Docks/Left" unique_id=612407102]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"InventoryPanel"
 
-[node name="Margin" type="MarginContainer" parent="HUD/InventoryPanel/Wrap/Panels/MapTable" unique_id=714096070]
+[node name="Margin" type="MarginContainer" parent="HUD/InventoryPanel/Docks/Left/MapTable" unique_id=714096070]
 layout_mode = 2
 theme_override_constants/margin_left = 25
-theme_override_constants/margin_top = 76
+theme_override_constants/margin_top = 25
 theme_override_constants/margin_right = 25
 theme_override_constants/margin_bottom = 25
 
-[node name="Rows" type="VBoxContainer" parent="HUD/InventoryPanel/Wrap/Panels/MapTable/Margin" unique_id=2073524735]
+[node name="Rows" type="VBoxContainer" parent="HUD/InventoryPanel/Docks/Left/MapTable/Margin" unique_id=2073524735]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="MapGrid" type="GridContainer" parent="HUD/InventoryPanel/Wrap/Panels/MapTable/Margin/Rows" unique_id=1346363586]
+[node name="MapGrid" type="GridContainer" parent="HUD/InventoryPanel/Docks/Left/MapTable/Margin/Rows" unique_id=1346363586]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 
-[node name="OpenMap" type="Button" parent="HUD/InventoryPanel/Wrap/Panels/MapTable/Margin/Rows" unique_id=193544588]
+[node name="OpenMap" type="Button" parent="HUD/InventoryPanel/Docks/Left/MapTable/Margin/Rows" unique_id=193544588]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(232, 48)
 layout_mode = 2
@@ -650,84 +670,67 @@ size_flags_horizontal = 4
 focus_mode = 0
 text = "Open map"
 
-[node name="MapDetails" type="VBoxContainer" parent="HUD/InventoryPanel/Wrap/Panels/MapTable/Margin/Rows" unique_id=1769044500]
+[node name="MapDetails" type="VBoxContainer" parent="HUD/InventoryPanel/Docks/Left/MapTable/Margin/Rows" unique_id=1769044500]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_constants/separation = 8
 
-[node name="Stroke" type="Panel" parent="HUD/InventoryPanel/Wrap/Panels/MapTable" unique_id=1054797089]
+[node name="Stroke" type="Panel" parent="HUD/InventoryPanel/Docks/Left/MapTable" unique_id=1054797089]
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"PanelStroke"
 
-[node name="MapCorner" type="Control" parent="HUD/InventoryPanel/Wrap/Panels/MapTable" unique_id=2049547268]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Shop" type="PanelContainer" parent="HUD/InventoryPanel/Wrap/Panels" unique_id=767823725]
+[node name="Shop" type="PanelContainer" parent="HUD/InventoryPanel/Docks/Left" unique_id=767823725]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"InventoryPanel"
 
-[node name="Margin" type="MarginContainer" parent="HUD/InventoryPanel/Wrap/Panels/Shop" unique_id=1770613576]
+[node name="Margin" type="MarginContainer" parent="HUD/InventoryPanel/Docks/Left/Shop" unique_id=1770613576]
 layout_mode = 2
 theme_override_constants/margin_left = 25
-theme_override_constants/margin_top = 76
+theme_override_constants/margin_top = 25
 theme_override_constants/margin_right = 25
 theme_override_constants/margin_bottom = 25
 
-[node name="Rows" type="VBoxContainer" parent="HUD/InventoryPanel/Wrap/Panels/Shop/Margin" unique_id=1208398034]
+[node name="Rows" type="VBoxContainer" parent="HUD/InventoryPanel/Docks/Left/Shop/Margin" unique_id=1208398034]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Header" type="HBoxContainer" parent="HUD/InventoryPanel/Wrap/Panels/Shop/Margin/Rows" unique_id=1627628914]
+[node name="Header" type="HBoxContainer" parent="HUD/InventoryPanel/Docks/Left/Shop/Margin/Rows" unique_id=1627628914]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Money" type="Label" parent="HUD/InventoryPanel/Wrap/Panels/Shop/Margin/Rows/Header" unique_id=969863393]
+[node name="Money" type="Label" parent="HUD/InventoryPanel/Docks/Left/Shop/Margin/Rows/Header" unique_id=969863393]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Restock" type="Label" parent="HUD/InventoryPanel/Wrap/Panels/Shop/Margin/Rows/Header" unique_id=1829046189]
+[node name="Restock" type="Label" parent="HUD/InventoryPanel/Docks/Left/Shop/Margin/Rows/Header" unique_id=1829046189]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"SkillText"
 
-[node name="Offers" type="GridContainer" parent="HUD/InventoryPanel/Wrap/Panels/Shop/Margin/Rows" unique_id=1794280793]
+[node name="Offers" type="GridContainer" parent="HUD/InventoryPanel/Docks/Left/Shop/Margin/Rows" unique_id=1794280793]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 4
 
-[node name="PartsTitle" type="Label" parent="HUD/InventoryPanel/Wrap/Panels/Shop/Margin/Rows" unique_id=1303447460]
-layout_mode = 2
-theme_type_variation = &"SkillName"
-text = "Body parts"
-
-[node name="ShopParts" type="GridContainer" parent="HUD/InventoryPanel/Wrap/Panels/Shop/Margin/Rows" unique_id=429809842]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 8
-columns = 4
-
-[node name="SellTitle" type="Label" parent="HUD/InventoryPanel/Wrap/Panels/Shop/Margin/Rows" unique_id=1700286547]
+[node name="SellTitle" type="Label" parent="HUD/InventoryPanel/Docks/Left/Shop/Margin/Rows" unique_id=1700286547]
 layout_mode = 2
 theme_type_variation = &"SkillName"
 text = "To sell"
 
-[node name="SellGrid" type="GridContainer" parent="HUD/InventoryPanel/Wrap/Panels/Shop/Margin/Rows" unique_id=1700286548]
+[node name="SellGrid" type="GridContainer" parent="HUD/InventoryPanel/Docks/Left/Shop/Margin/Rows" unique_id=1700286548]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 4
 
-[node name="SellAll" type="Button" parent="HUD/InventoryPanel/Wrap/Panels/Shop/Margin/Rows" unique_id=1700286549]
+[node name="SellAll" type="Button" parent="HUD/InventoryPanel/Docks/Left/Shop/Margin/Rows" unique_id=1700286549]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(232, 48)
 layout_mode = 2
@@ -735,61 +738,56 @@ size_flags_horizontal = 4
 focus_mode = 0
 text = "Sell"
 
-[node name="Stroke" type="Panel" parent="HUD/InventoryPanel/Wrap/Panels/Shop" unique_id=669533033]
+[node name="Stroke" type="Panel" parent="HUD/InventoryPanel/Docks/Left/Shop" unique_id=669533033]
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"PanelStroke"
 
-[node name="ShopCorner" type="Control" parent="HUD/InventoryPanel/Wrap/Panels/Shop" unique_id=847853567]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Games" type="PanelContainer" parent="HUD/InventoryPanel/Wrap/Panels"]
+[node name="Games" type="PanelContainer" parent="HUD/InventoryPanel/Docks/Left"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"InventoryPanel"
 
-[node name="Margin" type="MarginContainer" parent="HUD/InventoryPanel/Wrap/Panels/Games"]
+[node name="Margin" type="MarginContainer" parent="HUD/InventoryPanel/Docks/Left/Games"]
 layout_mode = 2
 theme_override_constants/margin_left = 25
 theme_override_constants/margin_top = 76
 theme_override_constants/margin_right = 25
 theme_override_constants/margin_bottom = 25
 
-[node name="Rows" type="VBoxContainer" parent="HUD/InventoryPanel/Wrap/Panels/Games/Margin"]
+[node name="Rows" type="VBoxContainer" parent="HUD/InventoryPanel/Docks/Left/Games/Margin"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="GamesMoney" type="Label" parent="HUD/InventoryPanel/Wrap/Panels/Games/Margin/Rows"]
+[node name="GamesMoney" type="Label" parent="HUD/InventoryPanel/Docks/Left/Games/Margin/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="BlindOffers" type="GridContainer" parent="HUD/InventoryPanel/Wrap/Panels/Games/Margin/Rows"]
+[node name="BlindOffers" type="GridContainer" parent="HUD/InventoryPanel/Docks/Left/Games/Margin/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 4
 
-[node name="BlindLastTitle" type="Label" parent="HUD/InventoryPanel/Wrap/Panels/Games/Margin/Rows"]
+[node name="BlindLastTitle" type="Label" parent="HUD/InventoryPanel/Docks/Left/Games/Margin/Rows"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_type_variation = &"SkillName"
 text = "Last bought"
 
-[node name="BlindLast" type="HBoxContainer" parent="HUD/InventoryPanel/Wrap/Panels/Games/Margin/Rows"]
+[node name="BlindLast" type="HBoxContainer" parent="HUD/InventoryPanel/Docks/Left/Games/Margin/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Stroke" type="Panel" parent="HUD/InventoryPanel/Wrap/Panels/Games"]
+[node name="Stroke" type="Panel" parent="HUD/InventoryPanel/Docks/Left/Games"]
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"PanelStroke"
 
-[node name="GamesCorner" type="Control" parent="HUD/InventoryPanel/Wrap/Panels/Games"]
+[node name="GamesCorner" type="Control" parent="HUD/InventoryPanel/Docks/Left/Games"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ProcuredData" format=3 uid="uid://ccqa7ijfyq4i7"]
+
+[ext_resource type="Resource" uid="uid://c4i6enl1x5qlf" path="res://Items/data/part_core.tres" id="1_x446t"]
+[ext_resource type="Script" uid="uid://dsmnh0ylcam6c" path="res://Items/_scripts/procured_data.gd" id="2_dtpnn"]
+[ext_resource type="Script" uid="uid://cggvprob7cdwi" path="res://Items/_scripts/affix_data.gd" id="3_kt6xv"]
+[ext_resource type="Resource" uid="uid://drhpow1oukrv6" path="res://Items/affixes/attack_speed.tres" id="5_qss81"]
+[ext_resource type="Resource" uid="uid://c1jcoemw0lwed" path="res://Items/affixes/damage.tres" id="6_08cmo"]
+[ext_resource type="Resource" uid="uid://cthq1ft0u1ppp" path="res://Items/affixes/skills_all.tres" id="7_3w8bd"]
+[ext_resource type="Resource" uid="uid://ce5f8rj2c0e3o" path="res://Items/affixes/life_steal.tres" id="7_08cmo"]
+
+[resource]
+script = ExtResource("2_dtpnn")
+id = &"missplaced_ceremonial_dō"
+display_name = "Missplaced Ceremonial Dō"
+part = ExtResource("1_x446t")
+color = Color(0.55, 0.62, 0.72, 1)
+stats = Dictionary[ExtResource("3_kt6xv"), float]({
+ExtResource("7_3w8bd"): 3.0,
+ExtResource("5_qss81"): 0.2,
+ExtResource("6_08cmo"): 0.1,
+ExtResource("7_08cmo"): 2.0
+})
+min_depth = 10
+about = "Riveted shut. Nobody remembers who did the riveting."

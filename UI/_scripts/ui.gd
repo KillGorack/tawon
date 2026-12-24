@@ -16,10 +16,11 @@ signal build_icon_pressed
 signal skills_icon_pressed  # shown while points are left to spend
 signal map_open_pressed  # the Map Table's Open
 signal death_dismissed
+signal item_dropped(where: StringName, key: Variant)  # one of a slot let go outside the panels: onto the floor
 
 const SKILL_TABS := [&"attributes", &"core", &"frost", &"fire", &"lightning"]
 const TAB_TITLES := {&"attributes": "Attributes", &"core": "Passive", &"frost": "Frost", &"fire": "Fire", &"lightning": "Lightning"}
-const TAB_COLORS := {&"attributes": Color("cfbda8"), &"core": Color("9f7649"), &"frost": Color(0.55, 0.82, 1.0), &"fire": Color(1.0, 0.5, 0.2), &"lightning": Color(0.75, 0.6, 1.0)}
+const TAB_COLORS := {&"attributes": Color("cfbda8"), &"core": Color("9f7649"), &"frost": Color("3fa0ff"), &"fire": Color("ff3b2f"), &"lightning": Color("ffd630")}  # the element colours, as their affixes
 const FADE_SECONDS := 0.35  # to and from black, between screens
 const SLOT_SIZE := Vector2(72, 72)
 const SOCKET_TEXTURE := preload("res://Graphics/ui/socket.png")
@@ -36,6 +37,7 @@ const ITEMS_TAB := 0
 const PARTS_TAB := 1
 const MAPS_TAB := 2
 const SKIPPED_ALPHA := 0.4  # an item the loot filter skips, faded in its slots
+const PROCURED_SLOT_NOISE := 2.5  # a Procured part's slot: its card's noise this much finer
 const SCRATCH_TAB := 3  # one part or map worked on with the chest's modifiers (no grid)
 var _chest_tab := 0
 var _chest_tabs: Array[Button] = []
@@ -712,7 +714,7 @@ func _refresh_stats() -> void:
 	offense.append(["Damage per hit", "%.1f" % n.damage])
 	var per_hit: float = n.damage
 	for element in n.added:
-		offense.append(["Added %s damage" % {&"physical": "physical", &"fire": "fire", &"frost": "cold", &"lightning": "lightning"}[element], "%.1f" % n.added[element]])
+		offense.append(["Added %s damage" % {&"physical": "physical", &"fire": "fire", &"frost": "frost", &"lightning": "lightning"}[element], "%.1f" % n.added[element]])
 		per_hit += n.added[element]
 	offense.append_array([
 		["Attacks per second", "%.2f" % (1.0 / n.cooldown)],
@@ -723,7 +725,7 @@ func _refresh_stats() -> void:
 		["Max life", "%d" % roundi(Stats.value(&"max_life"))],
 		["Life regen", "%.1f /s" % Stats.value(&"life_regen")],
 		["Defence", resist.call("physical")],
-		["Ice resistance", resist.call("frost")],
+		["Frost resistance", resist.call("frost")],
 		["Fire resistance", resist.call("fire")],
 		["Lightning resistance", resist.call("lightning")]])
 	_stats_section("Energy and more", [
@@ -770,7 +772,7 @@ enum PartMenu { RECOLOR, PLAIN, PREFIX_COLOR, DESTROY, TO_SCRATCH, PICK_UP, SELL
 func _open_item_menu(where: StringName, key: Variant) -> void:
 	var item := Inventory.item_at(where, key)
 	var rolls := Inventory.rolls_at(where, key)
-	var paintable := not Inventory.is_shattered(rolls)
+	var paintable := Inventory.can_change(rolls)
 	var popup := PopupMenu.new()
 	var price := Inventory.sell_price_at(where, key)
 	if (shop_open() or games_open()) and price > 0:  # sell (the whole stack) to the shop
@@ -858,13 +860,13 @@ func _ask_destroy(where: StringName, key: Variant) -> void:
 	%DestroyConfirm.show()
 
 # Drag a slot onto another slot, or onto the chest. A belt slot let go anywhere else comes off the belt
-# (what it holds goes to the belly); anything else let go outside the panels (on the ground) asks to be destroyed.
+# (what it holds goes to the belly); anything else let go outside the panels drops one of it on the floor.
 var _dragged := {}  # {where, key} while dragging a slot
 
 func _slot_drag(_at: Vector2, where: StringName, key: Variant) -> Variant:
 	var item: ItemData = Inventory.item_at(where, key)
 	var preview := TextureRect.new()
-	preview.texture = item.icon()
+	preview.texture = Inventory.icon(item, Inventory.rolls_at(where, key))
 	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	preview.size = SLOT_SIZE * 0.8
 	preview.position = -preview.size / 2  # centred on the pointer, so the item is what's aimed
@@ -941,9 +943,17 @@ func _notification(what: int) -> void:
 		if not get_viewport().gui_is_drag_successful():  # let go off a slot
 			if _dragged.where == Inventory.BELT:
 				Inventory.clear_belt_slot(_dragged.key)
-			elif not $"%InventoryPanel/Wrap".get_global_rect().has_point(get_viewport().get_mouse_position()):
-				_ask_destroy(_dragged.where, _dragged.key)
+			elif not _over_panel(get_viewport().get_mouse_position()):
+				item_dropped.emit(_dragged.where, _dragged.key)
 		_dragged = {}
+
+# Whether `at` is on an open panel (a drag let go there is no drop on the floor)
+func _over_panel(at: Vector2) -> bool:
+	for dock: Control in [%Left, %Right]:
+		for panel: Control in dock.get_children():
+			if panel.visible and panel.get_global_rect().has_point(at):
+				return true
+	return false
 
 func _empty_slot() -> Panel:
 	var slot := Panel.new()
@@ -961,8 +971,8 @@ func _item_slot(item: ItemData, count: int, key := "", rolls := {}) -> ItemSlot:
 	slot.focus_mode = Control.FOCUS_NONE
 	slot.tooltip_text = item.display_name  # any text turns the hover popup on (ItemSlot draws it)
 	var icon := TextureRect.new()
-	icon.texture = item.icon()
-	icon.material = PartData.tint_material(Inventory.tint(rolls), Inventory.is_bespoke(rolls), Inventory.is_shattered(rolls))
+	icon.texture = Inventory.icon(item, rolls)
+	icon.material = Inventory.icon_material(rolls)
 	var map_theme: WorldTheme = Inventory.map_theme(rolls) if item.opens_map else null
 	if map_theme:  # a Depth Map: its card's frame in its theme's colour, as on the full card
 		icon.material = ShaderMaterial.new()
@@ -974,6 +984,11 @@ func _item_slot(item: ItemData, count: int, key := "", rolls := {}) -> ItemSlot:
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS  # shrunk cleanly where the sheet has mipmaps (the tilted map card)
 	icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
 	slot.add_child(icon)
+	if Inventory.procured(rolls):  # a Procured part's slot: the noise of its card, finer
+		slot.material = ShaderMaterial.new()
+		slot.material.shader = ItemSlot.PROCURED_CARD_SHADER
+		slot.material.set_shader_parameter("shine_color", Inventory.grade_color(rolls))
+		slot.material.set_shader_parameter("scale", PROCURED_SLOT_NOISE)
 	if item is PartData:
 		_add_sockets(slot, item as PartData, rolls)
 	if key != "":
@@ -984,33 +999,61 @@ func _item_slot(item: ItemData, count: int, key := "", rolls := {}) -> ItemSlot:
 		icon.modulate.a = SKIPPED_ALPHA
 	return slot
 
-# The inventory panel: body and belly; at the home chest, the chest too.
-# The game keeps running while it is open.
+# The panels, one on each side so the middle stays clear: the inventory (body and belly, I) on the right;
+# on the left the character stats (C), or a station's panel in their place (the chest, Transmuter, Map
+# Table, shop, Games). The game keeps running while they are open.
 func inventory_open() -> bool:
+	return %Own.visible
+
+func stats_open() -> bool:
+	return %StatsPanel.visible
+
+func panels_open() -> bool:
 	return %InventoryPanel.visible
 
-# with_transmuter / with_map: the Transmuter's or the Map Table's panel instead (opened from their home icons)
+# The inventory, with a station's panel on the left if one is given (it takes the stats' place)
 func show_inventory(with_chest: bool, with_transmuter := false, with_map := false, with_shop := false, with_games := false) -> void:
-	%InventoryPanel.show()
+	%Own.show()
 	%Chest.visible = with_chest
 	%Transmuter.visible = with_transmuter
 	%MapTable.visible = with_map
 	%Shop.visible = with_shop
 	%Games.visible = with_games
 	ItemSlot.selling = with_shop or with_games
-	%StatsPanel.visible = not (with_chest or with_transmuter or with_map or with_shop or with_games)  # one of them takes its place
-	var corner: Control = %OwnCorner
-	if with_chest:
-		corner = %ChestCorner
-	elif with_transmuter:
-		corner = %TransmuterCorner
-	elif with_map:
-		corner = %MapCorner
-	elif with_shop:
-		corner = %ShopCorner
-	elif with_games:
-		corner = %GamesCorner
-	%CloseInventory.reparent(corner, false)  # in the rightmost panel
+	if with_chest or with_transmuter or with_map or with_shop or with_games:
+		%StatsPanel.hide()
+	_panels_changed()
+
+# The inventory and any station's panel closed (the stats stay)
+func close_inventory() -> void:
+	_close_stations()
+	%Own.hide()
+	_panels_changed()
+
+# The character stats on the left, closing a station's panel there
+func show_stats() -> void:
+	_close_stations()
+	%StatsPanel.show()
+	_panels_changed()
+
+# The home chest closed (walked away, or closed by the game): the inventory with it, if its panel was open
+func chest_closed() -> void:
+	if %Chest.visible:
+		close_inventory()
+
+func hide_stats() -> void:
+	%StatsPanel.hide()
+	_panels_changed()
+
+func _close_stations() -> void:
+	for panel in [%Chest, %Transmuter, %MapTable, %Shop, %Games]:
+		panel.hide()
+	ItemSlot.selling = false
+
+func _panels_changed() -> void:
+	%InventoryPanel.visible = %Own.visible or %Left.get_children().any(func(p): return p.visible)
+	if not %InventoryPanel.visible:
+		%DestroyConfirm.hide()
 	_refresh_inventory()
 	_refresh_shop()
 	_refresh_games()
@@ -1034,7 +1077,7 @@ func show_home_icons(shown: bool) -> void:
 
 
 # The home shop, beside the inventory: one square per offer with its price under it and how many are
-# left (a click buys one), the body parts for sale under them, then the cells of things to sell and Sell
+# left (a click buys one), then the cells of things to sell and Sell
 func shop_open() -> bool:
 	return %InventoryPanel.visible and %Shop.visible
 
@@ -1044,9 +1087,8 @@ func show_shop() -> void:
 func _refresh_shop() -> void:
 	if not shop_open():
 		return
-	for grid in [%Offers, %ShopParts]:
-		for child in grid.get_children():
-			child.queue_free()
+	for child in %Offers.get_children():
+		child.queue_free()
 	var money := Inventory.money()
 	%Money.text = "%d coins" % money
 	for entry in Inventory.shop_offers():
@@ -1054,13 +1096,6 @@ func _refresh_shop() -> void:
 		%Offers.add_child(_shop_offer(_item_slot(entry.item, left), entry.price, left > 0 and money >= entry.price, func():
 			if Inventory.buy(entry):
 				_play_sounds({entry.item: 1})))
-	var parts := Inventory.shop_parts()
-	for i in parts.size():
-		var part: ItemData = Inventory.get_item(parts[i].id)
-		%ShopParts.add_child(_shop_offer(_item_slot(part, 1, "", parts[i].rolls), Inventory.SHOP.part_price,
-			money >= Inventory.SHOP.part_price, func():
-				if Inventory.buy_part(i):
-					_play_sounds({part: 1})))
 
 # The Games panel (its home icon), beside the inventory. No Returns: one unseen body part of each kind, always in
 # stock; a click buys one, rolled only then (Inventory.buy_blind), and shows it under them as Last bought.
@@ -1078,7 +1113,7 @@ func _refresh_games() -> void:
 			child.queue_free()
 	var money := Inventory.money()
 	%GamesMoney.text = "%d coins" % money
-	var price: int = Inventory.SHOP.blind_price
+	var price := Inventory.blind_price()
 	for part: PartData in Inventory.blind_parts():
 		%BlindOffers.add_child(_shop_offer(_item_slot(part, 1, "", BLIND_ROLLS), price, money >= price, func():
 			var rolls := Inventory.buy_blind(part)
@@ -1162,9 +1197,12 @@ func _choose_depth() -> void:
 	hide_depth_picker()
 	depth_chosen.emit(int(%DepthSpin.value))
 
+# Every panel closed
 func hide_inventory() -> void:
-	%InventoryPanel.hide()
-	%DestroyConfirm.hide()
+	_close_stations()
+	%Own.hide()
+	%StatsPanel.hide()
+	_panels_changed()
 
 # Item sounds for a move to or from the home chest (item -> amount moved)
 func _play_sounds(moves: Dictionary) -> void:

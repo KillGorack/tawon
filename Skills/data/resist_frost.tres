@@ -5,12 +5,12 @@
 [resource]
 script = ExtResource("1_skill")
 id = &"resist_frost"
-display_name = "Ice Resistance"
-description = "Take less ice damage."
+display_name = "Frost Resistance"
+description = "Take less frost damage."
 tab = &"core"
 tier = 1
 sort_order = 7
 stat = &"resist_frost"
-stat_label = "% ice resistance"
+stat_label = "% frost resistance"
 per_level = 5.0
 percent = false

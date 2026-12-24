@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ProcuredData" format=3 uid="uid://3ghwqv5p1xer"]
+
+[ext_resource type="Script" uid="uid://dsmnh0ylcam6c" path="res://Items/_scripts/procured_data.gd" id="1_7cyoj"]
+[ext_resource type="Texture2D" uid="uid://ch527s74vd5s0" path="res://Graphics/icons/procured/pearlescent_fire_sprocket.png" id="1_py27f"]
+[ext_resource type="Resource" uid="uid://xf10xnbd720a" path="res://Items/data/sprocket.tres" id="2_fv08e"]
+[ext_resource type="Script" uid="uid://cggvprob7cdwi" path="res://Items/_scripts/affix_data.gd" id="2_ry1fv"]
+[ext_resource type="Resource" uid="uid://cpvn0b6wejjww" path="res://Items/affixes/skills_fire.tres" id="5_lse1k"]
+[ext_resource type="Resource" uid="uid://bqeini4ayk3a0" path="res://Items/affixes/fire_power.tres" id="6_mhrs6"]
+[ext_resource type="Resource" uid="uid://cr1kqd8r7y31l" path="res://Items/affixes/fire_damage.tres" id="7_etneh"]
+[ext_resource type="Resource" uid="uid://cs5k3kkyv4sbp" path="res://Items/affixes/resist_fire.tres" id="8_aphp2"]
+
+[resource]
+script = ExtResource("1_7cyoj")
+id = &"pearlescent_fire_sprocket"
+display_name = "Pearlescent Fire Sprocket"
+part = ExtResource("2_fv08e")
+color = Color(1, 1, 1, 0.79607844)
+icon = ExtResource("1_py27f")
+stats = Dictionary[ExtResource("2_ry1fv"), float]({
+ExtResource("5_lse1k"): 3.0,
+ExtResource("6_mhrs6"): 0.15,
+ExtResource("7_etneh"): 15.0,
+ExtResource("8_aphp2"): 20.0
+})
+min_depth = 25
+about = "The guy down the road makes em. Pretty fire I must say."
+can_copy = true
+metadata/_custom_type_script = "uid://dsmnh0ylcam6c"

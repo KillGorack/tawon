@@ -30,7 +30,7 @@ const BASE := {
 	&"attack_speed": 1.0,    # 1.5 = 50% faster (Agility), for weapons with attack_speed_applies
 	&"damage": 1.0,          # multiplies every attack's damage (Strength)
 	&"fire_damage": 0.0,     # flat damage of that element added to every hit (body parts)
-	&"cold_damage": 0.0,
+	&"frost_damage": 0.0,
 	&"lightning_damage": 0.0,
 	&"resist_physical": 0.0, # % less damage of each type (capped at MAX_RESIST)
 	&"resist_frost": 0.0,
@@ -51,7 +51,7 @@ const TAB_UNLOCK_LEVEL := {ATTRIBUTES: 1, &"core": 2, &"frost": 5, &"fire": 5, &
 const MAX_RESIST := 75.0  # %
 const MIN_RESIST := -100.0  # %: at worst double damage
 const CONVERTS := [&"physical", &"fire", &"frost", &"lightning"]  # elements a hit can be turned into (convert_<element>)
-const ADDED_DAMAGE := {&"fire": &"fire_damage", &"frost": &"cold_damage", &"lightning": &"lightning_damage"}  # element -> stat
+const ADDED_DAMAGE := {&"fire": &"fire_damage", &"frost": &"frost_damage", &"lightning": &"lightning_damage"}  # element -> stat
 const MAX_BONUS_LEVELS := 10  # the most levels the parts and gems add to one skill
 const MAX_CHILL_SLOW := 75.0  # % of a monster's speed a chill can take away, at most
 const TIER_LEVEL := {1: 1, 2: 10, 3: 20}  # level a tier of skills opens at (once its tab is open)

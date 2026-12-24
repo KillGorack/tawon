@@ -564,10 +564,12 @@ func stop_walking() -> void:
 	_interact_target = null
 	player.follow(PackedVector2Array())
 
-func spawn_item(item: ItemData, pos: Vector2, item_level := Stats.world_depth()) -> Node2D:
+# rolls: a body part's own (a Procured part's); empty = rolled as it lands
+func spawn_item(item: ItemData, pos: Vector2, item_level := Stats.world_depth(), rolls := {}) -> Node2D:
 	var pickup := pickup_scene.instantiate()
 	pickup.item = item
 	pickup.item_level = item_level
+	pickup.rolls = rolls
 	pickup.player = player
 	pickup.position = pos
 	pickup.collected.connect(item_collected.emit)
@@ -587,7 +589,8 @@ func play_sound(stream: AudioStream, pos: Vector2) -> void:
 	player_2d.play()
 
 # Drops (from a LootDrop) hop out onto open floor next to where they came from
-func _pop_items(source: Node2D, drops: Array[ItemData], item_level: int) -> void:
+# (a Procured part, if one dropped, last)
+func _pop_items(source: Node2D, drops: Array[ItemData], item_level: int, procured: ProcuredData) -> void:
 	var moves := {}  # item -> how many dropped
 	for item in drops:
 		moves[item] = moves.get(item, 0) + 1
@@ -600,12 +603,32 @@ func _pop_items(source: Node2D, drops: Array[ItemData], item_level: int) -> void
 			var c := cell + Vector2i(dx, dy)
 			if c != cell and _grid.is_in_boundsv(c) and not _grid.is_point_solid(c):
 				spots.append(c)
-	for item in drops:
-		if spots.is_empty():  # boxed in: leave it where it came from
-			spawn_item(item, source.position, item_level)
-			continue
-		var jitter := Vector2(randf_range(-20, 20), randf_range(-10, 10))
-		spawn_item(item, source.position, item_level).pop_to(ground.map_to_local(spots.pick_random()) + jitter)
+	var rolls := []  # each drop's: {} rolled as it lands
+	rolls.resize(drops.size())
+	rolls.fill({})
+	if procured:
+		drops = drops.duplicate()
+		drops.append(procured.part)
+		rolls.append(Inventory.procured_rolls(procured, item_level))
+	for i in drops.size():
+		var pickup := spawn_item(drops[i], source.position, item_level, rolls[i])
+		if not spots.is_empty():  # else boxed in: it stays where it came from
+			pickup.pop_to(ground.map_to_local(spots.pick_random()) + Vector2(randf_range(-20, 20), randf_range(-10, 10)))
+
+# One item let go from the inventory ({item, level, rolls}, Inventory.take_one): it hops from the robot
+# to the floor under the mouse (the nearest open floor), and is loot like any other from then on
+func drop_item(taken: Dictionary) -> void:
+	if taken.is_empty():
+		return
+	var at := get_global_mouse_position()
+	var cell := ground.local_to_map(at)
+	if not _grid.is_in_boundsv(cell) or _grid.is_point_solid(cell):
+		cell = _cell_nearest(cell, _open_cells)
+		at = ground.map_to_local(cell)
+	var pickup := spawn_item(taken.item, player.position, taken.level, taken.rolls)
+	pickup.held_off = true
+	pickup.pop_to(at)
+	play_sound(taken.item.sound, at)
 
 func random_cell_near(pos: Vector2, cells: int) -> Vector2:
 	var offset := Vector2i(randi_range(-cells, cells), randi_range(-cells, cells))

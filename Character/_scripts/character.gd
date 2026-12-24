@@ -97,39 +97,28 @@ func level_up_flash() -> void:
 	flash.tween_property(sprite, "modulate", Color(1.6, 1.4, 0.7), 0.12)
 	flash.tween_property(sprite, "modulate", Color.WHITE, 0.12)
 
-const AegisBubble := preload("res://Character/_scripts/aegis_bubble.gd")
+const GroundAura := preload("res://Character/_scripts/ground_aura.gd")
 
-# Frost Aegis: lowers damage taken for `seconds` (a new cast replaces the old bubble)
+# Frost Aegis: lowers damage taken for `seconds`
 func shield(seconds: float) -> void:
-	var old := get_node_or_null("Aegis")
-	if old:
-		old.free()
-	var bubble := AegisBubble.new()
-	bubble.name = "Aegis"
-	bubble.seconds = seconds
-	add_child(bubble)
+	_aura("Aegis", Color("3fa0ff"), seconds)  # Frost
 
-const RiposteAura := preload("res://Character/_scripts/riposte_aura.gd")
-
-# Riposte: lowers damage taken and arcs back at attackers for `seconds` (a new cast replaces the old)
+# Riposte: lowers damage taken and arcs back at attackers for `seconds`
 func riposte(seconds: float) -> void:
-	var old := get_node_or_null("Riposte")
-	if old:
-		old.free()
-	var aura := RiposteAura.new()
-	aura.name = "Riposte"
-	aura.seconds = seconds
-	add_child(aura)
+	_aura("Riposte", Color("ffd630"), seconds)  # Lightning
 
-const WarmthAura := preload("res://Character/_scripts/warmth_aura.gd")
-
-# Warmth: heals for `seconds` (a new cast replaces the old)
+# Warmth: heals for `seconds`
 func warmth(seconds: float) -> void:
-	var old := get_node_or_null("Warmth")
+	_aura("Warmth", Color("ff3b2f"), seconds)  # Fire
+
+# A buff's mark on the floor in its element's colour; the buff lasts while it exists (a new cast replaces the old)
+func _aura(buff: String, color: Color, seconds: float) -> void:
+	var old := get_node_or_null(buff)
 	if old:
 		old.free()
-	var aura := WarmthAura.new()
-	aura.name = "Warmth"
+	var aura := GroundAura.new()
+	aura.name = buff
+	aura.color = color
 	aura.seconds = seconds
 	add_child(aura)
 

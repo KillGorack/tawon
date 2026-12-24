@@ -20,7 +20,8 @@ extends ItemData
 const SOCKETS := {"head": 4, "core": 4, "weapon_arm": 4, "claw_arm": 4, "left_leg": 4, "right_leg": 4}  # gem sockets per part
 const JEWELLERY := ["cogpiece", "sprocket"]  # parts with no sheets, not dropped as random body parts
 const TINT_SHADER := preload("res://Items/shaders/part_tint.gdshader")
-const BESPOKE_GOLD := Color(1.0, 0.78, 0.25)  # a Bespoke part's icon glow and popup
+# Each grade's colour (Inventory.GRADES): its name, card border, and (Bespoke, Procured) halo
+const GRADE_COLORS: Array[Color] = [Color("6e7b8b"), Color("8c5a3c"), Color("d6dbdf"), Color("ffa000")]
 
 func _init() -> void:
 	stack_size = 1
@@ -29,15 +30,15 @@ func keeps_rolls() -> bool:
 	return true
 
 # A material that tints a part's sprite (its layer on the robot, its icon) with `color`, with
-# `glow` a gold halo around it, with `grey` grey and faded (shattered); null for none of them
-static func tint_material(color: Color, glow := false, grey := false) -> ShaderMaterial:
-	if color.a <= 0.0 and not glow and not grey:
+# `glow` a halo of that colour around it (Inventory.glow), with `grey` grey and faded (shattered); null for none
+static func tint_material(color: Color, glow := Color(0, 0, 0, 0), grey := false) -> ShaderMaterial:
+	if color.a <= 0.0 and glow.a <= 0.0 and not grey:
 		return null
 	var material := ShaderMaterial.new()
 	material.shader = TINT_SHADER
 	material.set_shader_parameter("grey", grey)
 	material.set_shader_parameter("tint_color", color)
 	material.set_shader_parameter("strength", 1.0 if color.a > 0.0 else 0.0)
-	if glow:
-		material.set_shader_parameter("glow_color", BESPOKE_GOLD)
+	if glow.a > 0.0:
+		material.set_shader_parameter("glow_color", glow)
 	return material

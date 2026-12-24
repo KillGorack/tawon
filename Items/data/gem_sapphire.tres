@@ -14,8 +14,12 @@ region = Rect2(1024, 0, 256, 256)
 
 [resource]
 script = ExtResource("1_item")
+arms_stat = &"convert_frost"
+arms_value = 0.05
 legs_stat = &"dash_cooldown"
 legs_value = -0.05
+head_stat = &"skill_frost_genius"
+head_value = 1.0
 core_stat = &"max_energy"
 core_value = 10.0
 id = &"gem_sapphire"
@@ -26,8 +30,6 @@ columns = 1
 rows = 1
 sort_order = 19
 stack_size = 9999
-currency = true
-value = 1250
 copy_odds = null
 glints = true
 light_color = Color(0.25, 0.4, 1, 1)

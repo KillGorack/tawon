@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ddregnlcic00a"
-path="res://.godot/imported/inferno_aura.png-6998d8fc6def4064110b6c942012b7c0.ctex"
+uid="uid://ch527s74vd5s0"
+path="res://.godot/imported/pearlescent_fire_sprocket.png-f37b6ddeb139a10114ec8f88f3148ec9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Graphics/spritesheets/effects/inferno_aura.png"
-dest_files=["res://.godot/imported/inferno_aura.png-6998d8fc6def4064110b6c942012b7c0.ctex"]
+source_file="res://Graphics/icons/procured/pearlescent_fire_sprocket.png"
+dest_files=["res://.godot/imported/pearlescent_fire_sprocket.png-f37b6ddeb139a10114ec8f88f3148ec9.ctex"]
 
 [params]
 

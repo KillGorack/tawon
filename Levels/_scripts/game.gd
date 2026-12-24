@@ -66,7 +66,7 @@ func _ready() -> void:
 		w.player_bitten.connect(_on_player_bitten)
 		w.portal_entered.connect(_on_portal_entered)
 		w.stash_opened.connect(ui.show_inventory.bind(true))
-		w.stash_closed.connect(ui.hide_inventory)
+		w.stash_closed.connect(ui.chest_closed)
 		w.monster_damaged.connect(_steal_life)
 		w.monster_killed.connect(func(monster): _gain_xp(Stats.XP_MONSTER * monster.level() * monster.xp_multiplier, monster.position))
 		w.attack_requested.connect(attack)
@@ -87,6 +87,7 @@ func _ready() -> void:
 	ui.map_open_pressed.connect(_open_map)
 	ui.set_abilities(Stats.buffs)
 	ui.reset_skills_pressed.connect(_reset_skills)
+	ui.item_dropped.connect(func(where, key): world.drop_item(Inventory.take_one(where, key)))
 	_show_menu("Press Play Game to choose a character.")
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -104,8 +105,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		_open_skills()
 	elif event.is_action_pressed(&"inventory"):
 		_toggle_inventory()
-	elif event.is_action_pressed(&"close") and ui.inventory_open():
-		_toggle_inventory()
+	elif event.is_action_pressed(&"character"):
+		_toggle_stats()
+	elif event.is_action_pressed(&"close") and ui.panels_open():
+		world.close_stash()
+		ui.hide_inventory()
 	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		cycle_attack(1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
 	elif event.is_action_pressed(&"change_buff"):  # before cycle_attack: Shift+Tab is a Tab too
@@ -449,13 +453,21 @@ func _on_leveled_up(_level: int) -> void:
 	if world.visible:
 		world.player.level_up_flash()
 
-# The inventory panel (I) does not pause; closing it at the home chest closes the chest too
+# The inventory (I) and the character stats (C) do not pause; closing the inventory at the home chest
+# closes the chest too, and so does opening the stats (they take its side)
 func _toggle_inventory() -> void:
 	if ui.inventory_open():
 		world.close_stash()
-		ui.hide_inventory()
+		ui.close_inventory()
 	else:
 		ui.show_inventory(false)
+
+func _toggle_stats() -> void:
+	if ui.stats_open():
+		ui.hide_stats()
+	else:
+		ui.show_stats()  # first: the chest's panel is gone before the chest closes
+		world.close_stash()
 
 # The skill window pauses the world
 func _open_skills() -> void:

@@ -56,6 +56,7 @@ var _rotation := 0    # how far it is turned: 0 to TREE_TURNS - 1
 var _moving := &""    # the chest, the portal or the spawn Move has picked up
 var _floor_cell := Vector2i(-1, -1)  # the floor under the mouse
 var _stack_cell := Vector2i(-1, -1)  # the cell of the stack (or prop) drawn under the mouse, else the floor's
+var _mouse_at := Vector2.ZERO  # where the mouse was last frame (world)
 var _cell := Vector2i(-1, -1)  # the one the tool acts on: the stack's for Block and Erase, else the floor's
 var _valid := false  # the tool can act on _cell
 var _painting := MOUSE_BUTTON_NONE  # the button held down to paint
@@ -100,9 +101,12 @@ func _process(delta: float) -> void:
 	if floor_cell != _floor_cell or stack_cell != _stack_cell:
 		_floor_cell = floor_cell
 		_stack_cell = stack_cell
-		if _painting != MOUSE_BUTTON_NONE:
+		# only a moved mouse drags the tool on: taking a piece off changes which stack is under a still
+		# mouse, and that one must not go too
+		if _painting != MOUSE_BUTTON_NONE and mouse != _mouse_at:
 			_apply(_painting == MOUSE_BUTTON_RIGHT)
 		_update_ghost()
+	_mouse_at = mouse
 	queue_redraw()
 
 # One block's height on screen: the step between world.gd's stacked layers

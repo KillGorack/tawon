@@ -8,7 +8,6 @@
 script = ExtResource("1_item")
 id = &"potion_pink_mega"
 display_name = "Mega Pink Potion"
-about = "Restores life and energy."
 texture = ExtResource("2_tex")
 rows = 1
 sort_order = 9

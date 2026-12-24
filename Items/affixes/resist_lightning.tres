@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="AffixData" format=3]
+[gd_resource type="Resource" script_class="AffixData" format=3 uid="uid://bavntnr8v61kh"]
 
 [ext_resource type="Script" path="res://Items/_scripts/affix_data.gd" id="1_affix"]
 
@@ -7,13 +7,11 @@ script = ExtResource("1_affix")
 stat = &"resist_lightning"
 notes = "Less lightning damage taken. Type 5 for 5% less (not 0.05). All resistances together stop at 75%. Nothing deals lightning damage yet. cap: the most one roll can add, also as a plain number."
 label = "% lightning resistance"
-percent = false
 prefix = "Rubber"
 suffix = "of the Conduit"
-prefix_min = 4
-prefix_max = 10
-suffix_min = 1
-suffix_max = 4
-step = 1
-color = Color(0.75, 0.6, 1, 1)
-cap = 25
+prefix_min = 4.0
+prefix_max = 10.0
+suffix_min = 1.0
+suffix_max = 4.0
+color = Color(1, 0.949, 0.7216, 1)
+cap = 25.0

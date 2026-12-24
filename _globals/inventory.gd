@@ -22,7 +22,7 @@ extends Node
 ##   output (RECIPES_DIR) when they match one exactly. What is left in it stays there (it is saved).
 ## The loot filter: items the player marked "don't pick up" (any kind, body parts and maps too) stay on the
 ## floor until clicked; everything else is picked up. Saved with the chest (STASH_PATH): one list for every character.
-## Money is the coins and gems carried and in the chest (ItemData.value); the home shop (SHOP) sells
+## Money is the coins carried and in the chest (ItemData.value); the home shop (SHOP) sells
 ## from a stock that refills every restock_minutes.
 
 signal changed
@@ -50,9 +50,11 @@ const MAP_SPREAD_SD := 2.0  # how far it usually strays (a bell curve): +/-1 and
 const MAP_MOD_CHANCES := [0.35, 0.4, 0.25]  # of a map having no modifier, one, two (MapMod)
 const MAP_MOD_MAX := 5  # the most a map can hold (added with a Map Modifier)
 const BODY_PARTS: Array[StringName] = [&"head", &"core", &"weapon_arm", &"claw_arm", &"left_leg", &"right_leg", &"cogpiece", &"sprocket", &"sprocket"]
-const GRADES := ["Stock", "Tuned", "Bespoke"]
-const GRADE_CHANCES := [0.70, 0.25, 0.05]  # how often a new part rolls each grade
+const GRADES := ["Stock", "Tuned", "Bespoke", "Procured"]
+const GRADE_CHANCES := [0.70, 0.25, 0.05]  # how often a new part rolls each grade (never Procured: ProcuredData)
 const BESPOKE := 2  # the grade in GRADES
+const PROCURED := 3
+const PROCURED_DIR := "res://Items/procured/"
 const BESPOKE_BOOST := 1.5
 const SHATTER_CHANCE := 0.05  # a reroll shatters the part instead: it keeps its name, grey, with no stats
 const CRACK_CHANCE := 0.1  # a full reroll (ItemData.rerolls_grade) that survives: one of its stats comes out doubled, unmarked
@@ -70,6 +72,7 @@ class Stack:
 
 var _items := {}  # id -> ItemData
 var _affixes := {}  # stat -> AffixData
+var _procured := {}  # id -> ProcuredData
 var _stash := {}  # id -> int (not body parts)
 var _stash_parts: Array = []  # body parts in the chest: {id, rolls} each
 var _slots := {BELT: [], BELLY: [], BODY: [], TRANSMUTER: [], MAP: [], SELLING: [], SCRATCH: []}  # where -> Array of Stack
@@ -78,7 +81,6 @@ var _recipes: Array[RecipeData] = []
 var _map_mods := {}  # id -> MapMod
 var _shop_left := {}  # item id -> how many the shop has left (not there = its full stock)
 var _shop_restock_at := 0  # unix time
-var _shop_parts: Array = []  # the body parts the shop has for sale: {id, rolls} each
 var _skipped := {}  # the loot filter: item id -> true for each item not picked up by walking over it
 
 func _ready() -> void:
@@ -86,6 +88,10 @@ func _ready() -> void:
 		var item := load(ITEMS_DIR + file) as ItemData
 		if item:
 			_items[item.id] = item
+	for file in ResourceLoader.list_directory(PROCURED_DIR):
+		var procured := load(PROCURED_DIR + file) as ProcuredData
+		if procured and procured.part:
+			_procured[procured.id] = procured
 	for file in ResourceLoader.list_directory(AFFIXES_DIR):
 		var affix := load(AFFIXES_DIR + file) as AffixData
 		if affix:
@@ -129,6 +135,43 @@ func rolls_at(where: StringName, key) -> Dictionary:
 func is_bespoke(rolls: Dictionary) -> bool:
 	return rolls.get("grade", 0) == BESPOKE and not is_shattered(rolls)
 
+# The Procured part these rolls are ({grade = PROCURED, level, procured = its id, gems}); null for others
+func procured(rolls: Dictionary) -> ProcuredData:
+	return _procured.get(StringName(rolls.get("procured", "")))
+
+# Its picture in a slot or on its card: a Procured part's own icon if it has one, else the item's first frame
+func icon(item: ItemData, rolls: Dictionary) -> Texture2D:
+	var p := procured(rolls)
+	return p.icon if p and p.icon else item.icon()
+
+# The material for that picture: tinted, glowing by grade, grey if shattered (an own icon is not tinted)
+func icon_material(rolls: Dictionary) -> ShaderMaterial:
+	var p := procured(rolls)
+	var color := Color(0, 0, 0, 0) if p and p.icon else tint(rolls)
+	return PartData.tint_material(color, glow(rolls), is_shattered(rolls))
+
+# A body part's grade colour (PartData.GRADE_COLORS); transparent for other items
+func grade_color(rolls: Dictionary) -> Color:
+	return PartData.GRADE_COLORS[rolls.grade] if rolls.has("grade") else Color(0, 0, 0, 0)
+
+# The halo round a part's icon (and on the floor): a Bespoke or Procured part's, in its grade colour;
+# transparent for others
+func glow(rolls: Dictionary) -> Color:
+	return grade_color(rolls) if procured(rolls) or is_bespoke(rolls) else Color(0, 0, 0, 0)
+
+# A boss's Procured drop at the depth being played: one allowed there (min_depth) at random; null for none
+func random_procured() -> ProcuredData:
+	var allowed := _procured.values().filter(func(p: ProcuredData): return Stats.world_depth() >= p.min_depth)
+	return allowed.pick_random() if not allowed.is_empty() else null
+
+# A Procured part's rolls, as it drops
+func procured_rolls(p: ProcuredData, level: int) -> Dictionary:
+	return {grade = PROCURED, level = level, procured = p.id, gems = []}
+
+# Whether dice, pearls and paint may change the part with these rolls (a Procured part only if it allows it)
+func can_change(rolls: Dictionary) -> bool:
+	return not is_shattered(rolls) and (procured(rolls) == null or procured(rolls).can_change)
+
 # Replaces the rolls of the body part at a place (as item_at)
 func _set_rolls(where: StringName, key, rolls: Dictionary) -> void:
 	if where == CHEST:
@@ -150,6 +193,8 @@ func full_name(item: ItemData, rolls: Dictionary) -> String:
 		return "Unidentified " + item.display_name
 	if is_shattered(rolls):
 		return "Shattered " + item.display_name
+	if procured(rolls):
+		return procured(rolls).display_name
 	var text := "%s %s" % [_affixes[rolls.prefix].prefix, item.display_name]
 	return text + " " + _affixes[rolls.suffix].suffix if rolls.has("suffix") else text
 
@@ -159,6 +204,8 @@ func tint(rolls: Dictionary) -> Color:
 
 # Its prefix's colour, whatever it is painted (its name is shown in it)
 func prefix_color(rolls: Dictionary) -> Color:
+	if procured(rolls):
+		return procured(rolls).color
 	return _affixes[rolls.prefix].color if rolls.has("prefix") else Color(1, 1, 1, 0)
 
 # Paints the body part at where/key (places as item_at): a colour, transparent for plain (its own metal),
@@ -177,13 +224,23 @@ func roll_lines(rolls: Dictionary) -> PackedStringArray:
 	var lines := PackedStringArray()
 	for mod: MapMod in map_mods(rolls):  # a Depth Map's modifiers
 		lines.append("%s: %s" % [mod.display_name, mod.about])
-	if rolls.has("prefix"):
-		lines.append(_affixes[rolls.prefix].text(rolls.prefix_value))
-	if rolls.has("suffix"):
-		lines.append(_affixes[rolls.suffix].text(rolls.suffix_value))
-	if rolls.has("inherent"):
-		lines.append(_affixes[rolls.inherent].text(rolls.inherent_value))
+	for stat in part_stats(rolls):
+		lines.append(_affixes[stat[0]].text(stat[1]))
 	return lines
+
+# A body part's stats: [stat, value] each, prefix, suffix, inherent (a Procured part: its own, in order)
+func part_stats(rolls: Dictionary) -> Array:
+	var list := []
+	if procured(rolls):
+		var p := procured(rolls)
+		for affix: AffixData in p.stats:
+			if _affixes.has(affix.stat):
+				list.append([affix.stat, p.stats[affix]])
+		return list
+	for key in ["prefix", "suffix", "inherent"]:
+		if rolls.has(key):
+			list.append([rolls[key], rolls[key + "_value"]])
+	return list
 
 # A new body part's grade and stats, each rolled in its range and grown by its item level (the depth
 # it was found at, more from a big monster: MonsterGrade.item_level_bonus)
@@ -228,26 +285,25 @@ func take_map() -> Dictionary:
 	_changed()
 	return rolls
 
-# weak: its stats from the weaker half of their ranges (the shop's parts)
-func roll_part(part: PartData, level := Stats.depth, grade := -1, weak := false) -> Dictionary:
+func roll_part(part: PartData, level := Stats.depth, grade := -1) -> Dictionary:
 	if grade < 0:
 		grade = _roll_grade()
 	var rolls := {grade = grade, level = level}
-	_roll_line(rolls, part, "prefix", weak)
+	_roll_line(rolls, part, "prefix")
 	if grade > 0:
-		_roll_line(rolls, part, "suffix", weak)
+		_roll_line(rolls, part, "suffix")
 	_roll_inherent(rolls, part)
 	return rolls
 
 # Rolls one line of a body part's stats anew ("prefix" or "suffix"), at its item level and grade: a stat
 # other than its other line's (a suffix: one that has a suffix; an affix without one is prefix-only)
-func _roll_line(rolls: Dictionary, part: PartData, line: String, weak := false) -> void:
+func _roll_line(rolls: Dictionary, part: PartData, line: String) -> void:
 	var other: String = "suffix" if line == "prefix" else "prefix"
 	var stats := _affixes.keys().filter(func(stat): return not _affixes[stat].inherent_only \
 		and stat != rolls.get(other) and (line == "prefix" or _affixes[stat].suffix != ""))
 	var boost := BESPOKE_BOOST if rolls.grade == BESPOKE else 1.0
 	rolls[line] = _pick_affix(stats)
-	rolls[line + "_value"] = _part_roll(part, rolls[line], line == "prefix", rolls.level, boost, weak)
+	rolls[line + "_value"] = _part_roll(part, rolls[line], line == "prefix", rolls.level, boost)
 
 # One of these affix stats at random, by their weights
 func _pick_affix(stats: Array) -> StringName:
@@ -259,9 +315,9 @@ func _pick_affix(stats: Array) -> StringName:
 	return stats[-1]
 
 # An affix's roll on this part: on a cogpiece or sprocket held to its jewellery_cap, if it has one
-func _part_roll(part: PartData, stat: StringName, as_prefix: bool, level: int, boost: float, weak: bool) -> float:
+func _part_roll(part: PartData, stat: StringName, as_prefix: bool, level: int, boost: float) -> float:
 	var affix: AffixData = _affixes[stat]
-	var value := affix.roll(as_prefix, level, boost, weak)
+	var value := affix.roll(as_prefix, level, boost)
 	if affix.jewellery_cap > 0.0 and part.part in PartData.JEWELLERY:
 		value = clampf(value, -affix.jewellery_cap, affix.jewellery_cap)
 	return value
@@ -275,7 +331,7 @@ func _roll_inherent(rolls: Dictionary, part: PartData) -> void:
 
 func _roll_grade() -> int:
 	var r := randf()
-	for grade in GRADES.size():
+	for grade in GRADE_CHANCES.size():
 		r -= GRADE_CHANCES[grade]
 		if r < 0.0:
 			return grade
@@ -339,7 +395,7 @@ func remove(item: ItemData, amount := 1) -> bool:
 
 # ------------------------------------------------------------------ money and the shop
 
-# What all coins and gems are worth, carried and in the chest
+# What all coins are worth, carried and in the chest
 func money() -> int:
 	var total := 0
 	for item in all_items():
@@ -374,53 +430,34 @@ func _restock_if_due() -> void:
 	var now := int(Time.get_unix_time_from_system())
 	if now >= _shop_restock_at:
 		_shop_left.clear()
-		_stock_parts()
 		_shop_restock_at = now + int(SHOP.restock_minutes * 60.0)
-
-# New body parts for sale: SHOP.part_count random ones, Stock grade, weak rolls, at the deepest depth reached
-func _stock_parts() -> void:
-	_shop_parts = []
-	for i in SHOP.part_count:
-		var part: PartData = blind_parts().pick_random()
-		_shop_parts.append({id = part.id, rolls = roll_part(part, Stats.max_depth, 0, true)})
 
 # The body parts the shop sells (not the cogpiece or sprockets): No Returns has one of each, always
 func blind_parts() -> Array:
 	return all_items().filter(func(item): return item is PartData and not item.part in PartData.JEWELLERY)
 
-# No Returns: pays SHOP.blind_price for a new `part`, rolled only now like a drop (any grade), its item level
+# What No Returns asks for a part now: SHOP.blind_price at depth 1, rising evenly with the deepest depth reached
+# to SHOP.blind_price_top at SHOP.blind_price_depth, and no further
+func blind_price() -> int:
+	var t := clampf(float(Stats.max_depth - 1) / (SHOP.blind_price_depth - 1), 0.0, 1.0)
+	return roundi(lerpf(SHOP.blind_price, SHOP.blind_price_top, t))
+
+# No Returns: pays blind_price() for a new `part`, rolled only now like a drop (any grade), its item level
 # from the deepest depth reached up to MYSTERY_LEVELS above it, and carries it (into the chest if there is no
 # room). Its rolls; {} if the money is short
 func buy_blind(part: PartData) -> Dictionary:
-	if money() < SHOP.blind_price:
+	var price := blind_price()
+	if money() < price:
 		return {}
-	_pay(SHOP.blind_price)
+	_pay(price)
 	var rolls := roll_part(part, randi_range(Stats.max_depth, Stats.max_depth + MYSTERY_LEVELS))
 	if _put(part, 1, rolls.level, rolls) == 0:
 		_stash_parts.append({id = part.id, rolls = rolls})
 	_changed()
 	return rolls
 
-# The body parts for sale ({id, rolls} each)
-func shop_parts() -> Array:
-	_restock_if_due()
-	return _shop_parts
-
-# Pays SHOP.part_price for the shop's part at `index` and carries it (into the chest if there is no room);
-# false if it is too dear
-func buy_part(index: int) -> bool:
-	if index >= shop_parts().size() or money() < SHOP.part_price:
-		return false
-	_pay(SHOP.part_price)
-	var bought: Dictionary = _shop_parts.pop_at(index)
-	var part: ItemData = _items[bought.id]
-	if _put(part, 1, bought.rolls.level, bought.rolls) == 0:
-		_stash_parts.append(bought)
-	_changed()
-	return true
-
 # What the shop pays for one of the item at a place (as item_at): a body part by its grade, anything else
-# its sell_price; 0 = it won't buy it (coins and gems: they are money)
+# its sell_price; 0 = it won't buy it (coins: they are money)
 func sell_price_at(where: StringName, key) -> int:
 	var item := item_at(where, key)
 	if item == null or item.currency:
@@ -523,7 +560,7 @@ func remove_from_belt(index: int) -> bool:
 # Whether `item` rerolls the body part at where/key: a Reroll Die any part that isn't shattered, a pearl
 # (ItemData.rerolls_line) only a part that has its line (a Stock part has no suffix, only a Bespoke an inherent)
 func can_reroll(item: ItemData, where: StringName, key) -> bool:
-	if item == null or not item_at(where, key) is PartData or is_shattered(rolls_at(where, key)):
+	if item == null or not item_at(where, key) is PartData or not can_change(rolls_at(where, key)):
 		return false
 	return item.rerolls_parts or (item.rerolls_line != "" and rolls_at(where, key).has(item.rerolls_line))
 
@@ -658,6 +695,9 @@ func can_copy(stone: ItemData, where: StringName, key) -> bool:
 	if stone == null or stone.copy_odds.is_empty() or not where in [BELLY, SCRATCH] or not key is int:
 		return false
 	var target := item_in(where, key)
+	var p := procured(rolls_at(where, key))
+	if p and not p.can_copy:
+		return false
 	return target != null and target.copy_odds.is_empty() and (where == SCRATCH or _room_in(BELLY, target) >= stone.copy_odds.size())
 
 # How many more of `item` fit in `where`: its stacks' room, and empty slots
@@ -719,6 +759,25 @@ func destroy(where: StringName, key: Variant) -> void:
 		_slots[where][key].n = 0
 		_tidy(where)
 	_changed()
+
+# Takes one of what is at where/key out (a slot's, or the chest's), to drop on the floor:
+# {item, level, rolls}, or {} if nothing is there
+func take_one(where: StringName, key: Variant) -> Dictionary:
+	var item := item_at(where, key)
+	if item == null:
+		return {}
+	var rolls := rolls_at(where, key).duplicate(true)
+	if where == CHEST and key is int:
+		_stash_parts.remove_at(key)
+	elif where == CHEST:
+		if stashed(item) <= 0:
+			return {}
+		_stash[item.id] = stashed(item) - 1
+	else:
+		_slots[where][key].n -= 1
+		_tidy(where)
+	_changed()
+	return {item = item, level = rolls.get("level", Stats.depth), rolls = rolls}
 
 # Destroys every map in the chest whose depth is in first..last; how many went
 func destroy_maps(first: int, last: int) -> int:
@@ -1013,7 +1072,6 @@ func load_saved() -> void:
 	_stash_parts.clear()
 	_shop_left = {}
 	_shop_restock_at = 0
-	_shop_parts = []
 	_skipped = {}
 	for where in _slots:
 		_slots[where].clear()
@@ -1027,7 +1085,6 @@ func load_saved() -> void:
 				_stash_parts.append({id = StringName(part.id), rolls = _valid_rolls(part.rolls, _items[StringName(part.id)])})
 		_shop_left = shared.get_value("shop", "left", {})
 		_shop_restock_at = shared.get_value("shop", "restock_at", 0)
-		_shop_parts = shared.get_value("shop", "parts", []).filter(func(p): return _items.has(StringName(p.id)) and _items[StringName(p.id)] is PartData)
 		for where in SHARED_SLOTS:
 			_read_slots(shared, where)
 		for id in shared.get_value("loot_filter", "skipped", []):
@@ -1073,7 +1130,7 @@ func _valid_rolls(rolls: Dictionary, item: ItemData) -> Dictionary:
 	if rolls.has("gems"):
 		rolls.gems = rolls.gems.filter(func(id): return _items.has(StringName(id))).map(func(id): return StringName(id)) \
 			.slice(0, PartData.SOCKETS.get((item as PartData).part, 0))
-	if is_shattered(rolls):
+	if is_shattered(rolls) or procured(rolls):
 		return rolls
 	if rolls.has("prefix") and _affixes.has(rolls.prefix) and _affixes.has(rolls.get("suffix", rolls.prefix)):
 		if not _affixes.has(rolls.get("inherent", rolls.prefix)):
@@ -1089,11 +1146,9 @@ var _gear_pushed = null
 func _push_gear() -> void:
 	var bonuses := []
 	for s: Stack in _slots[BODY]:
-		if s.rolls.has("prefix"):  # not empty or shattered
-			bonuses.append([s.rolls.prefix, s.rolls.prefix_value, _affixes[s.rolls.prefix].percent])
-			for key in ["suffix", "inherent"]:
-				if s.rolls.has(key):
-					bonuses.append([s.rolls[key], s.rolls[key + "_value"], _affixes[s.rolls[key]].percent])
+		if s.id != &"" and not is_shattered(s.rolls):
+			for stat in part_stats(s.rolls):
+				bonuses.append([stat[0], stat[1], _affixes[stat[0]].percent])
 			for bonus in gem_bonuses(_items[s.id] as PartData, s.rolls):
 				bonuses.append([bonus[0], bonus[1], _affixes[bonus[0]].percent if _affixes.has(bonus[0]) else false])
 	if bonuses != _gear_pushed:  # stats only change with the body parts
@@ -1125,7 +1180,6 @@ func _save() -> void:
 	shared.set_value("stash_parts", "list", _stash_parts)
 	shared.set_value("shop", "left", _shop_left)
 	shared.set_value("shop", "restock_at", _shop_restock_at)
-	shared.set_value("shop", "parts", _shop_parts)
 	shared.set_value("loot_filter", "skipped", _skipped.keys())
 	var file := ConfigFile.new()
 	for where in _slots:

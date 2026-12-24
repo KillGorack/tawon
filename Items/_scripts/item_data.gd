@@ -13,8 +13,8 @@ extends Resource
 @export var row := 0
 @export var sort_order := 0  # position in the home chest, lowest first
 @export var stack_size := 50  # most in one belt or belly slot
-@export var currency := false  # coins and gems: counted as coins found in a world
-@export var value := 0  # a coin or gem: what it is worth at the shop
+@export var currency := false  # coins: money (value), counted as coins found in a world
+@export var value := 0  # a coin: what it is worth at the shop
 @export var sell_price := 0  # what the home shop pays for one; 0 = it won't buy it (body parts: by grade, ShopData)
 @export var life := 0  # life restored when used
 @export var energy := 0  # energy restored when used

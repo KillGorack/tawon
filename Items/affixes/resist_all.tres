@@ -13,5 +13,5 @@ prefix_min = 1
 prefix_max = 3
 suffix_min = 1
 suffix_max = 2
-color = Color(1, 0.55, 0.15, 1)
+color = Color(0.6118, 0.7216, 0.6039, 1)
 cap = 10

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="AffixData" format=3]
+[gd_resource type="Resource" script_class="AffixData" format=3 uid="uid://cr1kqd8r7y31l"]
 
 [ext_resource type="Script" path="res://Items/_scripts/affix_data.gd" id="1_affix"]
 
@@ -9,9 +9,9 @@ notes = "Flat fire damage added to every hit of every attack (base 0), on top of
 label = "fire damage"
 prefix = "Scorching"
 suffix = "of Embers"
-prefix_min = 1
-prefix_max = 3
-suffix_min = 1
-suffix_max = 2
-color = Color(1, 0.35, 0.15, 1)
-cap = 20
+prefix_min = 1.0
+prefix_max = 3.0
+suffix_min = 1.0
+suffix_max = 2.0
+color = Color(1, 0.4784, 0.4, 1)
+cap = 20.0

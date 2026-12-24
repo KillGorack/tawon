@@ -24,6 +24,7 @@
 [ext_resource type="Resource" uid="uid://b7iy67isiyubv" path="res://Items/data/potion_pink.tres" id="90_potion_pink"]
 [ext_resource type="Resource" uid="uid://bi42g7wdl6evo" path="res://Items/data/potion_pink_medium.tres" id="90_potion_pink_medium"]
 [ext_resource type="Resource" uid="uid://bsbu4bux2p0da" path="res://Items/data/potion_pink_mega.tres" id="90_potion_pink_mega"]
+[ext_resource type="Resource" uid="uid://b8t30uj5p40lb" path="res://Items/data/gem_citrine.tres" id="99_citrine"]
 
 [sub_resource type="Resource" id="Entry_bronze"]
 script = ExtResource("2_entry")
@@ -89,6 +90,11 @@ chance = 0.035
 [sub_resource type="Resource" id="Entry_diamond"]
 script = ExtResource("2_entry")
 item = ExtResource("15_diamond")
+chance = 0.035
+
+[sub_resource type="Resource" id="Entry_citrine"]
+script = ExtResource("2_entry")
+item = ExtResource("99_citrine")
 chance = 0.035
 
 [sub_resource type="Resource" id="Entry_widget"]
@@ -157,4 +163,4 @@ chance = 0.05
 
 [resource]
 script = ExtResource("1_table")
-entries = Array[ExtResource("2_entry")]([SubResource("Entry_bronze"), SubResource("Entry_silver"), SubResource("Entry_gold"), SubResource("Entry_crown"), SubResource("Entry_potion"), SubResource("Entry_potion_pink"), SubResource("Entry_amethyst"), SubResource("Entry_topaz"), SubResource("Entry_emerald"), SubResource("Entry_sapphire"), SubResource("Entry_ruby"), SubResource("Entry_diamond"), SubResource("Entry_widget"), SubResource("Entry_blue"), SubResource("Entry_token"), SubResource("Entry_potion_red_medium"), SubResource("Entry_potion_pink_medium"), SubResource("Entry_potion_blue_medium"), SubResource("Entry_potion_red_mega"), SubResource("Entry_potion_pink_mega"), SubResource("Entry_potion_blue_mega"), SubResource("Entry_key")])
+entries = Array[ExtResource("2_entry")]([SubResource("Entry_bronze"), SubResource("Entry_silver"), SubResource("Entry_gold"), SubResource("Entry_crown"), SubResource("Entry_potion"), SubResource("Entry_potion_pink"), SubResource("Entry_amethyst"), SubResource("Entry_topaz"), SubResource("Entry_emerald"), SubResource("Entry_sapphire"), SubResource("Entry_ruby"), SubResource("Entry_diamond"), SubResource("Entry_citrine"), SubResource("Entry_widget"), SubResource("Entry_blue"), SubResource("Entry_token"), SubResource("Entry_potion_red_medium"), SubResource("Entry_potion_pink_medium"), SubResource("Entry_potion_blue_medium"), SubResource("Entry_potion_red_mega"), SubResource("Entry_potion_pink_mega"), SubResource("Entry_potion_blue_mega"), SubResource("Entry_key")])

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="AffixData" format=3]
+[gd_resource type="Resource" script_class="AffixData" format=3 uid="uid://b4bepsi85lvtf"]
 
 [ext_resource type="Script" path="res://Items/_scripts/affix_data.gd" id="1_affix"]
 
@@ -9,9 +9,9 @@ notes = "Flat lightning damage added to every hit of every attack (base 0), on t
 label = "lightning damage"
 prefix = "Charged"
 suffix = "of Sparks"
-prefix_min = 1
-prefix_max = 3
-suffix_min = 1
-suffix_max = 2
-color = Color(0.45, 0.6, 1, 1)
-cap = 20
+prefix_min = 1.0
+prefix_max = 3.0
+suffix_min = 1.0
+suffix_max = 2.0
+color = Color(1, 0.902, 0.502, 1)
+cap = 20.0

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="AffixData" format=3]
+[gd_resource type="Resource" script_class="AffixData" format=3 uid="uid://de16hynnf7jmi"]
 
 [ext_resource type="Script" path="res://Items/_scripts/affix_data.gd" id="1_affix"]
 
@@ -7,13 +7,11 @@ script = ExtResource("1_affix")
 stat = &"magnet_range"
 notes = "How close pickups fly to the robot (base 110 px). Flat pixels: 30 = +30 px. cap: in px."
 label = "px pickup range"
-percent = false
 prefix = "Absorbing"
 suffix = "of Attraction"
-prefix_min = 20
-prefix_max = 60
-suffix_min = 8
-suffix_max = 20
-step = 1
-color = Color(0.95, 0.75, 0.3, 1)
-cap = 150
+prefix_min = 20.0
+prefix_max = 60.0
+suffix_min = 8.0
+suffix_max = 20.0
+color = Color(0.7216, 0.7216, 0.3529, 1)
+cap = 150.0

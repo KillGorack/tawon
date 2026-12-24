@@ -17,14 +17,6 @@ Unless stated otherwise below, all audio is by the author.
 
 Free with credit (the author's condition: "Just give credit when using them").
 
-## Effects (CC-BY 4.0)
-
-| File | Asset | Author | Source |
-|---|---|---|---|
-| `Graphics/spritesheets/effects/inferno_aura.png` (Warmth) | Fire Aura (compatible with FLARE) | Astiar (astiar_rpg) | [OpenGameArt](https://opengameart.org/content/fire-aura-compatible-with-flare) |
-
-Licensed under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/). Unchanged.
-
 ## Interface icons (ISC License)
 
 The interface icons (`Graphics/icons/ui/`) are from [Lucide](https://lucide.dev), recoloured and resized.

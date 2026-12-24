@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="AffixData" format=3]
+[gd_resource type="Resource" script_class="AffixData" format=3 uid="uid://dcc0bx8wjc7up"]
 
 [ext_resource type="Script" path="res://Items/_scripts/affix_data.gd" id="1_affix"]
 
@@ -7,13 +7,11 @@ script = ExtResource("1_affix")
 stat = &"max_energy"
 notes = "Max energy (base 100). Flat: 20 = +20. cap: flat."
 label = "max energy"
-percent = false
 prefix = "Limitless"
 suffix = "of Abundance"
-prefix_min = 10
-prefix_max = 30
-suffix_min = 3
-suffix_max = 10
-step = 1
-color = Color(0.25, 0.45, 1, 1)
-cap = 100
+prefix_min = 10.0
+prefix_max = 30.0
+suffix_min = 3.0
+suffix_max = 10.0
+color = Color(0.1216, 0.7098, 0.6588, 1)
+cap = 100.0
