@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://btmrsci6vxuof" path="res://Weapons/_scripts/weapon_settings.gd" id="1_weapon"]
 [ext_resource type="Texture2D" path="res://Graphics/icons/fireball.tres" id="9_icon"]
+[ext_resource type="AudioStream" path="res://Audio/sfx/fireball.ogg" id="10_sound"]
 
 [resource]
 script = ExtResource("1_weapon")
@@ -18,3 +19,4 @@ cooldown = 0.6
 attack_speed_applies = true
 radius = 450.0
 max_radius = 800.0
+sound = ExtResource("10_sound")

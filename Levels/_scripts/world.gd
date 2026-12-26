@@ -7,8 +7,8 @@ extends Node2D
 ## the cursor (hold to keep firing); the game decides with which attack. Hovering a monster lights it up
 ## and shows its name and health. build_home() makes the player's small private room instead.
 
-signal item_collected(item: ItemData, item_level: int, rolls: Dictionary)
-signal player_bitten(from: Vector2, attacker: Object, elements: Array)  # a bite, or a tank's shell (attacker may be freed by then); elements: Monster.bite
+signal item_collected(item: ItemData, item_level: int, rolls: Dictionary, amount: int)
+signal player_bitten(from: Vector2, attacker: Object, elements: Array)  # a bite, or a tank's or scorpion's shell (attacker may be freed by then); elements: Monster.bite
 signal portal_entered(step: int)  # +1 down, 0 out of home
 signal stash_opened
 signal stash_closed
@@ -26,6 +26,8 @@ signal monster_damaged(amount: float)
 @export var spider_scene: PackedScene
 @export var bug_scene: PackedScene  # a Crystal Bug: behaves like a spider (spider.gd)
 @export var bug_chance := 0.33  # of the monsters on their own, and of the packs (boss and minions), that are bugs
+@export var scorpion_scene: PackedScene  # bites like a spider and shoots like a tank (scorpion.gd)
+@export var scorpion_chance := 0.2  # the same, for scorpions; the rest are spiders
 @export var tank_scene: PackedScene
 @export var portal_scene: PackedScene
 @export var stash_scene: PackedScene
@@ -216,7 +218,7 @@ func generate(world_seed: int, monsters: Dictionary, tanks: Dictionary, world_th
 	var grades: Dictionary = monsters.grades
 	for i in monsters.count:
 		var grade: MonsterGrade = _pick(rng, grades.chances, grades.normal)
-		var scene := bug_scene if rng.randf() < bug_chance else spider_scene
+		var scene := _roll_kind(rng)
 		var monster := _new_monster(rng, scene, monsters.health, grade, _roll_skin(rng, grade, monsters.skins))
 		monster.immune = _roll_immunities(rng, monsters)
 		monster.bite = monster.immune
@@ -227,7 +229,7 @@ func generate(world_seed: int, monsters: Dictionary, tanks: Dictionary, world_th
 		if around.is_empty():
 			around = [cell]
 		var skin := _roll_skin(rng, grades.boss, monsters.skins)
-		var kind := bug_scene if rng.randf() < bug_chance else spider_scene
+		var kind := _roll_kind(rng)
 		var pack: Array[Node2D] = [_new_monster(rng, kind, monsters.health, grades.boss, skin)]
 		for j in rng.randi_range(monsters.pack_size.x, monsters.pack_size.y):
 			var minion := _new_monster(rng, kind, monsters.health, grades.normal, skin)
@@ -247,7 +249,6 @@ func generate(world_seed: int, monsters: Dictionary, tanks: Dictionary, world_th
 		var tank := _new_monster(rng, tank_scene, tanks.health, grade, _roll_skin(rng, grade, monsters.skins))
 		tank.immune = _roll_immunities(rng, monsters)
 		tank.bite = tank.immune
-		tank.fire = _fire_shell.bind(tank)
 		_add_monster(tank, guard_cells[rng.randi() % guard_cells.size()])
 
 # None, one or two elements a monster resists (Monster.IMMUNITIES), by monsters.immunities [one, two],
@@ -273,6 +274,13 @@ func _roll_skin(rng: RandomNumberGenerator, grade: MonsterGrade, skins: Array) -
 		return null
 	return skins[rng.randi() % skins.size()]
 
+# Which monster a lone one or a pack is, by bug_chance and scorpion_chance
+func _roll_kind(rng: RandomNumberGenerator) -> PackedScene:
+	var roll := rng.randf()
+	if roll < bug_chance:
+		return bug_scene
+	return scorpion_scene if roll < bug_chance + scorpion_chance else spider_scene
+
 # A monster of this grade and skin with its rolled name,
 # not yet in the world: set anything else on it, then _add_monster()
 func _new_monster(rng: RandomNumberGenerator, scene: PackedScene, health: float, grade: MonsterGrade, skin: MonsterSkin) -> Node2D:
@@ -281,8 +289,10 @@ func _new_monster(rng: RandomNumberGenerator, scene: PackedScene, health: float,
 	monster.grade = grade
 	monster.skin = skin
 	monster.display_name = grade.roll_name(rng, (skin.display_name + " " if skin else "") + monster.display_name)
-	if monster.has_signal(&"bit"):  # biters; a tank shoots instead (its fire is set by the caller)
+	if monster.has_signal(&"bit"):  # biters
 		monster.bit.connect(func(from: Vector2): player_bitten.emit(from, monster, monster.bite))
+	if &"fire" in monster:  # shooters
+		monster.fire = _fire_shell.bind(monster)
 	return monster
 
 func _add_monster(monster: Monster, cell: Vector2i) -> void:
@@ -564,16 +574,17 @@ func stop_walking() -> void:
 	_interact_target = null
 	player.follow(PackedVector2Array())
 
-# rolls: a body part's own (a Procured part's); empty = rolled as it lands
-func spawn_item(item: ItemData, pos: Vector2, item_level := Stats.world_depth(), rolls := {}) -> Node2D:
+# rolls: a body part's own (a Procured part's); empty = rolled as it lands. amount: a pile of them (ItemData.pile_texture)
+func spawn_item(item: ItemData, pos: Vector2, item_level := Stats.world_depth(), rolls := {}, amount := 1) -> Node2D:
 	var pickup := pickup_scene.instantiate()
 	pickup.item = item
 	pickup.item_level = item_level
 	pickup.rolls = rolls
+	pickup.amount = amount
 	pickup.player = player
 	pickup.position = pos
 	pickup.collected.connect(item_collected.emit)
-	pickup.collected.connect(func(it: ItemData, _level: int, _rolls: Dictionary): play_sound(it.sound, pickup.position))
+	pickup.collected.connect(func(it: ItemData, _level: int, _rolls: Dictionary, taken: int): play_sound(it.sound_for(taken), pickup.position))
 	objects.add_child(pickup)
 	return pickup
 
@@ -589,7 +600,7 @@ func play_sound(stream: AudioStream, pos: Vector2) -> void:
 	player_2d.play()
 
 # Drops (from a LootDrop) hop out onto open floor next to where they came from
-# (a Procured part, if one dropped, last)
+# (a Procured part, if one dropped, last). Coins of a kind come out as one pile.
 func _pop_items(source: Node2D, drops: Array[ItemData], item_level: int, procured: ProcuredData) -> void:
 	var moves := {}  # item -> how many dropped
 	for item in drops:
@@ -603,15 +614,19 @@ func _pop_items(source: Node2D, drops: Array[ItemData], item_level: int, procure
 			var c := cell + Vector2i(dx, dy)
 			if c != cell and _grid.is_in_boundsv(c) and not _grid.is_point_solid(c):
 				spots.append(c)
+	var piled := {}
+	drops = drops.filter(func(item):  # one of each kind that piles up
+		var again: bool = item.pile_texture != null and piled.has(item)
+		piled[item] = true
+		return not again)
 	var rolls := []  # each drop's: {} rolled as it lands
 	rolls.resize(drops.size())
 	rolls.fill({})
 	if procured:
-		drops = drops.duplicate()
 		drops.append(procured.part)
 		rolls.append(Inventory.procured_rolls(procured, item_level))
 	for i in drops.size():
-		var pickup := spawn_item(drops[i], source.position, item_level, rolls[i])
+		var pickup := spawn_item(drops[i], source.position, item_level, rolls[i], moves.get(drops[i], 1) if drops[i].pile_texture else 1)
 		if not spots.is_empty():  # else boxed in: it stays where it came from
 			pickup.pop_to(ground.map_to_local(spots.pick_random()) + Vector2(randf_range(-20, 20), randf_range(-10, 10)))
 
@@ -746,7 +761,7 @@ const AIM_ASSIST_PX := 70.0
 # Fires one bolt toward `target` (aim assist included). slow_percent > 0 makes it a chilling (frost) bolt;
 # burst_radius > 0 a Napalm bolt, bursting into fire that wide on the first monster it hits; pierces: on through monsters.
 func shoot(target: Vector2, damage: float, slow_percent := 0.0, chill_seconds := 0.0, element := &"physical", added := {},
-		burst_radius := 0.0, pierces := false) -> void:
+		burst_radius := 0.0, pierces := false, burst_sound: AudioStream = null) -> void:
 	for monster in objects.get_children().filter(func(n): return n.has_method("hit")):
 		if (monster.position + monster.sprite.position).distance_to(target) < AIM_ASSIST_PX:
 			target = monster.position
@@ -764,7 +779,9 @@ func shoot(target: Vector2, damage: float, slow_percent := 0.0, chill_seconds :=
 	bolt.is_wall = _is_wall
 	bolt.pierces = pierces
 	if burst_radius > 0.0:
-		bolt.burst = func(at: Vector2): fire_burst(at, burst_radius, damage, element, added)
+		bolt.burst = func(at: Vector2):
+			Music.play_sfx(burst_sound)
+			fire_burst(at, burst_radius, damage, element, added)
 	objects.add_child(bolt)
 
 # Lightning Strike's target: the monster nearest the click (its body or its feet) within STRIKE_PICK_PX;
@@ -818,13 +835,13 @@ func arc_back(attacker: Node2D, damage: float) -> void:
 	objects.add_child(bolt)
 	attacker.hit(damage, 0.0, 0.0, &"lightning")
 
-# A tank's shell from `from` toward `at`; it hurts the player like a bite
-func _fire_shell(from: Vector2, at: Vector2, tank: Node2D) -> void:
+# A tank's or scorpion's shell from `from` toward `at`; it hurts the player like a bite
+func _fire_shell(from: Vector2, at: Vector2, shooter: Node2D) -> void:
 	var shell := bolt_scene.instantiate()
 	shell.hostile = true
 	shell.position = from
 	shell.direction = from.direction_to(at)
-	shell.hit_player = player_bitten.emit.bind(tank, tank.bite)
+	shell.hit_player = player_bitten.emit.bind(shooter, shooter.bite)
 	shell.is_wall = _is_wall
 	objects.add_child(shell)
 
@@ -860,13 +877,15 @@ func fire_burst(at: Vector2, radius: float, damage: float, element := &"fire", a
 
 const FIRE_KNOCKBACK := 150.0
 const FIRE_BURST_SECONDS := 0.35
-# Fireball: a molten rock falls from the sky onto `monster`, following it as it falls, and hits it on landing
-func fireball(monster: Node2D, damage: float, element := &"fire", added := {}) -> void:
+# Fireball: a molten rock falls from the sky onto `monster`, following it as it falls, and hits it on landing,
+# with `sound`
+func fireball(monster: Node2D, damage: float, element := &"fire", added := {}, sound: AudioStream = null) -> void:
 	player.aim(player.position.direction_to(monster.position))
 	var rock := Meteor.new()
 	rock.position = monster.position
 	rock.target = monster
 	rock.landed = func(_at: Vector2, struck: Node2D):  # the rock hands the monster back: a freed one can't be captured here
+		Music.play_sfx(sound)
 		if struck:
 			struck.hit(damage, 0.0, 0.0, element, added)
 	objects.add_child(rock)

@@ -48,7 +48,7 @@ static func make(rolls: Dictionary) -> MapCard:
 	card._text(str(rolls.get("depth", 1)), LEVEL, 22)
 	var lines := PackedStringArray()
 	for mod: MapMod in Inventory.map_mods(rolls):
-		lines.append("%s: %s" % [mod.display_name, mod.about])
+		lines.append(mod.line())
 	var text := "\n".join(lines) if not lines.is_empty() else "No modifiers"
 	var body := card._text(text, TEXT, _fitting_size(text))
 	body.add_theme_color_override("font_color", Color(0.12, 0.08, 0.05))  # dark ink on the stone

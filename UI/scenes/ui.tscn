@@ -293,6 +293,23 @@ theme_type_variation = &"HudLabel"
 text = "Depth 1"
 horizontal_alignment = 2
 
+[node name="MapMods" type="PanelContainer" parent="HUD"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+offset_left = 25.0
+offset_top = 25.0
+offset_right = 25.0
+offset_bottom = 25.0
+mouse_filter = 2
+theme_type_variation = &"HudBlock"
+
+[node name="MapModsText" type="Label" parent="HUD/MapMods"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/line_spacing = 8
+theme_type_variation = &"SlotLabel"
+
 [node name="Bottom" type="VBoxContainer" parent="HUD" unique_id=2012689931]
 layout_mode = 1
 anchors_preset = 7

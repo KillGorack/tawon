@@ -333,10 +333,10 @@ func _go_home() -> void:
 	ui.show_hud("Home")
 	ui.minimap.show_world(home_world)
 
-func _on_item_collected(item: ItemData, item_level: int, rolls: Dictionary) -> void:
-	Inventory.add(item, 1, item_level, rolls)
+func _on_item_collected(item: ItemData, item_level: int, rolls: Dictionary, amount: int) -> void:
+	Inventory.add(item, amount, item_level, rolls)
 	if item.currency:
-		coins_this_world += 1
+		coins_this_world += amount
 
 # Uses one from a belt slot (the only place things are used from). Potions only when they would help
 # (life or energy not full), so none are wasted; the Waypin only away from home.
@@ -576,7 +576,8 @@ func attack(target: Vector2) -> void:
 		_next_shot_ms = now + 500  # don't repeat the message on every click
 		return
 	_next_shot_ms = now + int(n.cooldown * 1000)
-	Music.play_sfx(w.sound)
+	if not w.kind in [WeaponSettings.Kind.METEOR, WeaponSettings.Kind.NAPALM]:  # those sound as they hit
+		Music.play_sfx(w.sound)
 	var element := w.element if w.element != &"" else &"physical"
 	match w.kind:
 		WeaponSettings.Kind.RING:  # around the player: the target doesn't matter
@@ -586,9 +587,9 @@ func attack(target: Vector2) -> void:
 		WeaponSettings.Kind.FORK:
 			world.arc_fork(struck, n.damage, n.jumps, n.radius, element, n.added)
 		WeaponSettings.Kind.NAPALM:
-			world.shoot(target, n.damage, 0.0, 0.0, element, n.added, n.radius)
+			world.shoot(target, n.damage, 0.0, 0.0, element, n.added, n.radius, false, w.sound)
 		WeaponSettings.Kind.METEOR:
-			world.fireball(struck, n.damage, element, n.added)
+			world.fireball(struck, n.damage, element, n.added, w.sound)
 		_:
 			world.shoot(target, n.damage, n.slow, n.chill, element, n.added, 0.0, w.pierces)
 

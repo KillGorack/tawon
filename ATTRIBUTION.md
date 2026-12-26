@@ -97,6 +97,8 @@ Converted to Ogg Vorbis and levelled to about the same loudness (forest raised, 
 | `Items/sounds/shatter.ogg` | metal-ringing, from RPG Sound Pack by artisticdude, converted to Ogg Vorbis | [OpenGameArt](https://opengameart.org/content/rpg-sound-pack) | a reroll that shatters the part |
 | `Items/sounds/clink.ogg` | clink3, from Metal Impact Sounds by Brian MacIntosh (BMacZero), converted to Ogg Vorbis | [OpenGameArt](https://opengameart.org/content/metal-impact-sounds) | body parts dropping, picked up and moved |
 | `Audio/sfx/lightning_strike.ogg`, `Audio/sfx/arc_recursion.ogg` | hit and death_1, from Electricity Game Sound Pack by faxcorp, converted to Ogg Vorbis | [OpenGameArt](https://opengameart.org/node/150369) | Lightning Strike, Arc Fork |
+| `Audio/sfx/fireball.ogg` | Synthesized explosion by Iwan "qubodup" Gabovitch, converted to Ogg Vorbis and levelled | [OpenGameArt](https://opengameart.org/content/synthesized-explosion) | Fireball |
+| `Audio/sfx/napalm.ogg` | Boom 2 by D.S.G., trimmed, made louder and converted to Ogg Vorbis | [Freesound](https://freesound.org/people/D.S.G./sounds/343452/) | Napalm |
 
 ## Sound effects (attribution required)
 

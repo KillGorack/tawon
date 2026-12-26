@@ -369,6 +369,13 @@ func show_hud(place_name: String, depth := "") -> void:
 	hide_inventory()
 	%PlaceName.text = place_name
 	%PlaceDepth.text = depth
+	_show_map_mods()
+
+# The block at the top left: the Depth Map being played's modifiers, one a line (hidden without any)
+func _show_map_mods() -> void:
+	%MapMods.visible = not Stats.map_mods.is_empty()
+	%MapModsText.text = "\n".join(Stats.map_mods.map(func(mod): return mod.line()))
+	%MapMods.reset_size()  # back down to its text after a longer list
 
 # The XP bar under the belt, and the tray's skills icon while points are left to spend
 func _refresh_level() -> void:

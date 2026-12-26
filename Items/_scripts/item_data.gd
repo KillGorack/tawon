@@ -8,6 +8,7 @@ extends Resource
 @export_multiline var about := ""  # a line under its name in the hover popup
 @export var texture: Texture2D
 @export var ground_texture: Texture2D  # on the floor instead of `texture` (one frame, no spin); empty = `texture`
+@export var pile_texture: Texture2D  # several dropped together lie as one pile: a small, a medium and a large one in a row; empty = each lies on its own
 @export var columns := 16
 @export var rows := 8
 @export var row := 0

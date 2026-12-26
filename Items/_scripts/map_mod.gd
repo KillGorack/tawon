@@ -28,6 +28,10 @@ extends Resource
 @export var boost := 1.0
 @export var experience := 1.0  # times the XP monsters give
 
+# Its line on the map's card and on the screen while the map is played
+func line() -> String:
+	return "%s: %s" % [display_name, about]
+
 static func product(mods: Array, field: StringName) -> float:
 	var total := 1.0
 	for mod in mods:

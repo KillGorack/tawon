@@ -223,7 +223,7 @@ func set_color(where: StringName, key, color: Variant) -> void:
 func roll_lines(rolls: Dictionary) -> PackedStringArray:
 	var lines := PackedStringArray()
 	for mod: MapMod in map_mods(rolls):  # a Depth Map's modifiers
-		lines.append("%s: %s" % [mod.display_name, mod.about])
+		lines.append(mod.line())
 	for stat in part_stats(rolls):
 		lines.append(_affixes[stat[0]].text(stat[1]))
 	return lines
@@ -351,6 +351,10 @@ func stashed(item: ItemData) -> int:
 
 func can_carry(item: ItemData) -> bool:
 	return _room(item) > 0
+
+# How many of `amount` there is room for
+func how_many_fit(item: ItemData, amount: int) -> int:
+	return mini(amount, _room(item))
 
 # Whether walking over `item` picks it up (else it waits on the floor to be clicked: the loot filter)
 func picks_up(item: ItemData) -> bool:

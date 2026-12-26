@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://cdpb4xupfi8qx" path="res://Graphics/spritesheets/drops/coin_crown.png" id="2_tex"]
 [ext_resource type="AudioStream" uid="uid://deujc1c5hu7ts" path="res://Items/sounds/coin.ogg" id="3_sound"]
 [ext_resource type="AudioStream" uid="uid://bum4gpcuoinxa" path="res://Items/sounds/coins.ogg" id="4_sounds"]
+[ext_resource type="Texture2D" path="res://Graphics/spritesheets/drops/coin_pile_crown.png" id="5_pile"]
 
 [resource]
 script = ExtResource("1_item")
@@ -11,6 +12,7 @@ id = &"coin_crown"
 display_name = "King's Favor"
 about = "Money, for the shop and No Returns."
 texture = ExtResource("2_tex")
+pile_texture = ExtResource("5_pile")
 rows = 1
 sort_order = 25
 stack_size = 9999

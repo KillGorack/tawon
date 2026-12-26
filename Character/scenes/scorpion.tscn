@@ -1,0 +1,49 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Character/_scripts/scorpion.gd" id="1_scorpion"]
+[ext_resource type="Texture2D" path="res://Graphics/spritesheets/monsters/scorpion.png" id="2_scorpion"]
+[ext_resource type="Script" path="res://Items/_scripts/loot_drop.gd" id="3_drop"]
+[ext_resource type="Script" path="res://Character/_scripts/health_bar.gd" id="5_bar"]
+[ext_resource type="Resource" path="res://Items/loot/monster_loot.tres" id="4_loot"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_body"]
+radius = 14.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_bite"]
+radius = 32.0
+
+[node name="Scorpion" type="CharacterBody2D" node_paths=PackedStringArray("sprite")]
+collision_layer = 2
+script = ExtResource("1_scorpion")
+display_name = "Scorpion"
+sheet_brightest = 0.32
+speed = 130.0
+sprite = NodePath("Sprite2D")
+anim_speed = 0.1
+frames_per_angle = 12
+idle_frames = Array[int]([0])
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+position = Vector2(0, -11)
+texture = ExtResource("2_scorpion")
+hframes = 12
+vframes = 8
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_body")
+
+[node name="BiteArea" type="Area2D" parent="."]
+collision_layer = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BiteArea"]
+shape = SubResource("CircleShape2D_bite")
+
+[node name="LootDrop" type="Node" parent="."]
+script = ExtResource("3_drop")
+loot = ExtResource("4_loot")
+
+[node name="HealthBar" type="Node2D" parent="."]
+visible = false
+z_index = 1
+position = Vector2(0, -66)
+script = ExtResource("5_bar")

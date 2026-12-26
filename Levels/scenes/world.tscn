@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://Items/scenes/tree.tscn" id="5_tree"]
 [ext_resource type="PackedScene" path="res://Character/scenes/spider.tscn" id="6_spider"]
 [ext_resource type="PackedScene" path="res://Character/scenes/crystal_bug.tscn" id="7_bug"]
+[ext_resource type="PackedScene" path="res://Character/scenes/scorpion.tscn" id="21_scorpion"]
 [ext_resource type="PackedScene" path="res://Character/scenes/tank.tscn" id="20_tank"]
 [ext_resource type="PackedScene" path="res://Items/scenes/pickup.tscn" id="7_pickup"]
 [ext_resource type="PackedScene" path="res://Levels/scenes/portal.tscn" id="9_portal"]
@@ -35,6 +36,7 @@ themes = Array[ExtResource("15_theme")]([ExtResource("12_ruins"), ExtResource("1
 tree_scene = ExtResource("5_tree")
 spider_scene = ExtResource("6_spider")
 bug_scene = ExtResource("7_bug")
+scorpion_scene = ExtResource("21_scorpion")
 tank_scene = ExtResource("20_tank")
 
 [node name="Ground" type="TileMapLayer" parent="."]

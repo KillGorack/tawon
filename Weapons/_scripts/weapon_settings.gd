@@ -28,7 +28,7 @@ enum Kind { SHOT, RING, STRIKE, FORK, NAPALM, METEOR }  # SHOT: a bolt toward th
 @export var max_jumps := 0   # the most `jumps` grows to; 0 = no limit
 @export var chills := false  # hits slow monsters (Stats chill_slow / chill_seconds)
 @export var pierces := false  # SHOT: flies on through monsters, hitting each it passes once
-@export var sound: AudioStream  # played each time it fires; empty for none
+@export var sound: AudioStream  # played each time it fires (METEOR: as it lands, NAPALM: as it bursts); empty for none
 
 const STATS := [&"damage", &"energy", &"cooldown", &"radius", &"jumps"]
 

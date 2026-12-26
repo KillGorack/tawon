@@ -1,7 +1,7 @@
 extends Area2D
 ## A shot that flies in a straight line along the floor. Hits the first monster it touches;
 ## stops at walls, trees and chests; flies over water; fizzles out after RANGE.
-## A hostile shot (a tank's shell) is slower, hits only the player and flies over monsters.
+## A hostile shot (a tank's or scorpion's shell) is slower, hits only the player and flies over monsters.
 ## A Napalm bolt (burst set) does no damage itself: it bursts where it hits a monster (burst.call(position)).
 ## A piercing bolt (Cold Snap) flies on through monsters, hitting each it passes once.
 
