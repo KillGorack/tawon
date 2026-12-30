@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PartData" format=3 uid="uid://c4i6enl1x5qlf"]
+
+[ext_resource type="Script" uid="uid://4uaapd7xala2" path="res://items/part_data.gd" id="1_part"]
+[ext_resource type="Texture2D" uid="uid://du6m5sxrkhet7" path="res://graphics/parts/core.png" id="2_spin"]
+[ext_resource type="AudioStream" uid="uid://m0thvvdrl43r" path="res://items/sounds/clink.ogg" id="3_sound"]
+[ext_resource type="Resource" uid="uid://dx62nfmrj58jh" path="res://items/affixes/max_life.tres" id="9_inherent"]
+[ext_resource type="Script" uid="uid://cggvprob7cdwi" path="res://items/affix_data.gd" id="20_affix"]
+
+[resource]
+script = ExtResource("1_part")
+part = "core"
+inherents = Array[ExtResource("20_affix")]([ExtResource("9_inherent")])
+inherent_min = 10.0
+inherent_max = 20.0
+id = &"part_core"
+display_name = "Core"
+texture = ExtResource("2_spin")
+rows = 1
+sort_order = 27
+stack_size = 1
+copy_odds = PackedFloat32Array()
+sound = ExtResource("3_sound")

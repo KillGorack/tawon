@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://b7iy67isiyubv"]
+
+[ext_resource type="Script" uid="uid://c21fbygynauhb" path="res://items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" uid="uid://1sdrypcs61lc" path="res://graphics/drops/potion_pink.png" id="2_tex"]
+[ext_resource type="AudioStream" uid="uid://b8m07wapaqvbu" path="res://items/sounds/bottle.wav" id="3_sound"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"potion_pink"
+display_name = "Small Pink Potion"
+texture = ExtResource("2_tex")
+rows = 1
+sort_order = 7
+sell_price = 2
+life = 35
+energy = 35
+copy_odds = null
+light_color = Color(1, 0.4, 0.75, 1)
+sound = ExtResource("3_sound")

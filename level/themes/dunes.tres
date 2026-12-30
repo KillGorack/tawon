@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="WorldTheme" format=3]
+
+[ext_resource type="Script" path="res://level/world_theme.gd" id="1"]
+[ext_resource type="AudioStream" path="res://audio/ambience/wind.ogg" id="ambience"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Dunes"
+floor_tile = Vector2i(1, 15)
+shore_tile = Vector2i(1, 13)
+wall_tile = Vector2i(1, 19)
+high_wall_tile = Vector2i(1, 17)
+tint = Color(1, 0.82, 0.55, 1)
+mist_color = Color(0.9, 0.78, 0.55, 1)
+tree_chance = 0.0
+tree_frames = Vector2i(0, 0)
+cone_tile = Vector2i(22, 18)
+cone_chance = 0.012
+barrel_chance = 0.1
+crate_chance = 0.0
+lamp_chance = 0.0
+ambience = ExtResource("ambience")
+card_tint = Color(0.95, 0.75, 0.35, 1)

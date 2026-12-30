@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="MonsterGrade" format=3 uid="uid://cmy5kbdff537c"]
+
+[ext_resource type="Script" uid="uid://bvhtadl0x5snp" path="res://monsters/monster_grade.gd" id="1_grade"]
+
+[resource]
+script = ExtResource("1_grade")
+display_name = "Boss"
+name_color = Color(1, 0.22, 0.18, 1)
+name_glows = true
+health = 8.0
+xp = 8
+loot_rolls = 7
+part_chance = 0.6
+item_level_bonus = 10
+procured_chance = 0.01
+size = 1.6
+hit_stun = 0.15
+tint = Color(1.5, 0.6, 1.9, 1)
+aura_color = Color(0.7, 0.25, 1, 1)
+aura_size = 0.9
+skin_chance = 0.5
+prefixes = PackedStringArray("Bitter", "Cruel", "Dark", "Dread", "Evil", "Fiery", "Furious", "Hostile", "Immense", "Malicious", "Merciless", "Primal", "Spiteful", "Terrible", "Vengeful", "Vicious")
+suffixes = PackedStringArray("the Curmudgeon", "the Guardian", "the Hermit", "the Hunter", "the Judge", "the Rebel", "the Survivor", "the Trickster", "the Tyrant", "the Wanderer")

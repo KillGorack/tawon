@@ -1,0 +1,201 @@
+{
+	"shapes": [
+		"floor_only",
+		"cube_standard",
+		"cyl_standard",
+		"sph_standard",
+		"half_cube_low",
+		"half_cube_high",
+		"ramp_dl",
+		"ramp_dr",
+		"ramp_ul",
+		"ramp_ur",
+		"wall_tl",
+		"wall_tr",
+		"wall_bl",
+		"wall_br",
+		"corner_l",
+		"corner_r",
+		"corner_u",
+		"corner_d",
+		"round_dl",
+		"round_dr",
+		"round_ul",
+		"round_ur",
+		"cone",
+		"steps_dl",
+		"steps_dr",
+		"steps_ul",
+		"steps_ur"
+	],
+	"rows": [
+		{
+			"name": "hex_sandwich",
+			"Floor": "hex_paver",
+			"Walls": "sandwich",
+			"Ceiling": "sand_dark",
+			"Ramp": "terracotta"
+		},
+		{
+			"name": "stones_redbrick",
+			"Floor": "stones",
+			"Walls": "perbrick",
+			"Ceiling": "sand_dark",
+			"Ramp": "terracotta"
+		},
+		{
+			"name": "stones_brick",
+			"Floor": "stones",
+			"Walls": "brick_muted",
+			"Ceiling": "sand_dark",
+			"Ramp": "sand_dark"
+		},
+		{
+			"name": "tile_whitebrick",
+			"Floor": "tile_dark",
+			"Walls": "perbrick_white",
+			"Ceiling": "sand_dark",
+			"Ramp": "sand_dark"
+		},
+		{
+			"name": "sand_structure",
+			"Floor": "sand_dark",
+			"Walls": "structure",
+			"Ceiling": "sand_dark",
+			"Ramp": "sand_dark"
+		},
+		{
+			"name": "tile_deco",
+			"Floor": "tile_light",
+			"Walls": "deco",
+			"Ceiling": "sand_dark",
+			"Ramp": "sand_dark"
+		},
+		{
+			"name": "tile_lattice",
+			"Floor": "tile_dark",
+			"Walls": "lattice",
+			"Ceiling": "sand_dark",
+			"Ramp": "sand_dark"
+		},
+		{
+			"name": "glitz_red",
+			"Floor": "tile_dark",
+			"Walls": "glitz_red",
+			"Ceiling": "sand_dark",
+			"Ramp": "tile_dark"
+		},
+		{
+			"name": "glitz_blue",
+			"Floor": "tile_dark",
+			"Walls": "glitz_blue",
+			"Ceiling": "sand_dark",
+			"Ramp": "tile_dark"
+		},
+		{
+			"name": "glitz_green",
+			"Floor": "tile_dark",
+			"Walls": "glitz_green",
+			"Ceiling": "sand_dark",
+			"Ramp": "tile_dark"
+		},
+		{
+			"name": "glitz_white",
+			"Floor": "tile_dark",
+			"Walls": "glitz_white",
+			"Ceiling": "sand_dark",
+			"Ramp": "tile_dark"
+		},
+		{
+			"name": "water",
+			"Floor": "water",
+			"Walls": "sand_dark",
+			"Ceiling": "sand_dark",
+			"Ramp": "sand_dark"
+		},
+		{
+			"name": "grass_dirt",
+			"Floor": "floors_grass_02",
+			"Walls": "floors_dirt",
+			"Ceiling": "floors_grass_02",
+			"Ramp": "floors_grass_02"
+		},
+		{
+			"name": "dirt",
+			"Floor": "floors_dirt",
+			"Walls": "floors_dirt",
+			"Ceiling": "floors_dirt",
+			"Ramp": "floors_dirt"
+		},
+		{
+			"name": "turf_stones",
+			"Floor": "floors_turf",
+			"Walls": "floors_stones",
+			"Ceiling": "floors_turf",
+			"Ramp": "floors_turf"
+		},
+		{
+			"name": "sand_light",
+			"Floor": "floors_sand_light",
+			"Walls": "floors_sand_light",
+			"Ceiling": "floors_sand_light",
+			"Ramp": "floors_sand_light"
+		},
+		{
+			"name": "marble_light",
+			"Floor": "floors_marble_tile_light",
+			"Walls": "walls_stone_deco_tile",
+			"Ceiling": "floors_marble_tile_light",
+			"Ramp": "floors_marble_tile_light"
+		},
+		{
+			"name": "marble_dark",
+			"Floor": "floors_marble_tile_dark",
+			"Walls": "walls_stone_deco_tile_b",
+			"Ceiling": "floors_marble_tile_dark",
+			"Ramp": "floors_marble_tile_dark"
+		},
+		{
+			"name": "steel",
+			"Floor": "walls_steel_plate",
+			"Walls": "walls_steel_plate",
+			"Ceiling": "walls_steel_plate",
+			"Ramp": "walls_steel_plate"
+		},
+		{
+			"name": "block_wall",
+			"Floor": "floors_hex_paver_b",
+			"Walls": "walls_block_wall",
+			"Ceiling": "floors_hex_paver_b",
+			"Ramp": "roof_terracotta"
+		},
+		{
+			"name": "cartoon_brick",
+			"Floor": "floors_stones",
+			"Walls": "walls_cartoon_brick",
+			"Ceiling": "floors_stones",
+			"Ramp": "roof_terracotta"
+		},
+		{
+			"name": "mosaic",
+			"Floor": "floors_marble_tile_dark",
+			"Walls": "walls_mosaic_a",
+			"Ceiling": "floors_marble_tile_dark",
+			"Ramp": "floors_marble_tile_dark"
+		},
+		{
+			"name": "mosaic_b",
+			"Floor": "floors_marble_tile_dark",
+			"Walls": "walls_mosaic_b",
+			"Ceiling": "floors_marble_tile_dark",
+			"Ramp": "floors_marble_tile_dark"
+		},
+		{
+			"name": "mosaic_grey",
+			"Floor": "floors_marble_tile_light",
+			"Walls": "walls_mosaic",
+			"Ceiling": "floors_marble_tile_light",
+			"Ramp": "floors_marble_tile_light"
+		}
+	]
+}

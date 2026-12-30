@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AffixData" format=3 uid="uid://c6en1eonyd71p"]
+
+[ext_resource type="Script" path="res://items/affix_data.gd" id="1_affix"]
+
+[resource]
+script = ExtResource("1_affix")
+stat = &"shot_damage"
+notes = "Shot damage (base 3). Percent: 0.1 = +10%. All percent bonuses on a stat (parts and skills) add up, then multiply it. cap: the most one roll can be, as a share (0.5 = 50%)."
+label = "Shot damage"
+percent = true
+prefix = "Barreled"
+suffix = "of the Slugger"
+prefix_min = 0.1
+prefix_max = 0.25
+suffix_min = 0.03
+suffix_max = 0.08
+step = 0.01
+color = Color(0.5529, 0.7216, 0.1804, 1)
+cap = 0.75

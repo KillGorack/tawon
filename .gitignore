@@ -1,0 +1,41 @@
+# Godot's import cache and editor state: made again when the project is opened
+.godot/
+/android/
+*.translation
+
+# Exported builds (Project > Tools > Publish...)
+/binaries/
+
+# Blender's own backups (the .blend files in _dev/ are kept)
+*.blend[0-9]*
+
+# Python, from the scripts in _dev/
+__pycache__/
+
+# Secrets: never commit
+.env
+.env.*
+*.cred
+*.keystore
+*.jks
+*.pem
+*.p12
+export_credentials.cfg
+
+# Merge and editor leftovers
+*.orig
+*.bak
+*.tmp
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+.directory
+
+# Editors
+.vscode/
+.idea/
+*.code-workspace

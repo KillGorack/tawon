@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="QuestData" format=3 uid="uid://cf3jw5rs4gfi1"]
+
+[ext_resource type="Script" uid="uid://bpmm1i828kc7g" path="res://quests/kill_goal.gd" id="1_gwqgy"]
+[ext_resource type="Script" uid="uid://cls8k1wvc7mqc" path="res://quests/quest_data.gd" id="1_toaxj"]
+
+[sub_resource type="Resource" id="Resource_gwqgy"]
+script = ExtResource("1_gwqgy")
+monster = "scorpion"
+amount = 300
+metadata/_custom_type_script = "uid://bpmm1i828kc7g"
+
+[resource]
+script = ExtResource("1_toaxj")
+title = "Pest Control"
+first_depth = 3
+goal = SubResource("Resource_gwqgy")
+metadata/_custom_type_script = "uid://cls8k1wvc7mqc"

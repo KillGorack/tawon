@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WorldTheme" format=3]
+
+[ext_resource type="Script" path="res://level/world_theme.gd" id="1"]
+[ext_resource type="AudioStream" path="res://audio/ambience/forest.ogg" id="ambience"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Meadows"
+floor_tile = Vector2i(1, 14)
+shore_tile = Vector2i(1, 13)
+wall_tile = Vector2i(1, 20)
+high_wall_tile = Vector2i(1, 16)
+mist_color = Color(0.62, 0.72, 0.6, 1)
+tree_chance = 0.07
+barrel_chance = 0.1
+crate_chance = 0.0
+lamp_chance = 0.0
+ambience = ExtResource("ambience")
+card_tint = Color(0.35, 0.75, 0.3, 1)

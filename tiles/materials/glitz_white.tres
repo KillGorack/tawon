@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://tiles/tile.gdshader" id="shader"]
+[ext_resource type="Texture2D" path="res://tiles/textures/glitz_white_base.jpg" id="albedo_texture"]
+[ext_resource type="Texture2D" path="res://tiles/textures/glitz_white_normal.jpg" id="normal_texture"]
+[ext_resource type="Texture2D" path="res://tiles/textures/glitz_white_emission.jpg" id="glow_texture"]
+
+[resource]
+shader = ExtResource("shader")
+shader_parameter/albedo_texture = ExtResource("albedo_texture")
+shader_parameter/normal_texture = ExtResource("normal_texture")
+shader_parameter/glow_texture = ExtResource("glow_texture")
+shader_parameter/albedo_color = Color(1, 1, 1, 1)
+shader_parameter/roughness = 1.0
+shader_parameter/metallic = 0.0
+shader_parameter/normal_depth = -1.0

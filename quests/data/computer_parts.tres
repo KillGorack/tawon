@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="QuestData" format=3 uid="uid://ivd1m1vfafu"]
+
+[ext_resource type="Script" uid="uid://cls8k1wvc7mqc" path="res://quests/quest_data.gd" id="1"]
+[ext_resource type="Script" uid="uid://ddqnlpq0a7e8p" path="res://quests/collect_goal.gd" id="2"]
+[ext_resource type="Script" uid="uid://ck8h4nlo0yr1v" path="res://quests/quest_find.gd" id="3"]
+[ext_resource type="Resource" path="res://quests/items/computer_case.tres" id="computer_case"]
+[ext_resource type="Resource" path="res://quests/items/cpu.tres" id="cpu"]
+[ext_resource type="Resource" path="res://quests/items/power_supply.tres" id="power_supply"]
+[ext_resource type="Resource" path="res://quests/items/ram.tres" id="ram"]
+[ext_resource type="Resource" path="res://quests/items/storage.tres" id="storage"]
+[ext_resource type="Resource" path="res://quests/items/video_card.tres" id="video_card"]
+
+[sub_resource type="Resource" id="find_computer_case"]
+script = ExtResource("3")
+item = ExtResource("computer_case")
+
+[sub_resource type="Resource" id="find_cpu"]
+script = ExtResource("3")
+item = ExtResource("cpu")
+one_in = 300
+
+[sub_resource type="Resource" id="find_ram"]
+script = ExtResource("3")
+item = ExtResource("ram")
+one_in = 150
+
+[sub_resource type="Resource" id="find_storage"]
+script = ExtResource("3")
+item = ExtResource("storage")
+one_in = 150
+
+[sub_resource type="Resource" id="find_video_card"]
+script = ExtResource("3")
+item = ExtResource("video_card")
+one_in = 200
+
+[sub_resource type="Resource" id="find_power_supply"]
+script = ExtResource("3")
+item = ExtResource("power_supply")
+
+[sub_resource type="Resource" id="goal"]
+script = ExtResource("2")
+things = Array[ExtResource("3")]([SubResource("find_computer_case"), SubResource("find_cpu"), SubResource("find_ram"), SubResource("find_storage"), SubResource("find_video_card"), SubResource("find_power_supply")])
+
+[resource]
+script = ExtResource("1")
+title = "Computer Parts"
+first_depth = 50
+goal = SubResource("goal")
+offer = "Say, you get around. Ever see an old computer? A whole one, I mean. Me neither.
+---
+But the pieces are out there. The critters drag them off, and some end up in chests. Six pieces, and I reckon I could get one running again."
+underway = "Still a few pieces short. Keep your eyes peeled."
+done = "Well, I'll be. That's all of it! Stand back, I'm going to plug it in."
+xp = 500
+coins = 20

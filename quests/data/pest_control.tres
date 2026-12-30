@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="QuestData" format=3 uid="uid://b2f85a6rolve2"]
+
+[ext_resource type="Script" uid="uid://cls8k1wvc7mqc" path="res://quests/quest_data.gd" id="1"]
+[ext_resource type="Resource" uid="uid://bf60jmtakgni" path="res://quests/data/pest_control_ii.tres" id="1_ymga4"]
+[ext_resource type="Script" uid="uid://bpmm1i828kc7g" path="res://quests/kill_goal.gd" id="2"]
+[ext_resource type="Resource" uid="uid://d22xn8wyw6mr7" path="res://items/data/reroll_die.tres" id="2_vi45h"]
+
+[sub_resource type="Resource" id="goal"]
+script = ExtResource("2")
+monster = "spider"
+amount = 150
+
+[resource]
+script = ExtResource("1")
+title = "Pest Control"
+first_depth = 3
+after = ExtResource("1_ymga4")
+goal = SubResource("goal")
+offer = "\"Well, heck... you look stout. Those servos look like they could take a beating and ask for another. I might have a job for you.
+---
+We've got a bit of a spider problem around here. Started with a few, but they've been multiplying like they own the place. They're nesting in the supply routes, chewing through cabling, and making it near impossible for anyone to move between sectors without getting tangled up.
+---
+I need someone who can handle a little mess. Clear them out of this area, then work your way through the next few sectors. I'd say... I don't know, 150 should put a serious dent in their numbers."
+underway = "I can still hear chewing."
+done = "Quiet! Lovely, lovely quiet. Here. I counted it twice."
+item = ExtResource("2_vi45h")
+item_amount = 5

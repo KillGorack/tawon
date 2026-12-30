@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://npcs/quest_marker.gd" id="1"]
+[ext_resource type="PackedScene" path="res://npcs/quest_gear.glb" id="2"]
+
+[node name="QuestMarker" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Gear" parent="." instance=ExtResource("2")]
+transform = Transform3D(0.62, 0, 0, 0, 0.62, 0, 0, 0, 0.62, 0, 0, 0)
+
+[node name="Light" type="OmniLight3D" parent="."]
+omni_range = 2.5

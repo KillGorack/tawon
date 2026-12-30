@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="PartData" format=3 uid="uid://hcv3dpfixctv"]
+
+[ext_resource type="Script" uid="uid://4uaapd7xala2" path="res://items/part_data.gd" id="1_part"]
+[ext_resource type="Texture2D" uid="uid://o5yjmmxnd4on" path="res://graphics/drops/cogpiece.png" id="2_spin"]
+[ext_resource type="AudioStream" uid="uid://m0thvvdrl43r" path="res://items/sounds/clink.ogg" id="3_sound"]
+[ext_resource type="Resource" uid="uid://cwrpomyouborj" path="res://items/affixes/resist_all.tres" id="4_inherent"]
+[ext_resource type="Script" uid="uid://cggvprob7cdwi" path="res://items/affix_data.gd" id="20_affix"]
+
+[resource]
+script = ExtResource("1_part")
+part = "cogpiece"
+inherents = Array[ExtResource("20_affix")]([ExtResource("4_inherent")])
+inherent_min = 4
+inherent_max = 24.0
+id = &"cogpiece"
+display_name = "Cogpiece"
+texture = ExtResource("2_spin")
+rows = 1
+sort_order = 32
+stack_size = 1
+copy_odds = null
+light_color = Color(1, 0.78, 0.25, 1)
+sound = ExtResource("3_sound")

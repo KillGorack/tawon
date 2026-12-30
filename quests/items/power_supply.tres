@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://graphics/drops/computer_parts.png" id="2"]
+[ext_resource type="PackedScene" path="res://items/models/power_supply.glb" id="3"]
+[ext_resource type="AudioStream" path="res://items/sounds/clink.ogg" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"power_supply"
+display_name = "Power Supply"
+texture = ExtResource("2")
+model = ExtResource("3")
+columns = 1
+rows = 6
+row = 5
+light_color = Color(0.35, 0.85, 1, 1)
+sound = ExtResource("4")

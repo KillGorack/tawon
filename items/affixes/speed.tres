@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AffixData" format=3 uid="uid://dns70dvfjucwu"]
+
+[ext_resource type="Script" uid="uid://cggvprob7cdwi" path="res://items/affix_data.gd" id="1_affix"]
+
+[resource]
+script = ExtResource("1_affix")
+stat = &"speed"
+notes = "Move speed (base 250 px/s). Percent: 0.1 = +10%. All percent bonuses on a stat (parts and skills) add up, then multiply it; never over Stats.MAXIMUMS. cap: the most one roll can be, as a share (0.5 = 50%)."
+label = "move speed"
+percent = true
+prefix = "Speedy"
+suffix = "of Momentum"
+prefix_min = 0.04
+prefix_max = 0.1
+suffix_min = 0.01
+suffix_max = 0.03
+step = 0.01
+color = Color(0.3725, 0.8902, 0.6902, 1)
+cap = 0.4

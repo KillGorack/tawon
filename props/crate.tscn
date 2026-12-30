@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://props/explosive.gd" id="1"]
+[ext_resource type="PackedScene" path="res://props/crate.glb" id="2"]
+[ext_resource type="Script" path="res://items/loot_drop.gd" id="3"]
+[ext_resource type="Resource" path="res://items/loot/monster_loot.tres" id="4"]
+
+[sub_resource type="BoxShape3D" id="shape"]
+size = Vector3(0.8, 1, 0.87)
+
+[node name="Crate" type="Node3D"]
+script = ExtResource("1")
+middle = 0.4
+
+[node name="Model" parent="." instance=ExtResource("2")]
+
+[node name="Body" type="StaticBody3D" parent="."]
+
+[node name="Shape" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("shape")
+
+[node name="LootDrop" type="Node" parent="."]
+script = ExtResource("3")
+loot = ExtResource("4")

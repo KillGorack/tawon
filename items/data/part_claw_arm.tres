@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PartData" format=3 uid="uid://nux6em4qx6xm"]
+
+[ext_resource type="Script" path="res://items/part_data.gd" id="1_part"]
+[ext_resource type="Texture2D" path="res://graphics/parts/claw_arm.png" id="2_spin"]
+[ext_resource type="AudioStream" path="res://items/sounds/clink.ogg" id="3_sound"]
+[ext_resource type="Resource" path="res://items/affixes/attack_speed.tres" id="9_inherent"]
+[ext_resource type="Script" path="res://items/affix_data.gd" id="20_affix"]
+
+[resource]
+script = ExtResource("1_part")
+part = "claw_arm"
+inherents = Array[ExtResource("20_affix")]([ExtResource("9_inherent")])
+inherent_min = 0.03
+inherent_max = 0.06
+id = &"part_claw_arm"
+display_name = "Claw Arm"
+texture = ExtResource("2_spin")
+rows = 1
+sort_order = 29
+stack_size = 1
+copy_odds = PackedFloat32Array()
+sound = ExtResource("3_sound")

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="PartData" format=3 uid="uid://xf10xnbd720a"]
+
+[ext_resource type="Script" uid="uid://4uaapd7xala2" path="res://items/part_data.gd" id="1_part"]
+[ext_resource type="Texture2D" uid="uid://b5qwh21darfqn" path="res://graphics/drops/sprocket.png" id="2_tex"]
+[ext_resource type="AudioStream" uid="uid://m0thvvdrl43r" path="res://items/sounds/clink.ogg" id="3_sound"]
+[ext_resource type="Resource" path="res://items/affixes/fire_damage.tres" id="4_fire"]
+[ext_resource type="Resource" path="res://items/affixes/frost_damage.tres" id="5_cold"]
+[ext_resource type="Resource" path="res://items/affixes/lightning_damage.tres" id="6_lightning"]
+[ext_resource type="Script" uid="uid://cggvprob7cdwi" path="res://items/affix_data.gd" id="20_affix"]
+
+[resource]
+script = ExtResource("1_part")
+part = "sprocket"
+inherents = Array[ExtResource("20_affix")]([ExtResource("4_fire"), ExtResource("5_cold"), ExtResource("6_lightning")])
+inherent_min = 3
+inherent_max = 6
+id = &"sprocket"
+display_name = "Sprocket"
+texture = ExtResource("2_tex")
+rows = 1
+sort_order = 33
+stack_size = 1
+copy_odds = null
+light_color = Color(0.35, 0.65, 1, 1)
+sound = ExtResource("3_sound")

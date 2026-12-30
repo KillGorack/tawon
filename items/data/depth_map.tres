@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://d05jjrb6ou6y3"]
+
+[ext_resource type="Script" uid="uid://c21fbygynauhb" path="res://items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" uid="uid://dvilpd25gajc3" path="res://graphics/drops/depth_map.png" id="2_tex"]
+[ext_resource type="Texture2D" uid="uid://b8vajip0li045" path="res://graphics/drops/depth_map_ground.png" id="3_ground"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"depth_map"
+display_name = "Depth Map"
+about = "Open it at home on the Map Table: one world at its depth, then home."
+texture = ExtResource("2_tex")
+ground_texture = ExtResource("3_ground")
+columns = 1
+rows = 1
+sort_order = 34
+stack_size = 1
+sell_price = 15
+copy_odds = null
+opens_map = true
+light_color = Color(0.75, 0.45, 1, 1)

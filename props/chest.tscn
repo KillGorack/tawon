@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://props/stash.tscn" id="1"]
+[ext_resource type="Script" path="res://props/chest.gd" id="2"]
+[ext_resource type="Script" path="res://items/loot_drop.gd" id="3"]
+[ext_resource type="Resource" path="res://items/loot/chest_loot.tres" id="4"]
+
+[node name="Chest" instance=ExtResource("1")]
+script = ExtResource("2")
+
+[node name="Key" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+
+[node name="Light" type="OmniLight3D" parent="Key"]
+light_energy = 1.5
+light_cull_mask = 1048569
+omni_range = 2.5
+
+[node name="LootDrop" type="Node" parent="."]
+script = ExtResource("3")
+loot = ExtResource("4")

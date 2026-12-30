@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="WorldTheme" format=3]
+
+[ext_resource type="Script" path="res://level/world_theme.gd" id="1"]
+[ext_resource type="AudioStream" path="res://audio/ambience/dungeon.ogg" id="ambience"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Ruins"
+mist_color = Color(0.81, 0.74, 0.66, 1)
+barrel_chance = 0.1
+crate_chance = 0.0
+lamp_chance = 0.0
+ambience = ExtResource("ambience")

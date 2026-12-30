@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://3tju0pm8heqp"]
+
+[ext_resource type="Script" uid="uid://c21fbygynauhb" path="res://items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" uid="uid://cxj8niujh22rr" path="res://graphics/drops/coin_bronze.png" id="2_tex"]
+[ext_resource type="AudioStream" uid="uid://deujc1c5hu7ts" path="res://items/sounds/coin.ogg" id="3_sound"]
+[ext_resource type="AudioStream" uid="uid://bum4gpcuoinxa" path="res://items/sounds/coins.ogg" id="4_sounds"]
+[ext_resource type="Texture2D" path="res://graphics/drops/coin_pile_bronze.png" id="5_pile"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"coin_bronze"
+display_name = "Bronze Coin"
+about = "Money, for the shop and No Returns."
+texture = ExtResource("2_tex")
+pile_texture = ExtResource("5_pile")
+rows = 1
+sort_order = 22
+stack_size = 9999
+currency = true
+value = 1
+copy_odds = null
+light_color = Color(1, 0.55, 0.25, 1)
+sound = ExtResource("3_sound")
+sound_many = ExtResource("4_sounds")

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="WorldTheme" format=3]
+
+[ext_resource type="Script" path="res://level/world_theme.gd" id="1"]
+[ext_resource type="AudioStream" path="res://audio/ambience/dungeon.ogg" id="ambience"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Frost Caverns"
+floor_tile = Vector2i(1, 5)
+shore_tile = Vector2i(1, 3)
+wall_tile = Vector2i(1, 10)
+high_wall_tile = Vector2i(1, 8)
+tint = Color(0.78, 0.88, 1, 1)
+mist_color = Color(0.6, 0.78, 1, 1)
+tree_chance = 0.02
+tree_frames = Vector2i(16, 31)
+cone_tile = Vector2i(22, 10)
+cone_chance = 0.015
+barrel_chance = 0.1
+crate_chance = 0.0
+lamp_chance = 0.0
+ambience = ExtResource("ambience")
+card_tint = Color(0.55, 0.85, 1, 1)

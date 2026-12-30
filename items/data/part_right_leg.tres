@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PartData" format=3 uid="uid://bpmeosn3k7yqd"]
+
+[ext_resource type="Script" path="res://items/part_data.gd" id="1_part"]
+[ext_resource type="Texture2D" path="res://graphics/parts/right_leg.png" id="2_spin"]
+[ext_resource type="AudioStream" path="res://items/sounds/clink.ogg" id="3_sound"]
+[ext_resource type="Resource" path="res://items/affixes/dash_distance.tres" id="9_inherent"]
+[ext_resource type="Script" path="res://items/affix_data.gd" id="20_affix"]
+
+[resource]
+script = ExtResource("1_part")
+part = "right_leg"
+inherents = Array[ExtResource("20_affix")]([ExtResource("9_inherent")])
+inherent_min = 0.05
+inherent_max = 0.1
+id = &"part_right_leg"
+display_name = "Right Leg"
+texture = ExtResource("2_spin")
+rows = 1
+sort_order = 31
+stack_size = 1
+copy_odds = PackedFloat32Array()
+sound = ExtResource("3_sound")

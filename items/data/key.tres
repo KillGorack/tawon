@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://dcou2n5b5etvt"]
+
+[ext_resource type="Script" uid="uid://c21fbygynauhb" path="res://items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" uid="uid://o2j7lpk0se5n" path="res://graphics/drops/key.png" id="2_tex"]
+[ext_resource type="AudioStream" uid="uid://bus72i2qf3lio" path="res://items/sounds/ding.ogg" id="3_sound"]
+[ext_resource type="PackedScene" path="res://items/models/key.glb" id="4_model"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"key"
+display_name = "Key"
+about = "Opens a locked chest. One is used each time."
+texture = ExtResource("2_tex")
+model = ExtResource("4_model")
+rows = 1
+sort_order = 11
+sell_price = 5
+opens_locks = true
+copy_odds = null
+light_color = Color(0.3, 1, 0.5, 1)
+sound = ExtResource("3_sound")

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="QuestData" format=3 uid="uid://bf60jmtakgni"]
+
+[ext_resource type="Resource" uid="uid://cf3jw5rs4gfi1" path="res://quests/data/pest_control_iii.tres" id="1_jv52a"]
+[ext_resource type="Script" uid="uid://bpmm1i828kc7g" path="res://quests/kill_goal.gd" id="1_vrqix"]
+[ext_resource type="Script" uid="uid://cls8k1wvc7mqc" path="res://quests/quest_data.gd" id="1_yaa7c"]
+
+[sub_resource type="Resource" id="Resource_htyod"]
+script = ExtResource("1_vrqix")
+monster = "crystal_bug"
+amount = 100
+metadata/_custom_type_script = "uid://bpmm1i828kc7g"
+
+[resource]
+script = ExtResource("1_yaa7c")
+title = "Pest control"
+first_depth = 3
+after = ExtResource("1_jv52a")
+goal = SubResource("Resource_htyod")
+metadata/_custom_type_script = "uid://cls8k1wvc7mqc"

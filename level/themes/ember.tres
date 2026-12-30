@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="WorldTheme" format=3]
+
+[ext_resource type="Script" path="res://level/world_theme.gd" id="1"]
+[ext_resource type="AudioStream" path="res://audio/ambience/dark_cavern.ogg" id="ambience"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Ember Depths"
+floor_tile = Vector2i(1, 4)
+shore_tile = Vector2i(1, 6)
+wall_tile = Vector2i(1, 1)
+high_wall_tile = Vector2i(1, 7)
+tint = Color(1, 0.82, 0.7, 1)
+mist_color = Color(0.95, 0.45, 0.3, 1)
+tree_chance = 0.0
+tree_frames = Vector2i(0, 0)
+cone_tile = Vector2i(22, 7)
+cone_chance = 0.03
+barrel_chance = 0.1
+crate_chance = 0.0
+ambience = ExtResource("ambience")
+card_tint = Color(0.95, 0.22, 0.12, 1)

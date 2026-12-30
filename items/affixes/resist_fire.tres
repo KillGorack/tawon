@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AffixData" format=3 uid="uid://cs5k3kkyv4sbp"]
+
+[ext_resource type="Script" path="res://items/affix_data.gd" id="1_affix"]
+
+[resource]
+script = ExtResource("1_affix")
+stat = &"resist_fire"
+notes = "Less fire damage taken. Type 5 for 5% less (not 0.05). All resistances together stop at 75%. Nothing deals fire damage yet. cap: the most one roll can add, also as a plain number."
+label = "% fire resistance"
+prefix = "Fireproof"
+suffix = "of the Salamander"
+prefix_min = 4.0
+prefix_max = 10.0
+suffix_min = 1.0
+suffix_max = 4.0
+color = Color(1, 0.702, 0.6588, 1)
+cap = 25.0

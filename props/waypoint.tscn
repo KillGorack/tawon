@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://props/waypoint.gd" id="1"]
+[ext_resource type="PackedScene" path="res://props/waypoint.glb" id="2"]
+[ext_resource type="Shader" path="res://props/glyph.gdshader" id="3"]
+[ext_resource type="Texture2D" path="res://props/glyph.png" id="4"]
+
+[sub_resource type="ShaderMaterial" id="glyph"]
+shader = ExtResource("3")
+shader_parameter/glyph = ExtResource("4")
+
+[sub_resource type="PlaneMesh" id="plane"]
+material = SubResource("glyph")
+size = Vector2(1.4, 1.4)
+
+[node name="Waypoint" type="Node3D"]
+script = ExtResource("1")
+middle = 0.1
+
+[node name="Model" parent="." instance=ExtResource("2")]
+
+[node name="stone" parent="Model" index="0"]
+layers = 4
+
+[node name="Glyph" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.09, 0)
+cast_shadow = 0
+mesh = SubResource("plane")
+
+[node name="Light" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+light_energy = 1.5
+light_cull_mask = 4294967291
+omni_range = 3.0
+
+[editable path="Model"]

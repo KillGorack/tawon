@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://cu7icrsnlcedd"]
+
+[ext_resource type="Script" uid="uid://c21fbygynauhb" path="res://items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" uid="uid://dp6crcvq356ik" path="res://graphics/drops/potion_blue_medium.png" id="2_tex"]
+[ext_resource type="AudioStream" uid="uid://b8m07wapaqvbu" path="res://items/sounds/bottle.wav" id="3_sound"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"potion_blue_medium"
+display_name = "Medium Blue Potion"
+texture = ExtResource("2_tex")
+rows = 1
+sort_order = 5
+sell_price = 5
+energy = 100
+copy_odds = null
+light_color = Color(0.3, 0.55, 1, 1)
+sound = ExtResource("3_sound")

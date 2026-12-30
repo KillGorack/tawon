@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AffixData" format=3 uid="uid://cpvn0b6wejjww"]
+
+[ext_resource type="Script" path="res://items/affix_data.gd" id="1_affix"]
+
+[resource]
+script = ExtResource("1_affix")
+stat = &"skills_fire"
+notes = "Levels added to each Fire skill that has at least one point; can go past 10. Flat whole levels. cap: in levels."
+label = "to Fire skills"
+prefix = "Blazing"
+suffix = "of the Inferno"
+prefix_min = 1.0
+prefix_max = 1.0
+suffix_min = 1.0
+suffix_max = 1.0
+color = Color(1, 0.2314, 0.1843, 1)
+cap = 4.0
