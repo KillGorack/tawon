@@ -13,7 +13,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-NORKELP = os.path.join(HERE, "../../norkelp-isometric/_dev/Monsters")
+NORKELP = os.path.expanduser("~/dev/blender/renders/Norkelp/Monsters")
 BUG = os.path.expanduser("~/dev/blender/renders/Rainbow Crystal Bug/buggy_rigged.blend")
 TEXTURE = 512  # px, at most
 FIRST, LAST = 1, 13  # frames of the walk

@@ -15,7 +15,7 @@ from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROPS = os.path.join(HERE, "../props")
-NORKELP = os.path.join(HERE, "../../norkelp-isometric/_dev")
+NORKELP = os.path.expanduser("~/dev/blender/renders/Norkelp")
 RENDERS = os.path.expanduser("~/dev/blender/renders")
 PX = 64  # the 2D game's pixels in a metre
 MAX_SIZE = 512  # px

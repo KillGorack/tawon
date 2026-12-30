@@ -17,7 +17,7 @@ killgorack.com; the source is not. Art and sounds by others, with their licenses
 
 | What | Where it is |
 |---|---|
-| Blender files of the monsters, drops, body parts, most props | `../norkelp-isometric/_dev/` |
+| Blender files of the monsters, drops, body parts, most props | `~/dev/blender/renders/Norkelp/` |
 | Blender files of the tiles, NPC, crystal bug, barrel, crate, computer parts | `~/dev/blender/renders/` |
 | The publish script | `~/dev/godot/_publish_workflows/` |
 | Exported builds | `binaries/`, made again by publishing |

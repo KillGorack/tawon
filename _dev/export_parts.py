@@ -9,7 +9,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FACTORY = os.path.join(HERE, "../../norkelp-isometric/_dev/Characters/Grunch/part_factory.blend")
+FACTORY = os.path.expanduser("~/dev/blender/renders/Norkelp/Characters/Grunch/part_factory.blend")
 SIZE = 0.8  # metres a part's longest side measures
 
 bpy.ops.wm.open_mainfile(filepath=os.path.realpath(FACTORY))

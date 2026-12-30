@@ -12,7 +12,7 @@ from mathutils import Euler, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODELS = os.path.join(HERE, "../items/models")
-DROPS = os.path.join(HERE, "../../norkelp-isometric/_dev/Drops")
+DROPS = os.path.expanduser("~/dev/blender/renders/Norkelp/Drops")
 MAX_FACES = 1200  # an object's: it is a few dozen px tall on screen
 os.makedirs(MODELS, exist_ok=True)
 
