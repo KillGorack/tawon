@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" uid="uid://cls8k1wvc7mqc" path="res://quests/quest_data.gd" id="1_5wx8k"]
 [ext_resource type="Script" uid="uid://bpmm1i828kc7g" path="res://quests/kill_goal.gd" id="1_j6854"]
-[ext_resource type="Resource" uid="uid://bf60jmtakgni" path="res://quests/data/pest_control_ii.tres" id="1_onbo4"]
 [ext_resource type="Resource" uid="uid://dx7qbfxkcwmj5" path="res://items/data/pearl_golden.tres" id="2_onbo4"]
 
 [sub_resource type="Resource" id="Resource_nmbiy"]
@@ -13,16 +12,15 @@ metadata/_custom_type_script = "uid://bpmm1i828kc7g"
 
 [resource]
 script = ExtResource("1_5wx8k")
-title = "Clear the way"
+title = "Clear the Way"
 first_depth = 25
-after = ExtResource("1_onbo4")
 goal = SubResource("Resource_nmbiy")
-offer = "\"Oh, thank goodness! I've been stuck at this depth for ages!
+offer = "Oh, thank goodness! I've been stuck at this depth for ages!
 ---
 Those blasted mechanical tanks have been guarding the exits to these sectors, and I haven't got the firepower to push past them. Every time I think I've found a way through, one of those metal monsters comes lumbering out of nowhere.
 ---
 Please, kind sir, if you could clear them out of the next few levels, you'd be doing me a tremendous favor. I can't promise you a fortune, but the reward should be pretty decent. At least, decent enough to make it worth your trouble!"
-underway = "Ranged attacks, they're brutal, and that armor.. thick."
+underway = "Ranged attacks, they're brutal, and that armor... thick."
 done = "Going home to see the family, thanks again!"
 item = ExtResource("2_onbo4")
 item_amount = 10

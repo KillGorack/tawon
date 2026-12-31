@@ -34,14 +34,14 @@ to export a model again.
 | `globals/` | Stats, inventory, characters, quests, controls, music, the Discord status |
 | `tiles/` | The blocks (`blocks.glb`), the trees, and a material per texture in `materials/` |
 | `character/` | Grunch. `body.gd` colours the worn parts, `walker.gd` is shared with the monsters |
-| `monsters/` | The spider, scorpion, crystal bug and tank, their grades and skins, `difficulty_ramp.tres` (how depths get harder) |
+| `monsters/` | The spider, scorpion, crystal bug and tank, the boss Insolitus (in an arena below every 25th depth), their grades and skins, `difficulty_ramp.tres` (how depths get harder) |
 | `npcs/` | Ned, who gives quests in the stitched worlds and pays for them at home, and the gear over his head (`quest_marker.gd`) |
 | `quests/` | `data/` holds one file per quest, `items/` the things only quests ask for; both filled in through the Inspector. `kill_goal.gd` and `collect_goal.gd` are the kinds of goal |
-| `combat/` | The shots, waves, lightning, fireball, explosion and the buffs' mark on the floor. `puff.gd` has every attack's particles and their colours, `floor_mark.gd` the burns they leave |
+| `combat/` | The shots, waves, lightning, fireball, explosion and the buffs' mark on the floor. `puff.gd` has every attack's particles and their colours, `floor_mark.gd` the burns they leave, `strike_mark.gd` the warning before a boss's lightning |
 | `items/`, `skills/`, `weapons/`, `buffs/` | One `.tres` per item, skill, attack and buff, as in the 2D game |
 | `props/` | The chests, waypoint, hearth, barrels, crates and lamp posts (how many: `level/themes/`) |
 | `ui/`, `graphics/`, `audio/` | The interface, its pictures, music and sounds |
-| `_dev/` | Export scripts, and this project's own `grunch.blend` (Norkelp's, turned 5° to face straight ahead) |
+| `_dev/` | Export scripts, the affix table for the site, and this project's own `grunch.blend` (Norkelp's, turned 5° to face straight ahead) |
 
 Numbers in stats and `.tres` files stay in the 2D game's pixels: 64 px there is 1 metre here (`World.PX`).
 A tile keeps the coordinates it has in the 2D game's atlas: (column = shape, row = materials).
@@ -58,9 +58,10 @@ Ned offers the next quest while others are still under way, in the order of the 
 
 ## Publishing
 
-**Project > Tools** in the editor has four entries, and each asks first:
+**Project > Tools** in the editor has five entries, and each asks first:
 
 - **Publish to itch...** and **Publish to killgorack.com...** export the Linux and Windows builds into `binaries/` and replace the ones there.
+- **Push affixes to killgorack.com...** replaces the site's Norkelp Affixes table: each prefix, suffix and Bespoke stat, its lowest and highest roll, and the item level that reaches the highest. Edit the numbers in Godot, not on the site: a push overwrites them there.
 - **Clear all game data...** deletes this computer's characters, home chest and shop. The audio and key settings stay.
 - **Reset all quests...** lets every character do every quest again; nothing else changes. Close the game first.
 

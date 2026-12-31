@@ -1,7 +1,7 @@
 class_name WorldLayout
 extends RefCounted
 ## The plan of a world: which cells are floor, water, wall, tree or cone, what else stands on them, where the player starts and where the waypoint is.
-## Only cells, nothing drawn (world.gd builds it). random() makes one from a seed; the rules and the order of the random
+## Only cells, nothing drawn (world.gd builds it). random() makes one from a seed, arena() a boss's; the rules and the order of the random
 ## rolls are the 2D game's, so a seed gives the same map there. home() makes the player's own (HomeLayout).
 
 enum Layout {
@@ -28,6 +28,15 @@ const WATER_BELOW := -0.35
 const WALL_ABOVE := 0.3
 const CRYSTAL_ABOVE := 0.5
 
+# Insolitus's arena
+const ARENA_HEX := Vector2i(1, 0)
+const ARENA_STEEL := Vector2i(1, 18)
+const ARENA_FLOOR := Vector2i(1, 17)
+const ARENA_RIM := Vector2i(1, 6)
+const ARENA_WALL := Vector2i(1, 17)
+const ARENA_PILLAR := Vector2i(2, 18)
+const ARENA_PILLAR_TOP := Vector2i(2, 10)
+
 var size: Vector2i
 var theme: WorldTheme
 var layout: Layout
@@ -37,7 +46,7 @@ var walls := levels[0]  # standing on the floor (walls and cones)
 var upper := levels[1]  # a second block up
 var trees := {}   # cell -> frame of the 2D tree sheet (WorldTheme.tree_frames)
 var lamps: Array[Vector2i] = []
-var chests := {}   # cell -> {locked, toward: the cell it opens to, from it}
+var chests := {}   # cell -> {locked, toward: the cell it opens to, from it, sealed: Insolitus's, until he is dead}
 var barrels := {}  # cell -> which of its turns (BARREL_TURNS)
 var crates := {}   # cell -> which of its turns (CRATE_TURNS)
 var start := Vector2i.ZERO
@@ -83,6 +92,49 @@ static func home() -> WorldLayout:
 	plan.reach = plan._walk_distances(plan.start)
 	return plan
 
+## Insolitus's: a round floor `across` cells wide, like a dish in a laboratory. Hex pavers in a steel ring in the middle,
+## six pillars to hide behind, water round the rim, and walls that step up behind it (none toward the camera, to see over).
+## The start is at the bottom of the screen, the waypoint and behind it his chest at the top
+static func arena(across: int, world_theme: WorldTheme) -> WorldLayout:
+	var plan := WorldLayout.new(Vector2i.ONE * (across + 10), world_theme)
+	plan.layout = Layout.WIDE_PATH  # its light: dim enough for the lamps to show
+	var middle := plan.size / 2
+	var edge := across / 2.0
+	for x in plan.size.x:
+		for y in plan.size.y:
+			var cell := Vector2i(x, y)
+			var out := cell.distance_to(middle)
+			if out < edge:
+				plan.ground[cell] = ARENA_HEX if out < 2.5 else (ARENA_STEEL if out < 3.5 else (ARENA_FLOOR if out < edge - 1.5 else ARENA_RIM))
+				plan._open_cells.append(cell)
+			elif out < edge + 1.5:
+				plan.ground[cell] = Tiles.WATER
+			else:
+				plan.ground[cell] = ARENA_FLOOR
+				var steps := 0 if x + y > middle.x + middle.y else mini(1 + int(out - edge - 1.5), 4)
+				for level in steps:
+					plan.levels[level][cell] = ARENA_WALL
+	plan._setup_grid()
+	for i in 6:
+		var angle := deg_to_rad(15 + 60 * i)  # none on the way from the start to the waypoint
+		var pillar := middle + Vector2i((Vector2.from_angle(angle) * edge * 0.62).round())
+		for level in 3:
+			plan.levels[level][pillar] = ARENA_PILLAR if level < 2 else ARENA_PILLAR_TOP
+		for cell in plan._neighbours(pillar):
+			plan.ground[cell] = ARENA_STEEL
+		plan.block_cell(pillar)
+		plan.lamps.append(middle + Vector2i((Vector2.from_angle(angle) * (edge - 1.0)).round()))
+		if i % 2 == 0:
+			plan.barrels[middle + Vector2i((Vector2.from_angle(angle + 0.4) * (edge - 1.5)).round())] = i
+	plan.chests[middle - Vector2i.ONE * 6] = {locked = false, toward = Vector2i.ONE, sealed = true}
+	var behind: Array[Vector2i] = [middle - Vector2i(7, 7), middle - Vector2i(7, 6), middle - Vector2i(6, 7)]  # his chest: its loot lands in front
+	for cell in plan.lamps + plan.barrels.keys() + plan.chests.keys() + behind:
+		plan.block_cell(cell)
+	plan.start = middle + Vector2i.ONE * 5
+	plan.portal = middle - Vector2i.ONE * 4
+	plan.reach = plan._walk_distances(plan.start)
+	return plan
+
 ## The cells without floor that touch it
 func edge() -> Array[Vector2i]:
 	var cells := {}
@@ -124,7 +176,7 @@ func _roll(world_seed: int, forced: int) -> void:
 	for cell in _take_spots(spots, CHEST_CHANCE):
 		var locked := rng.randf() < LOCKED_CHANCE
 		_grid.set_point_solid(cell, true)
-		chests[cell] = {locked = locked, toward = _open_side(cell)}
+		chests[cell] = {locked = locked, toward = _open_side(cell), sealed = false}
 	_place_against_walls(barrels, spots, theme.barrel_chance, BARREL_TURNS)
 	_place_against_walls(crates, spots, theme.crate_chance, CRATE_TURNS)
 	start = _cell_nearest(start, _largest_area().keys())

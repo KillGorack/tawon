@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="MonsterGrade" format=3]
+
+[ext_resource type="Script" path="res://monsters/monster_grade.gd" id="1_grade"]
+
+[resource]
+script = ExtResource("1_grade")
+display_name = "Insolitus"
+name_color = Color(1, 0.22, 0.18, 1)
+name_glows = true
+health = 120.0
+damage = 4.0
+life_steal = 0.1
+xp = 20
+loot_rolls = 10
+part_chance = 1.0
+item_level_bonus = 10
+procured_chance = 0.1
+hit_stun = 0.0

@@ -24,6 +24,7 @@ core_stat = &"max_life"
 core_value = 10.0
 id = &"gem_ruby"
 display_name = "Ruby"
+min_depth = 10
 texture = SubResource("Icon")
 ground_texture = SubResource("Ground")
 columns = 1

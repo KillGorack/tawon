@@ -4,8 +4,8 @@ extends Node
 ## each depth down adds monsters.
 ## A Waypin takes the player home (the home chest); the world they left is kept, frozen,
 ## and the home portal brings them back to it exactly as it was. Esc only closes what is open. K opens the skill window. Keys 1-5 use the items on the belt.
-## Left click on a monster, right click or Shift+click fires the selected attack (the plain Shot, or a learned one like Cold Snap); the mouse
-## wheel, Tab or a click on its square switch attacks. E casts Frost Aegis once learned. Attacks and
+## Left click on a monster, right click or Shift+click fires the selected attack (the plain Shot, or a learned one like Cold Snap); Tab
+## or a click on its square switches attacks, and the mouse wheel zooms. E casts Frost Aegis once learned. Attacks and
 ## abilities may cost energy, which refills over time. XP comes from kills, chests and new depths.
 
 @export var themes: Array[WorldTheme] = []  # cycled by depth: theme_for_depth()
@@ -26,6 +26,9 @@ const SKINS_DIR := "res://monsters/skins/"
 const NORMAL_GRADE: MonsterGrade = preload("res://monsters/grades/normal.tres")
 const BOSS_GRADE: MonsterGrade = preload("res://monsters/grades/boss.tres")
 const HEARTH_SECONDS := 3.0  # by the hearth at home, from no life to full
+# Insolitus waits in an arena on the way down from every ARENA_EVERY-th depth. It is no depth of its own: he is as strong
+# as the one above it
+const ARENA_EVERY := 25
 # Tanks: from FIRST_TANK_DEPTH, TANK_WORLD_CHANCE of worlds have one guarding the waypoint down;
 # TANK_HEALTH monsters' worth of health
 const FIRST_TANK_DEPTH := 10
@@ -54,6 +57,7 @@ var _potion_ready_ms := {}   # &"life" / &"energy" -> when that kind of potion w
 var coins_this_world := 0
 var at_home := false
 var _rebuild_away := false  # the stitched path's world is built again on the way out of home: after a map, or a depth picked
+var _in_arena := false  # `away` is Insolitus's arena, below the path's depth
 var _map_theme: WorldTheme  # the Depth Map being played's theme (null: the depth's own)
 var _map_layout := -1  # and its world.gd Layout (-1: the seed's own)
 var _builder: HomeBuilder  # while it is open
@@ -124,11 +128,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		world.close_stash()
 		ui.hide_inventory()
 	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-		cycle_attack(1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
+		world.zoom_by(1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+	elif event.is_action_pressed(&"reset_zoom"):
+		world.reset_zoom()
 	elif event.is_action_pressed(&"change_buff"):  # before cycle_attack: Shift+Tab is a Tab too
 		cycle_buff()
 	elif event.is_action_pressed(&"cycle_attack"):
-		cycle_attack(1)
+		cycle_attack()
 	elif event.is_action_pressed(&"leave"):
 		world.close_stash()
 		ui.hide_inventory()
@@ -249,8 +255,20 @@ func _travel(step: int) -> void:
 		energy = Stats.value(&"max_energy")
 		_show_life()
 		return
+	if not _in_arena and Stats.depth % ARENA_EVERY == 0:
+		_build_arena()
+		return
 	Stats.change_depth(step)
 	_build(Stats.seed_for(Stats.depth))
+
+func _build_arena() -> void:
+	_in_arena = true
+	var ramp := DifficultyRamp.current()
+	var world_theme := theme_for_depth(Stats.depth)
+	away.generate_arena(ramp.health(Stats.depth), ramp.speed(Stats.depth), world_theme)
+	_show_place(world_theme)
+	ui.minimap.show_world(away)
+	_update_sound()
 
 func _end_map() -> void:
 	Stats.map_depth = 0
@@ -260,7 +278,7 @@ func _end_map() -> void:
 
 # The minimap's corners: the world's name ("Ruins", or "Ember Depths Map" in a map) and its depth
 func _show_place(world_theme: WorldTheme) -> void:
-	ui.show_hud(world_theme.display_name + (" Map" if Stats.map_depth > 0 else ""), "Depth %d" % Stats.world_depth())
+	ui.show_hud(world_theme.display_name + (" Map" if Stats.map_depth > 0 else ""), ("Below depth %d" if _in_arena else "Depth %d") % Stats.world_depth())
 
 # The Map Table's Open: its map is spent, and that depth's world is played; it ends at home
 func _open_map() -> void:
@@ -279,6 +297,7 @@ func _open_map() -> void:
 		_build(rolls.seed))  # its own world, the same for its copies
 
 func _build(world_seed: int) -> void:
+	_in_arena = false
 	var depth := Stats.world_depth()
 	@warning_ignore("integer_division")
 	var monsters := {
@@ -424,6 +443,8 @@ func _on_player_bitten(from: Vector3, attacker, elements: Array) -> void:
 	for element in elements if not elements.is_empty() else [&"physical"]:
 		through += Stats.damage_taken(element) / maxi(elements.size(), 1)
 	var damage := DifficultyRamp.current().damage(Stats.world_depth()) * through * MapMod.product(Stats.map_mods, &"monster_damage")
+	if is_instance_valid(attacker) and attacker is Monster:
+		damage *= attacker.grade.damage
 	if world.player.has_buff(&"frost_aegis"):
 		damage *= 1.0 - _reduction(&"frost_aegis")
 	if world.player.has_buff(&"riposte"):  # takes some away, and arcs lightning back at the attacker
@@ -571,11 +592,11 @@ func _learned_attacks() -> Array:
 func _shot() -> int:
 	return Stats.weapons.find_custom(func(w): return w.id == &"")
 
-# Next / previous learned attack (saved, so it is still selected next time)
-func cycle_attack(step: int) -> void:
+# The next learned attack (saved, so it is still selected next time)
+func cycle_attack() -> void:
 	var learned := _learned_attacks()
 	var at := learned.find(_attack)
-	Stats.select_attack(Stats.weapons[learned[posmod(at + step, learned.size())]].id)  # -> _check_attack
+	Stats.select_attack(Stats.weapons[learned[(at + 1) % learned.size()]].id)  # -> _check_attack
 
 # The saved attack, or the first one learned if it is no longer one Tab offers (after a reset, or the
 # saved Shot once a skill attack is learned)

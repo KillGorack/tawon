@@ -8,6 +8,7 @@
 script = ExtResource("1_item")
 id = &"depth_map"
 display_name = "Depth Map"
+min_depth = 25
 about = "Open it at home on the Map Table: one world at its depth, then home."
 texture = ExtResource("2_tex")
 ground_texture = ExtResource("3_ground")

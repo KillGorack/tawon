@@ -13,6 +13,7 @@ extends Resource
 @export var columns := 16
 @export var rows := 8
 @export var row := 0
+@export_range(1, 1000) var min_depth := 1  # nothing drops it shallower than this (LootEntry.chance_at)
 @export var sort_order := 0  # position in the home chest, lowest first
 @export var stack_size := 50  # most in one belt or belly slot
 @export var currency := false  # coins: money (value), counted as coins found in a world

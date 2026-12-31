@@ -8,6 +8,7 @@
 script = ExtResource("1_item")
 id = &"reroll_die"
 display_name = "Reroll Die"
+min_depth = 25
 about = "Drop it on a body part to reroll its stats, or on a Depth Map to reroll its modifiers.
 1 in 20 chance the part shatters."
 texture = ExtResource("2_tex")

@@ -20,6 +20,7 @@ head_stat = &"skill_lightning_genius"
 head_value = 1.0
 id = &"gem_citrine"
 display_name = "Citrine"
+min_depth = 10
 texture = SubResource("Icon")
 ground_texture = SubResource("Ground")
 columns = 1

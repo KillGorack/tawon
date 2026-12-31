@@ -18,6 +18,7 @@ core_stat = &"resist_all"
 core_value = 15.0
 id = &"gem_diamond"
 display_name = "Diamond"
+min_depth = 10
 texture = SubResource("Icon")
 ground_texture = SubResource("Ground")
 columns = 1

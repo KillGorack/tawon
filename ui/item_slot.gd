@@ -20,8 +20,9 @@ var rolls := {}  # a body part's (Inventory.Stack.rolls)
 func _make_custom_tooltip(_for_text: String) -> Object:
 	return make_card()
 
-# Its popup card; with_picture false: lines only, no picture or Depth Map's card (beside its slot in Scratch)
-func make_card(with_picture := true) -> Control:
+# Its popup card; with_picture false: lines only, no picture or Depth Map's card (beside its slot in Scratch);
+# with_ranges: what each rolled stat could have been, at the end of its line (Scratch)
+func make_card(with_picture := true, with_ranges := false) -> Control:
 	if item.opens_map and with_picture:  # a Depth Map: its card
 		return MapCard.make(rolls)
 	var card := PanelContainer.new()
@@ -97,11 +98,15 @@ func make_card(with_picture := true) -> Control:
 	elif Inventory.is_shattered(rolls):
 		lines.add_child(_line("Shattered: no stats", &"Label"))
 	var stats := Inventory.roll_lines(rolls)
+	var ranges := Inventory.roll_ranges(item as PartData, rolls) if with_ranges and item is PartData else PackedStringArray()
 	for i in stats.size():
 		var stat_line := _line(stats[i], &"Label")
 		if rolls.has("inherent") and i == stats.size() - 1:  # the inherent stat, last, in its grade colour
 			stat_line.add_theme_color_override("font_color", grade_color)
-		lines.add_child(stat_line)
+		if ranges.is_empty():
+			lines.add_child(stat_line)
+		else:
+			lines.add_child(_with_range(stat_line, ranges[i]))
 	if procured and procured.about != "":
 		lines.add_child(_line(procured.about, &"SkillText"))
 	if item is PartData and PartData.SOCKETS.has(item.part) and not Inventory.is_shattered(rolls):
@@ -119,6 +124,19 @@ func make_card(with_picture := true) -> Control:
 		var price := Inventory.sell_price_at(where, key)
 		lines.add_child(_line(("Sells for %d coin%s" % [price, "" if price == 1 else "s"]) if price > 0 else "The shop won't buy this", &"SkillText"))
 	return card
+
+# A stat's line with its range, dimmer, at the right edge
+func _with_range(stat_line: Label, range_text: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	stat_line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stat_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stat_line.custom_minimum_size.x = 0.0
+	row.add_child(stat_line)
+	var range_line := _line(range_text, &"Label")
+	range_line.add_theme_color_override("font_color", range_line.get_theme_color(&"font_color", &"SkillText"))
+	row.add_child(range_line)
+	return row
 
 func _line(line_text: String, style: StringName) -> Label:
 	var label := Label.new()

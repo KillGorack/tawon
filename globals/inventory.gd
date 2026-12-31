@@ -242,6 +242,24 @@ func part_stats(rolls: Dictionary) -> Array:
 			list.append([rolls[key], rolls[key + "_value"]])
 	return list
 
+# What each of those stats could have rolled on this part, at its item level and grade ("14 to 35"), in the same
+# order; none for a Procured part (its stats are set)
+func roll_ranges(part: PartData, rolls: Dictionary) -> PackedStringArray:
+	var ranges := PackedStringArray()
+	if procured(rolls):
+		return ranges
+	for key in ["prefix", "suffix", "inherent"]:
+		if rolls.has(key):
+			var affix: AffixData = _affixes[rolls[key]]
+			var ends := []
+			for end in ["_min", "_max"]:
+				ends.append(snappedf(part.get(key + end), affix.step) if key == "inherent" \
+					else _held(part, affix, affix.grown(affix.get(key + end), rolls.level, _boost(rolls))))
+			if absf(ends[0]) > absf(ends[1]):  # one that lowers its stat: -30% is the best
+				ends.reverse()
+			ranges.append(affix.range_text(ends[0], ends[1]))
+	return ranges
+
 # A new body part's grade and stats, each rolled in its range and grown by its item level (the depth
 # it was found at, more from a big monster: MonsterGrade.item_level_bonus)
 # (a reroll passes the part's grade, to keep it)
@@ -301,9 +319,12 @@ func _roll_line(rolls: Dictionary, part: PartData, line: String) -> void:
 	var other: String = "suffix" if line == "prefix" else "prefix"
 	var stats := _affixes.keys().filter(func(stat): return not _affixes[stat].inherent_only \
 		and stat != rolls.get(other) and (line == "prefix" or _affixes[stat].suffix != ""))
-	var boost := BESPOKE_BOOST if rolls.grade == BESPOKE else 1.0
 	rolls[line] = _pick_affix(stats)
-	rolls[line + "_value"] = _part_roll(part, rolls[line], line == "prefix", rolls.level, boost)
+	rolls[line + "_value"] = _part_roll(part, rolls[line], line == "prefix", rolls.level, _boost(rolls))
+
+# How much bigger its grade rolls a prefix or suffix
+func _boost(rolls: Dictionary) -> float:
+	return BESPOKE_BOOST if rolls.grade == BESPOKE else 1.0
 
 # One of these affix stats at random, by their weights
 func _pick_affix(stats: Array) -> StringName:
@@ -314,10 +335,13 @@ func _pick_affix(stats: Array) -> StringName:
 			return stat
 	return stats[-1]
 
-# An affix's roll on this part: on a cogpiece or sprocket held to its jewellery_cap, if it has one
+# An affix's roll on this part
 func _part_roll(part: PartData, stat: StringName, as_prefix: bool, level: int, boost: float) -> float:
 	var affix: AffixData = _affixes[stat]
-	var value := affix.roll(as_prefix, level, boost)
+	return _held(part, affix, affix.roll(as_prefix, level, boost))
+
+# On a cogpiece or sprocket a roll is held to its affix's jewellery_cap, if it has one
+func _held(part: PartData, affix: AffixData, value: float) -> float:
 	if affix.jewellery_cap > 0.0 and part.part in PartData.JEWELLERY:
 		value = clampf(value, -affix.jewellery_cap, affix.jewellery_cap)
 	return value

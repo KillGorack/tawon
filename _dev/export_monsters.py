@@ -1,9 +1,9 @@
 """Exports the monsters, each from its own .blend, to monsters/. Never saves a .blend.
 
 Run from the project folder:  blender -b -P _dev/export_monsters.py
-(add  -- scorpion  for one of them: spider, scorpion, crystal_bug, tank)
+(add  -- scorpion  for one of them: spider, scorpion, crystal_bug, insolitus, tank)
 
-The walkers become one mesh on their bones with the clip `walk`. The tank is two pieces: `hull`, and `turret` (with its
+The walkers become one mesh on their bones with the clip `walk` (insolitus: `idle` and `strike` too). The tank is two pieces: `hull`, and `turret` (with its
 barrel) on its own pivot, so the game can turn it. All face -Y here, +Z in Godot, standing on the floor.
 """
 import math
@@ -20,10 +20,13 @@ FIRST, LAST = 1, 13  # frames of the walk
 
 # scale: its size in the 2D game: metres its sprite's frame is across, by the units its camera saw in it
 # turn: degrees from the way it faces in its .blend to -Y; detail: share of the triangles kept in pieces over 300 points
+# clips: {its name in the game: (its action's name, its last frame)}, if it has more than the walk; centred: its rig already stands on the floor, its middle on the origin
 WALKERS = {
     "spider": dict(blend=NORKELP + "/Spider/spider.blend", rig="Armature", scale=0.2456, turn=0, detail=0.25),
     "scorpion": dict(blend=NORKELP + "/Scorpion/scorpion_rigged.blend", rig="ScorpionRig", scale=2 / 11.4, turn=180, detail=0.3),
     "crystal_bug": dict(blend=BUG, rig="BugRig", scale=2 / 23.6, turn=180, detail=1.0),
+    "insolitus": dict(blend=NORKELP + "/Insolitus/insolitus_rigged.blend", rig="InsolitusRig", scale=0.42, turn=0, detail=0.12,
+                      clips={"walk-loop": ("Walk", 73), "idle-loop": ("Idle", 73), "strike": ("Strike", 42)}, centred=True),
 }
 TANK_SCALE = 0.268
 TANK_TURN = -90
@@ -70,6 +73,21 @@ def crystal_bug(meshes):
                 layer.data[loop.index].uv = [(p[i] - low[i]) / size[i] for i in (0, 1)]
 
 
+def insolitus(meshes):
+    for obj in meshes:  # grey until he has materials of his own
+        if not any(slot.material for slot in obj.material_slots):
+            grey = bpy.data.materials.get("Grey") or bpy.data.materials.new("Grey")
+            grey.use_nodes = True
+            plain("Grey", (0.3, 0.3, 0.32), 0.45)
+            obj.data.materials.clear()
+            obj.data.materials.append(grey)
+        if obj.name == "Icosphere":  # his head: materials of its own, called Head, that the game can light up (insolitus.gd)
+            for slot in obj.material_slots:
+                if slot.material:
+                    slot.material = slot.material.copy()
+                    slot.material.name = "Head"
+
+
 def save(objects, name):
     bpy.ops.object.select_all(action="DESELECT")
     for obj in objects:
@@ -98,16 +116,18 @@ def join(objects, name):
     return obj
 
 
-def export_walker(name, blend, rig, scale, turn, detail):
+def export_walker(name, blend, rig, scale, turn, detail, clips=None, centred=False):
     bpy.ops.wm.open_mainfile(filepath=os.path.realpath(blend))
     scene = bpy.context.scene
     rig = bpy.data.objects[rig]
     meshes = [o for o in bpy.data.objects if o.type == "MESH" and o.parent == rig]
     globals()[name](meshes)
+    clips = clips or {"walk-loop": (rig.animation_data.action.name, LAST)}
+    last = clips["walk-loop"][1]
 
     # Where it stands: lowest point of the walk on the floor, middle of its reach at the origin
     low, spots = 1e9, []
-    for frame in range(FIRST, LAST + 1):
+    for frame in range(FIRST, last + 1):
         scene.frame_set(frame)
         for obj in meshes:
             for corner in obj.bound_box:
@@ -115,6 +135,8 @@ def export_walker(name, blend, rig, scale, turn, detail):
                 low = min(low, p.z)
                 spots.append(p)
     mid = [(min(p[i] for p in spots) + max(p[i] for p in spots)) / 2 for i in (0, 1)]
+    if centred:
+        low, mid = (rig.matrix_world @ rig.data.bones["root"].head_local).z, (0, 0)
 
     # One skinned mesh: every piece follows its bone completely
     rig.data.pose_position = "REST"
@@ -135,31 +157,33 @@ def export_walker(name, blend, rig, scale, turn, detail):
     body.modifiers.new("rig", "ARMATURE").object = rig
     rig.data.pose_position = "POSE"
 
-    # The walk as it looks (feet that follow a control included), its first frame again at the end so it loops
-    source = rig.animation_data.action
-    poses = []
-    for frame in list(range(FIRST, LAST + (1 if name == "spider" else 0))) + [FIRST]:
-        scene.frame_set(frame)
-        poses.append({b.name: b.matrix.copy() for b in rig.pose.bones})
+    # The clips as they look (feet that follow a control included); one that loops has its first frame again at the end
+    looks = {}
+    for clip, (action, end) in clips.items():
+        rig.animation_data.action = bpy.data.actions[action]
+        frames = list(range(FIRST, end + (1 if name == "spider" else 0))) + [FIRST] if clip.endswith("-loop") else range(FIRST, end + 1)
+        looks[clip] = []
+        for frame in frames:
+            scene.frame_set(frame)
+            looks[clip].append({b.name: b.matrix.copy() for b in rig.pose.bones})
     for bone in rig.pose.bones:
         for constraint in list(bone.constraints):
             bone.constraints.remove(constraint)
-    walk = bpy.data.actions.new("walk-loop")
-    rig.animation_data.action = walk
-    for i, pose in enumerate(poses):
-        for bone in rig.pose.bones:  # parents first
-            bone.rotation_mode = "QUATERNION"
-            if bone.parent:
-                bone.matrix_basis = bone.bone.convert_local_to_pose(
-                    pose[bone.name], bone.bone.matrix_local, parent_matrix=pose[bone.parent.name],
-                    parent_matrix_local=bone.parent.bone.matrix_local, invert=True)
-            else:
-                bone.matrix_basis = bone.bone.convert_local_to_pose(pose[bone.name], bone.bone.matrix_local, invert=True)
-            for channel in ("location", "rotation_quaternion", "scale"):
-                bone.keyframe_insert(channel, frame=i + 1)
     for action in list(bpy.data.actions):
-        if action != walk:
-            bpy.data.actions.remove(action)
+        bpy.data.actions.remove(action)
+    for clip, poses in looks.items():
+        rig.animation_data.action = bpy.data.actions.new(clip)
+        for i, pose in enumerate(poses):
+            for bone in rig.pose.bones:  # parents first
+                bone.rotation_mode = "QUATERNION"
+                if bone.parent:
+                    bone.matrix_basis = bone.bone.convert_local_to_pose(
+                        pose[bone.name], bone.bone.matrix_local, parent_matrix=pose[bone.parent.name],
+                        parent_matrix_local=bone.parent.bone.matrix_local, invert=True)
+                else:
+                    bone.matrix_basis = bone.bone.convert_local_to_pose(pose[bone.name], bone.bone.matrix_local, invert=True)
+                for channel in ("location", "rotation_quaternion", "scale"):
+                    bone.keyframe_insert(channel, frame=i + 1)
 
     holder = bpy.data.objects.new(name + "_holder", None)
     scene.collection.objects.link(holder)

@@ -118,42 +118,36 @@ chance = 0.015
 script = ExtResource("2_entry")
 item = ExtResource("30_potion_red_medium")
 chance = 0.2
-first_depth = 25
 full_depth = 90
 
 [sub_resource type="Resource" id="Entry_potion_pink_medium"]
 script = ExtResource("2_entry")
 item = ExtResource("90_potion_pink_medium")
 chance = 0.1
-first_depth = 25
 full_depth = 90
 
 [sub_resource type="Resource" id="Entry_potion_blue_medium"]
 script = ExtResource("2_entry")
 item = ExtResource("30_potion_blue_medium")
 chance = 0.15
-first_depth = 25
 full_depth = 90
 
 [sub_resource type="Resource" id="Entry_potion_red_mega"]
 script = ExtResource("2_entry")
 item = ExtResource("30_potion_red_mega")
 chance = 0.1
-first_depth = 75
 full_depth = 150
 
 [sub_resource type="Resource" id="Entry_potion_pink_mega"]
 script = ExtResource("2_entry")
 item = ExtResource("90_potion_pink_mega")
 chance = 0.05
-first_depth = 75
 full_depth = 150
 
 [sub_resource type="Resource" id="Entry_potion_blue_mega"]
 script = ExtResource("2_entry")
 item = ExtResource("30_potion_blue_mega")
 chance = 0.08
-first_depth = 75
 full_depth = 150
 
 [sub_resource type="Resource" id="Entry_key"]

@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://monsters/insolitus.gd" id="1"]
+[ext_resource type="PackedScene" path="res://monsters/insolitus.glb" id="2"]
+[ext_resource type="Script" path="res://ui/health_bar.gd" id="3"]
+[ext_resource type="Script" path="res://items/loot_drop.gd" id="4"]
+[ext_resource type="Resource" path="res://items/loot/monster_loot.tres" id="5"]
+
+[sub_resource type="CylinderShape3D" id="shape"]
+radius = 0.7
+height = 2.0
+
+[node name="Insolitus" type="CharacterBody3D" groups=["monsters", "targets"]]
+collision_layer = 2
+script = ExtResource("1")
+display_name = "Insolitus"
+middle = 1.0
+seen = AABB(-2.5, 0, -2.5, 5, 3, 5)
+radius = 1.0
+speed = 1.1
+turn_rate = 2.0
+
+[node name="Model" parent="." instance=ExtResource("2")]
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("shape")
+
+[node name="HealthBar" type="Node2D" parent="."]
+script = ExtResource("3")
+height = 2.9
+
+[node name="LootDrop" type="Node" parent="."]
+script = ExtResource("4")
+loot = ExtResource("5")

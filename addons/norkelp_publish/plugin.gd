@@ -1,16 +1,18 @@
 @tool
 extends EditorPlugin
-## Four entries in Project > Tools; each asks first:
+## Five entries in Project > Tools; each asks first:
 ## - Publish to itch, Publish to killgorack.com: run ~/dev/godot/_publish_workflows/publish_game.py --game norkelp (export
 ##   both builds, then replace the ones there) and print its output in the Output panel. It exports through a second,
 ##   headless Godot, which takes a minute or two; it runs on a thread, so the editor stays usable meanwhile.
+## - Push affixes to killgorack.com: runs push_affixes.py there, which replaces the site's table of what each affix can roll.
 ## - Clear all game data: deletes the game's saves (characters, the shared chest) so the next Play starts fresh; the
 ##   audio and key settings stay.
 ## - Reset all quests: deletes only the quest progress (Quests) of every character.
 
-const SCRIPT_REL := "dev/godot/_publish_workflows/publish_game.py"
+const SCRIPTS_REL := "dev/godot/_publish_workflows/"
 const ITCH_ITEM := "Publish to itch..."
 const SITE_ITEM := "Publish to killgorack.com..."
+const AFFIXES_ITEM := "Push affixes to killgorack.com..."
 const WIPE_ITEM := "Clear all game data..."
 const QUESTS_ITEM := "Reset all quests..."
 # In user:// and kept by the wipe: settings, logs and the engine's caches; everything else goes
@@ -26,10 +28,12 @@ func _enter_tree() -> void:
 	_confirm = ConfirmationDialog.new()
 	_confirm.confirmed.connect(_on_confirmed)
 	EditorInterface.get_base_control().add_child(_confirm)
-	add_tool_menu_item(ITCH_ITEM, _ask.bind(_start.bind(PackedStringArray(["--itch-push"])),
+	add_tool_menu_item(ITCH_ITEM, _ask.bind(_start.bind("publish_game.py", PackedStringArray(["--game", "norkelp", "--itch-push"])),
 		"Export both builds and push them to killgorack.itch.io/the-absolute-wonder-of-norkelp (linux and windows channels) with butler?\n\nThey replace the builds there now."))
-	add_tool_menu_item(SITE_ITEM, _ask.bind(_start.bind(PackedStringArray(["--profile", "live", "--go"])),
+	add_tool_menu_item(SITE_ITEM, _ask.bind(_start.bind("publish_game.py", PackedStringArray(["--game", "norkelp", "--profile", "live", "--go"])),
 		"Export both builds, upload them, and DELETE every other file of the Norkelp downloads part on the LIVE site (killgorack.com)?\n\nThere is no backup."))
+	add_tool_menu_item(AFFIXES_ITEM, _ask.bind(_start.bind("push_affixes.py", PackedStringArray(["--profile", "live", "--go"])),
+		"Replace the Norkelp Affixes table on killgorack.com with the affixes as they are saved now?"))
 	add_tool_menu_item(WIPE_ITEM, _ask.bind(_wipe_saves,
 		"Delete every Norkelp save (all characters, the home chest, the shop) from\n%s?\n\nThe audio and key settings stay. There is no backup." % OS.get_user_data_dir()))
 	add_tool_menu_item(QUESTS_ITEM, _ask.bind(_reset_quests,
@@ -38,6 +42,7 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	remove_tool_menu_item(ITCH_ITEM)
 	remove_tool_menu_item(SITE_ITEM)
+	remove_tool_menu_item(AFFIXES_ITEM)
 	remove_tool_menu_item(WIPE_ITEM)
 	remove_tool_menu_item(QUESTS_ITEM)
 	if _thread and _thread.is_started():
@@ -91,20 +96,20 @@ func _delete_dir(path: String) -> void:
 		_delete_dir(path.path_join(entry))
 	DirAccess.remove_absolute(path)
 
-func _start(args: PackedStringArray) -> void:
+func _start(script: String, args: PackedStringArray) -> void:
 	if _busy:
 		push_warning("Norkelp publish: a run is already in progress.")
 		return
-	var script_path := OS.get_environment("HOME").path_join(SCRIPT_REL)
+	var script_path := OS.get_environment("HOME").path_join(SCRIPTS_REL + script)
 	if not FileAccess.file_exists(script_path):
 		push_error("Norkelp publish: %s not found." % script_path)
 		return
-	# The export reads the files on disk, so save what's open first.
+	# It reads the files on disk, so save what's open first.
 	EditorInterface.save_all_scenes()
-	var full_args := PackedStringArray([script_path, "--game", "norkelp", "--project", ProjectSettings.globalize_path("res://")])
+	var full_args := PackedStringArray([script_path, "--project", ProjectSettings.globalize_path("res://")])
 	full_args.append_array(args)
 	print("Norkelp publish: python3 %s" % " ".join(full_args.slice(1)))
-	print("Norkelp publish: running - this takes a minute or two...")
+	print("Norkelp publish: running - this can take a minute or two...")
 	_busy = true
 	_thread = Thread.new()
 	_thread.start(_run.bind(full_args))

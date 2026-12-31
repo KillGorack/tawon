@@ -10,6 +10,7 @@
 script = ExtResource("1_item")
 id = &"coin_crown"
 display_name = "King's Favor"
+min_depth = 25
 about = "Money, for the shop and No Returns."
 texture = ExtResource("2_tex")
 pile_texture = ExtResource("5_pile")

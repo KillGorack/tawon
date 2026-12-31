@@ -21,12 +21,16 @@ const SPIDER := preload("res://monsters/spider.tscn")
 const BUG := preload("res://monsters/crystal_bug.tscn")
 const SCORPION := preload("res://monsters/scorpion.tscn")
 const TANK := preload("res://monsters/tank.tscn")
+const INSOLITUS := preload("res://monsters/insolitus.tscn")
+const INSOLITUS_GRADE := preload("res://monsters/grades/insolitus.tres")
+const ARENA_CELLS := 20  # across, inside the water
 const BUG_CHANCE := 0.33      # of the monsters on their own, and of the packs (boss and minions), that are bugs
 const SCORPION_CHANCE := 0.2  # the same, for scorpions; the rest are spiders
 const TANK_GUARD_CELLS := Vector2(3, 7)  # how far from the waypoint down a tank starts
 const BOLT := preload("res://combat/bolt.tscn")
 const METEOR := preload("res://combat/meteor.tscn")
 const PICKUP := preload("res://items/pickup.tscn")
+const WAY_DOWN_SECONDS := 0.8
 const WAYPOINT := preload("res://props/waypoint.tscn")
 const STASH := preload("res://props/stash.tscn")
 const HEARTH := preload("res://props/hearth.tscn")
@@ -35,6 +39,7 @@ const NPC_FROM_START := 3  # cells: he never stands closer to where the player a
 const QUEST_MARKER := preload("res://npcs/quest_marker.tscn")
 const NPC_TURN := deg_to_rad(85)  # seen from an angle: straight at the camera (45) his thin limbs look flat
 const CHEST := preload("res://props/chest.tscn")
+const BOSS_CHEST := preload("res://props/boss_chest.tscn")
 const BARREL := preload("res://props/barrel.tscn")
 const CRATE := preload("res://props/crate.tscn")
 const LAMP_POST := preload("res://props/lamp_post.tscn")
@@ -58,11 +63,15 @@ const LANTERN_ENERGY := 3.0
 
 const CORNERS: Array[Vector3] = [Vector3(1, 0, 1), Vector3(1, 0, -1), Vector3(-1, 0, 1), Vector3(-1, 0, -1)]
 const CLEAR_STEP := 0.25  # metres into a straight walk before what is beside it counts: it may start pushed up against something
-const CLICK_RADIUS := 60.0   # px on screen: how near a click must land to a monster's or chest's body
-const STRIKE_RADIUS := 120.0  # the same for the attacks that fall on one monster
+const CLICK_RADIUS := 60.0   # px on screen (more when zoomed in): how near a click must land to a monster's or chest's body
+const STRIKE_RADIUS := 120.0  # px at the usual zoom: the same for the attacks that fall on one monster
 const REACH := 1.7           # m: how close the player must be to open a chest
 const AIM_ASSIST := 1.1      # m: a shot this near a monster aims at it
 const CAMERA_FOLLOW := 10.0  # higher follows tighter
+const ZOOM_USUAL := 13.0     # m of the world from the top of the screen to the bottom, before the wheel changes it
+const ZOOM_RANGE := Vector2(5, 18)
+const ZOOM_STEP := 1.1
+const ZOOM_LIFT := 0.85      # m: zoomed all the way in, the view centers this high (his middle), not on his feet
 const PACK_SPREAD_CELLS := 3  # how far from its boss a pack's minion starts
 const SKY := 13.0            # m: where lightning comes from
 const CHEST_HEIGHT := 0.95   # m: where the robot's arcs start
@@ -83,12 +92,15 @@ const BLAST_DAMAGE := 2.0  # times that of the attack that set it off
 @onready var _mist: MeshInstance3D = $Mist
 @onready var _environment: Environment = $Environment.environment
 
+static var zoom := ZOOM_USUAL  # what the wheel asks for, the same in every world; the camera's size follows it
+
 var layout: WorldLayout
 var _things: Node3D  # monsters, trees, shots, drops: everything but the player, freed with the world
 var _walking := false
 var _show_marker := false
 var _fire_button := MOUSE_BUTTON_NONE  # held down to keep attacking
 var _fire_target: Node3D  # the monster, barrel or crate clicked: attacks follow it while the button is held
+var has_waypoint := false  # not in Insolitus's arena, until he is dead (the minimap's dot)
 var _walking_to: Interactable  # a chest or waypoint clicked
 var _hearth: Hearth  # at home only
 var npc: Npc  # the one met in this world; null = none
@@ -111,6 +123,20 @@ func generate(world_seed: int, monsters: Dictionary, theme: WorldTheme, size_sca
 		_plant(cell, layout.trees[cell])
 	_place_props()
 	_spawn_monsters(monsters)
+	_draw_monsters_once()
+
+## Insolitus's arena: him alone in the middle. health and speed: a normal monster's at this depth
+func generate_arena(health: float, speed: float, theme: WorldTheme) -> void:
+	_build(WorldLayout.arena(ARENA_CELLS, theme))
+	var dark: Dictionary = LAYOUT_LIGHT[layout.layout]
+	light(dark.ambient, dark.reach, theme.tint, theme.mist_color)
+	_place_props()
+	var boss := _new_monster(INSOLITUS, {health = health, speed = speed, immunities = [0.0, 0.0], immune_to = []}, INSOLITUS_GRADE, null)
+	_add_monster(boss, layout.size / 2)
+	boss.died.connect(_open_way_down)
+	for thing in _things.get_children():
+		if thing is Chest:
+			boss.died.connect(thing.unseal)
 	_draw_monsters_once()
 
 # Each takes a moment the first time it is drawn, and a pack comes into view together: all of them now, behind the black screen
@@ -154,6 +180,7 @@ func by_the_hearth() -> bool:
 func rebuild_home() -> void:
 	var at := player.position
 	var view := camera.position
+	var view_size := camera.size
 	var dropped := _things.get_children().filter(func(thing): return thing is Pickup)
 	for pickup: Pickup in dropped:
 		_things.remove_child(pickup)
@@ -166,6 +193,7 @@ func rebuild_home() -> void:
 		player.position = at
 		player.rest()
 	camera.position = view
+	camera.size = view_size
 
 ## One cell redrawn as HomeLayout has it, while building (rebuild_home() makes it walkable or not, after)
 func refresh_home_cell(cell: Vector2i) -> void:
@@ -229,6 +257,7 @@ func _build(plan: WorldLayout) -> void:
 	layout = plan
 	_open_stash = null
 	npc = null
+	has_waypoint = false
 	stop_walking()
 
 	$Ground.clear()
@@ -243,7 +272,8 @@ func _build(plan: WorldLayout) -> void:
 
 	player.position = spot(layout.start)
 	player.rest()
-	camera.position = player.position + _camera_offset
+	camera.size = zoom
+	camera.position = player.position + _view_from()
 
 # Every different tile in these cell -> tile dictionaries
 func _used(from: Array) -> Array[Vector2i]:
@@ -292,12 +322,21 @@ func _plant(cell: Vector2i, frame: int) -> Node3D:
 	_things.add_child(tree)
 	return tree
 
-func _place_waypoint(step: int) -> void:
+func _place_waypoint(step: int) -> Waypoint:
 	var waypoint: Waypoint = WAYPOINT.instantiate()
 	waypoint.step = step
 	waypoint.position = spot(layout.portal)
 	waypoint.entered.connect(portal_entered.emit, CONNECT_DEFERRED)
 	_things.add_child(waypoint)
+	has_waypoint = true
+	return waypoint
+
+# Insolitus is dead: the waypoint down grows out of the floor
+func _open_way_down() -> void:
+	var waypoint := _place_waypoint(1)
+	Puff.burst(_things, waypoint.position, Puff.SPARKS, &"lightning", 0.7)
+	waypoint.scale = Vector3.ONE * 0.01
+	waypoint.create_tween().tween_property(waypoint, "scale", Vector3.ONE, WAY_DOWN_SECONDS).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 
 ## Ned, somewhere in the open. The same world has him in the same place (its own dice: layout.rng rolls the monsters)
 func place_npc(world_seed: int) -> void:
@@ -321,12 +360,14 @@ func _place_props() -> void:
 	for cell in layout.lamps:
 		_stand(LAMP_POST, cell).get_node("Light").light_energy = _lamp_energy(LAYOUT_LIGHT[layout.layout].ambient)
 	for cell: Vector2i in layout.chests:
-		var chest: Chest = CHEST.instantiate()
+		var sealed: bool = layout.chests[cell].sealed
+		var chest: Chest = (BOSS_CHEST if sealed else CHEST).instantiate()
+		chest.sealed = sealed
 		chest.locked = layout.chests[cell].locked
 		var toward: Vector2i = layout.chests[cell].toward
 		chest.rotation.y = atan2(-toward.y, toward.x)  # its front is +X
 		chest.position = spot(cell)
-		chest.refused.connect(func(): float_text(chest.position, "Needs a key"))
+		chest.refused.connect(func(): float_text(chest.position, "Insolitus guards it" if chest.sealed else "Needs a key"))
 		chest.unlocked.connect(func(): float_text(chest.position, "Key used"))
 		chest.get_node("LootDrop").dropped.connect(pop_items)
 		chest.get_node("LootDrop").dropped.connect(_drop_quest_things.bind(chest, true).unbind(4))
@@ -589,6 +630,25 @@ func stops_shots(at: Vector3) -> bool:
 
 # --- mouse ---
 
+## The mouse wheel: a step nearer or further
+func zoom_by(steps: int) -> void:
+	zoom = clampf(zoom * ZOOM_STEP ** -steps, ZOOM_RANGE.x, ZOOM_RANGE.y)
+
+func reset_zoom() -> void:
+	zoom = ZOOM_USUAL
+
+# Where the camera stands from the player
+func _view_from() -> Vector3:
+	return _camera_offset + Vector3.UP * ZOOM_LIFT * clampf(inverse_lerp(ZOOM_USUAL, ZOOM_RANGE.x, zoom), 0.0, 1.0)
+
+# How much bigger than at the usual zoom everything is drawn
+func _magnified() -> float:
+	return ZOOM_USUAL / camera.size
+
+# Things drawn bigger are as easy to click; those drawn smaller don't get harder
+func _click_radius() -> float:
+	return CLICK_RADIUS * maxf(1.0, _magnified())
+
 ## `height`: metres above it instead (where shots fly)
 func mouse_on_floor(height := 0.0) -> Vector3:
 	return on_floor(get_viewport().get_mouse_position(), height)
@@ -618,7 +678,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if click.button_index == MOUSE_BUTTON_LEFT:
 			_walking = false
 		return
-	var target := _nearest_on_screen(&"targets", click.position, CLICK_RADIUS)
+	var target := _nearest_on_screen(&"targets", click.position, _click_radius())
 	if _fire_button == MOUSE_BUTTON_RIGHT:  # already attacking with the other button: this one walks
 		target = null
 	if click.button_index == MOUSE_BUTTON_RIGHT or click.shift_pressed or target:
@@ -626,7 +686,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_fire_target = target if click.button_index == MOUSE_BUTTON_LEFT and not click.shift_pressed else null
 		return
 	_walking_to = null  # a new walk replaces the one to a chest
-	var thing: Interactable = _nearest_on_screen(&"interactables", click.position, CLICK_RADIUS)
+	var thing: Interactable = _nearest_on_screen(&"interactables", click.position, _click_radius())
 	if thing:  # walk up to it; _process opens it on arrival
 		_walking_to = thing
 		player.path = path_between(player.position, thing.position, player.clearance)
@@ -664,7 +724,9 @@ func _walk_on() -> void:
 func _process(delta: float) -> void:
 	if building:
 		return
-	camera.position = camera.position.lerp(player.get_global_transform_interpolated().origin + _camera_offset, 1.0 - exp(-CAMERA_FOLLOW * delta))
+	var catch_up := 1.0 - exp(-CAMERA_FOLLOW * delta)
+	camera.size = lerpf(camera.size, zoom, catch_up)
+	camera.position = camera.position.lerp(player.get_global_transform_interpolated().origin + _view_from(), catch_up)
 	_update_hover()
 	if is_instance_valid(_walking_to) and player.position.distance_to(_walking_to.position) < REACH:
 		var thing := _walking_to
@@ -694,9 +756,9 @@ func _update_hover() -> void:
 	var now: Node3D = null
 	if get_viewport().gui_get_hovered_control() == null:
 		var mouse := get_viewport().get_mouse_position()
-		now = _nearest_on_screen(&"targets", mouse, CLICK_RADIUS)
+		now = _nearest_on_screen(&"targets", mouse, _click_radius())
 		if now == null:
-			now = _nearest_on_screen(&"interactables", mouse, CLICK_RADIUS)
+			now = _nearest_on_screen(&"interactables", mouse, _click_radius())
 	if not is_instance_valid(_hovered):
 		_hovered = null
 	if now != _hovered:
@@ -754,6 +816,18 @@ func shoot(target: Vector3, damage: float, slow_percent := 0.0, chill_seconds :=
 	_things.add_child(bolt)
 	bolt.fire(player.position, muzzle, line.length())
 
+## Whether nothing that stops a shot stands between two spots on the floor
+func can_shoot(from: Vector3, to: Vector3) -> bool:
+	var steps := ceili(from.distance_to(to) / (Tiles.CELL / 4.0))
+	for i in range(1, steps):
+		if stops_shots(from.lerp(to, float(i) / steps)):
+			return false
+	return true
+
+## The warning on the floor before Insolitus's lightning
+func mark_strike(at: Vector3, radius: float, seconds: float) -> StrikeMark:
+	return StrikeMark.warn(_things, at, radius, seconds)
+
 ## A tank's or scorpion's shell from `muzzle` toward the player; it hurts him like a bite
 func fire_shell(shooter: Monster, muzzle: Vector3) -> void:
 	var shell: Bolt = BOLT.instantiate()
@@ -765,7 +839,7 @@ func fire_shell(shooter: Monster, muzzle: Vector3) -> void:
 
 ## The monster, barrel or crate nearest `target` as drawn on screen; null if there is none near or it is more than `reach` from the player
 func strike_target(target: Vector3, reach: float) -> Node3D:
-	var best := _nearest_on_screen(&"targets", camera.unproject_position(target), STRIKE_RADIUS)
+	var best := _nearest_on_screen(&"targets", camera.unproject_position(target), STRIKE_RADIUS * _magnified())
 	return best if best and best.position.distance_to(player.position) <= reach else null
 
 ## A bolt from the sky onto `struck` (Lightning Strike): it hits at once

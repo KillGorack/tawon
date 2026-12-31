@@ -30,6 +30,10 @@ extends Resource
 
 func roll(as_prefix: bool, level: int, boost := 1.0) -> float:
 	var value := randf_range(prefix_min if as_prefix else suffix_min, prefix_max if as_prefix else suffix_max)
+	return grown(value, level, boost)
+
+# A roll at this item level, held to `cap` and rounded to `step`
+func grown(value: float, level: int, boost := 1.0) -> float:
 	value *= growth(level) * boost
 	if cap > 0.0:
 		value = clampf(value, -cap, cap)
@@ -43,6 +47,12 @@ func growth(level: int) -> float:
 		return 1.0
 	var t := clampf(float(level - 1) / (max_level - 1), 0.0, 1.0)
 	return lerpf(1.0, maxf(cap / top, 1.0), t)
+
+# What it can roll, worst to best: "14 to 35", "8 to 20%", "-12 to -30%"; one number when they are the same
+func range_text(low: float, high: float) -> String:
+	var ends := [low, high].map(func(value): return String.num(value * 100 if percent else value, 1).trim_suffix(".0"))
+	var unit := "%" if percent or label.begins_with("%") else ""
+	return (ends[0] if ends[0] == ends[1] else " to ".join(ends)) + unit
 
 # "+24 max life", "+12% attack speed", "-15% Dash cooldown"
 func text(value: float) -> String:

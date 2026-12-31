@@ -11,6 +11,8 @@ extends Resource
 @export var name_glows := false  # the name pulses
 @export var health := 1.0
 @export var xp := 1             # times the monster's xp
+@export var damage := 1.0     # times a bite's damage
+@export var life_steal := 1.0  # share of the player's life steal that works on it
 @export var loot_rolls := 1     # times its loot table is rolled when it dies
 @export var part_chance := 0.0  # chance of dropping one body part when it dies
 @export var item_level_bonus := 0  # a part it drops is this many levels above the depth

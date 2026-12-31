@@ -14,6 +14,7 @@ inherent_min = 4
 inherent_max = 24.0
 id = &"cogpiece"
 display_name = "Cogpiece"
+min_depth = 50
 texture = ExtResource("2_spin")
 rows = 1
 sort_order = 32

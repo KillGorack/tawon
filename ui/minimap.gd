@@ -79,7 +79,7 @@ func _draw() -> void:
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	diamond.append(diamond[0])
 	draw_polyline(diamond, WALL_COLOR, 1.0, true)
-	if _seen.has(world.layout.portal):
+	if world.has_waypoint and _seen.has(world.layout.portal):
 		draw_circle(t * (Vector2(world.layout.portal) + Vector2(0.5, 0.5)), 4.0, PORTAL_COLOR)
 	if world.npc and world.npc.marker.visible:
 		var cell: Vector2i = world.cell_at(world.npc.position)

@@ -6,7 +6,7 @@ signal slot_used(index: int)
 signal skills_closed
 signal reset_skills_pressed
 signal ability_pressed(index: int)
-signal attack_cycled(step: int)
+signal attack_cycled
 signal inventory_close_pressed
 signal shop_icon_pressed        # the home icons (shown at home only)
 signal games_icon_pressed
@@ -125,7 +125,7 @@ func _ready() -> void:
 	Stats.changed.connect(_refresh_skills)
 	%CloseSkills.pressed.connect(skills_closed.emit)
 	%SkillsIcon.pressed.connect(skills_icon_pressed.emit)
-	%Attack.pressed.connect(attack_cycled.emit.bind(1))
+	%Attack.pressed.connect(attack_cycled.emit)
 	Inventory.changed.connect(_refresh_skills)  # Reset Token count
 	%ResetSkills.pressed.connect(reset_skills_pressed.emit)
 	var tabs: TabContainer = %SkillTabs
@@ -403,11 +403,11 @@ func set_life_now(amount: float, max_amount: float) -> void:  # every frame (lif
 func set_energy(amount: float, max_amount: float) -> void:
 	%EnergyOrb.set_value_now(amount, max_amount)
 
-# The selected attack's square (Tab, the mouse wheel or a click switch it)
+# The selected attack's square (Tab or a click switches it)
 func show_attack(weapon: WeaponSettings, can_cycle: bool) -> void:
 	%Attack.show_skill(weapon.display_name, weapon.icon)
 	if can_cycle:
-		%Attack.tooltip_text += "\n%s, mouse wheel or click to switch" % Controls.key_text(&"cycle_attack")
+		%Attack.tooltip_text += "\n%s or click to switch" % Controls.key_text(&"cycle_attack")
 
 # One square per ability (buffs, Dash); update_abilities shows the learned ones and their cooldowns
 func set_abilities(buffs: Array[BuffSettings]) -> void:
@@ -525,7 +525,7 @@ func _fill_scratch() -> void:
 	if item == null:
 		%ScratchInfo.add_child(_scratch_note("Drag a body part or Depth Map here from the inventory, or right-click one in the chest: To Scratch."))
 		return
-	%ScratchInfo.add_child(_info_card(item, Inventory.rolls_at(Inventory.SCRATCH, 0)))
+	%ScratchInfo.add_child(_info_card(item, Inventory.rolls_at(Inventory.SCRATCH, 0), true))
 	for tool: ItemData in Inventory.all_items():
 		if Inventory.stashed(tool) > 0 and Inventory.can_use_on(tool, Inventory.SCRATCH, 0):
 			var slot := _item_slot(tool, Inventory.stashed(tool))
@@ -1143,14 +1143,15 @@ func _refresh_games() -> void:
 	%BlindLast.add_child(card)
 
 # An item's card without its picture (beside its slot: Scratch, Last bought), wrapped to the panel's width
-func _info_card(item: ItemData, rolls: Dictionary) -> Control:
+func _info_card(item: ItemData, rolls: Dictionary, with_ranges := false) -> Control:
 	var shown := ItemSlot.new()  # only to build its card
 	shown.item = item
 	shown.rolls = rolls
-	var card := shown.make_card(false)
+	var card := shown.make_card(false, with_ranges)
 	shown.free()
 	for label: Label in card.find_children("*", "Label", true, false):
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if not label.get_parent() is HBoxContainer:  # a stat with its range sees to its own wrapping
+			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return card
 
 # One thing for sale: its slot (a click buys it), its price under it; faded when it can't be bought.
@@ -1452,12 +1453,12 @@ func _build_controls() -> void:
 	var mouse := {
 		"Moving": [["Left click", "Walk there; on a chest or item, walk up and open or pick it up"]],
 		"Fighting": [["Left click a monster", "Attack it (hold to keep attacking)"],
-			["Right click, or Shift + left click", "Attack toward the pointer (hold to keep attacking)"],
-			["Mouse wheel", "Change attack"]],
+			["Right click, or Shift + left click", "Attack toward the pointer (hold to keep attacking)"]],
 		"Inventory": [["Drag", "Move an item or part"],
 			["Click", "Move one to or from the chest, Transmuter, Map Table or shop"],
 			["Shift + click", "Move the whole stack"],
 			["Right click a part or map", "Destroy it (asks first)"]],
+		"Other": [["Mouse wheel", "Zoom in and out"]],
 	}
 	var audio := _card_section("Sound", [])
 	audio.add_child(_volume_row())

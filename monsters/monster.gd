@@ -5,7 +5,7 @@ extends Walker
 ## colours, loot and name. It needs a $HealthBar and a $LootDrop.
 
 signal died
-signal damaged(amount: float)  # health it lost to a hit (the player's life steal)
+signal damaged(amount: float)  # health it lost to a hit, for the player's life steal (its grade can lower it)
 signal bit(from: Vector3)
 
 @export var display_name := ""
@@ -13,6 +13,7 @@ signal bit(from: Vector3)
 @export var hit_stun := 0.2     # seconds it can't move or attack after a hit (its grade shortens it)
 @export var brightest := 0.5    # how light its own colours get (0 to 1): a skin's lightest goes there, so too high makes skins dark
 @export var middle := 0.35      # metres up: where it is aimed at
+@export var seen := AABB(Vector3(-1.5, 0, -1.5), Vector3(3, 2, 3))  # animated only while this much around it is on the screen
 @export var radius := 0.6       # metres from its middle a shot still hits: its body and most of its legs
 
 # Elements a monster can be (almost) immune to, each with its line under the name and its colour.
@@ -30,7 +31,6 @@ const CHILLED := Color(0.3, 0.65, 1.0, 0.4)
 const TINT_STRENGTH := 0.18  # of a grade's tint over the whole model
 const AURA_RANGE := 4.0      # metres, times the grade's aura_size
 const FADE_SECONDS := 0.5
-const SEEN := AABB(Vector3(-1.5, 0, -1.5), Vector3(3, 2, 3))  # animated only while this much around it is on the screen
 
 @onready var health_bar: HealthBar = $HealthBar
 
@@ -65,10 +65,10 @@ func _ready() -> void:
 	_own_speed = speed * speed_scale
 	model.scale *= grade.size
 	if anim:
-		var seen := VisibleOnScreenEnabler3D.new()
-		seen.aabb = SEEN
-		seen.enable_node_path = ^"../Model/AnimationPlayer"
-		add_child(seen)
+		var enabler := VisibleOnScreenEnabler3D.new()
+		enabler.aabb = seen
+		enabler.enable_node_path = ^"../Model/AnimationPlayer"
+		add_child(enabler)
 	health_bar.height *= grade.size
 	health_bar.title = display_name
 	health_bar.title_color = grade.name_color
@@ -108,7 +108,7 @@ func hit(damage: float, slow_percent := 0.0, chill_seconds := 0.0, element := &"
 			slow_percent = 0.0
 	for extra: StringName in added:
 		damage += added[extra] * (IMMUNE_DAMAGE if extra in immune else 1.0)
-	damaged.emit(minf(damage, health))
+	damaged.emit(minf(damage, health) * grade.life_steal)
 	health -= damage
 	health_bar.fraction = health / max_health
 	_stun_left = hit_stun * grade.hit_stun

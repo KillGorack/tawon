@@ -1,8 +1,9 @@
 [gd_resource type="Resource" script_class="QuestData" format=3 uid="uid://bf60jmtakgni"]
 
-[ext_resource type="Resource" uid="uid://cf3jw5rs4gfi1" path="res://quests/data/pest_control_iii.tres" id="1_jv52a"]
 [ext_resource type="Script" uid="uid://bpmm1i828kc7g" path="res://quests/kill_goal.gd" id="1_vrqix"]
+[ext_resource type="Resource" uid="uid://b2f85a6rolve2" path="res://quests/data/pest_control.tres" id="1_xwdmc"]
 [ext_resource type="Script" uid="uid://cls8k1wvc7mqc" path="res://quests/quest_data.gd" id="1_yaa7c"]
+[ext_resource type="Resource" uid="uid://b0runckfwisgw" path="res://items/data/whippoorwills_karma.tres" id="3_xwdmc"]
 
 [sub_resource type="Resource" id="Resource_htyod"]
 script = ExtResource("1_vrqix")
@@ -12,8 +13,19 @@ metadata/_custom_type_script = "uid://bpmm1i828kc7g"
 
 [resource]
 script = ExtResource("1_yaa7c")
-title = "Pest control"
+title = "Pest Control"
 first_depth = 3
-after = ExtResource("1_jv52a")
+after = ExtResource("1_xwdmc")
 goal = SubResource("Resource_htyod")
+offer = "Hey buddy, not to pester you too much, but we've got another little problem mucking up the works.
+---
+These crystal bugs are quite something to look at, I'll give them that. Almost beautiful, really... if they weren't chewing through our electrical systems! They're attracted to the energy running through the infrastructure, and they're starting to gather around the main conduits.
+---
+If we don't get their numbers under control, we'll be sitting in the dark with nowhere to go.
+---
+Think you could clear out enough of these little buggers to keep the lights on? I'd owe you one!"
+underway = "These things are making me angry!"
+done = "Wow, thank you, kind sir! I promise I won't ask anything of you again, you've made my day!"
+item = ExtResource("3_xwdmc")
+item_amount = 5
 metadata/_custom_type_script = "uid://cls8k1wvc7mqc"

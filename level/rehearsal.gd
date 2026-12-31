@@ -32,6 +32,13 @@ static func play(world: World, normal: MonsterGrade, skin: MonsterSkin) -> void:
 				for mesh: MeshInstance3D in monster.meshes:
 					mesh.transparency = fading
 				spot += Vector3(0.5, 0, 0)
+	for fading in [0.0, 0.5]:
+		var boss: Insolitus = World.INSOLITUS.instantiate()
+		boss.world = world
+		boss.grade = World.INSOLITUS_GRADE
+		still.add_child(boss)
+		for mesh: MeshInstance3D in boss.meshes:
+			mesh.transparency = fading
 	for scene: PackedScene in [World.CHEST, World.BARREL, World.CRATE, World.LAMP_POST, World.HEARTH, World.NPC]:
 		var prop := scene.instantiate()
 		still.add_child(prop)
@@ -69,6 +76,7 @@ static func play(world: World, normal: MonsterGrade, skin: MonsterSkin) -> void:
 		still.add_child(wave)
 	for element: StringName in FloorMark.GLOWS:
 		FloorMark.leave(still, Vector3.ZERO, 1.0, element)
+	StrikeMark.warn(still, Vector3.ZERO, 1.0, 1.0)
 	var arc := Lightning.new()
 	arc.to = Vector3.UP * 3.0
 	still.add_child(arc)

@@ -1,7 +1,9 @@
 [gd_resource type="Resource" script_class="QuestData" format=3 uid="uid://cf3jw5rs4gfi1"]
 
+[ext_resource type="Resource" uid="uid://bf60jmtakgni" path="res://quests/data/pest_control_ii.tres" id="1_70xkl"]
 [ext_resource type="Script" uid="uid://bpmm1i828kc7g" path="res://quests/kill_goal.gd" id="1_gwqgy"]
 [ext_resource type="Script" uid="uid://cls8k1wvc7mqc" path="res://quests/quest_data.gd" id="1_toaxj"]
+[ext_resource type="Resource" uid="uid://dm6po0yanq1mq" path="res://items/data/echostone.tres" id="2_5ofbl"]
 
 [sub_resource type="Resource" id="Resource_gwqgy"]
 script = ExtResource("1_gwqgy")
@@ -13,5 +15,16 @@ metadata/_custom_type_script = "uid://bpmm1i828kc7g"
 script = ExtResource("1_toaxj")
 title = "Pest Control"
 first_depth = 3
+after = ExtResource("1_70xkl")
 goal = SubResource("Resource_gwqgy")
+offer = "Well, I've got another one for you, and this time I'd suggest keeping your distance!
+---
+We've got scorpions moving through the nearby sectors. Nasty little things, and they've got a rather unpleasant habit of launching whatever they've got in that tail of theirs from a distance. Makes getting close a bit of a gamble.
+---
+They're becoming a real problem for anyone trying to move through the area, and I'd rather not have our supply runs turning into target practice.
+---
+Think you could thin out their numbers a bit? I'd be mighty grateful, and I'm sure we can arrange something worthwhile for your trouble."
+underway = "You look a little singed, looks like you're in it..."
+done = "Thank you once again, kind sir! I don't know the proper compensation for your deeds, but I hope this helps. It's a precious family heirloom."
+item = ExtResource("2_5ofbl")
 metadata/_custom_type_script = "uid://cls8k1wvc7mqc"

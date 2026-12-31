@@ -24,6 +24,7 @@ core_stat = &"max_energy"
 core_value = 10.0
 id = &"gem_sapphire"
 display_name = "Sapphire"
+min_depth = 10
 texture = SubResource("Icon")
 ground_texture = SubResource("Ground")
 columns = 1

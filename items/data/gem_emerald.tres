@@ -22,6 +22,7 @@ core_stat = &"life_regen"
 core_value = 0.5
 id = &"gem_emerald"
 display_name = "Emerald"
+min_depth = 10
 texture = SubResource("Icon")
 ground_texture = SubResource("Ground")
 columns = 1

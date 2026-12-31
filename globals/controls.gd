@@ -28,6 +28,7 @@ const ACTIONS := [
 	[&"skills", "Skills", "Screens", KEY_K],
 	[&"close", "Close the open screen", "Screens", KEY_ESCAPE],
 	[&"leave", "Leave to the menu", "Screens", KEY_Q | KEY_MASK_ALT],
+	[&"reset_zoom", "Zoom back to normal", "Other", KEY_Z],
 	[&"screen_capture", "Save a screen capture to Documents/My Games", "Other", KEY_F12],
 ]
 const BUFFS_DIR := "res://buffs/settings/"
