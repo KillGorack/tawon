@@ -2,7 +2,7 @@ class_name LootEntry
 extends Resource
 ## One line of a loot table: this item drops with `chance` (0..1), between min and max of it.
 ## Depth can shape the chance: none before the item's own min_depth, growing to the full chance at full_depth,
-## then (with a fade_depth) shrinking to late_share of it by fade_depth.
+## (and none before the item's after_quest is finished), then (with a fade_depth) shrinking to late_share of it by fade_depth.
 
 @export var item: ItemData
 @export_range(0.0, 1.0, 0.0001) var chance := 1.0
@@ -14,7 +14,7 @@ extends Resource
 
 func chance_at(depth: int) -> float:
 	var first_depth := item.min_depth
-	if depth < first_depth:
+	if depth < first_depth or (item.after_quest != "" and not Quests.is_finished(item.after_quest)):
 		return 0.0
 	var share := 1.0
 	if full_depth > first_depth:

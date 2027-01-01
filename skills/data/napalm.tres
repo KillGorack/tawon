@@ -6,7 +6,7 @@
 script = ExtResource("1_skill")
 id = &"napalm"
 display_name = "Napalm"
-description = "An attack (pick it with < > or the mouse wheel): a blob of napalm flies straight ahead and bursts into a ring of fire on the first monster it hits, burning everything around it."
+description = "An attack (pick it with Tab): a blob of napalm flies straight ahead and bursts into a ring of fire on the first monster it hits, burning everything around it."
 tab = &"fire"
 tier = 2
 sort_order = 3

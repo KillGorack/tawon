@@ -6,7 +6,7 @@
 script = ExtResource("1_skill")
 id = &"arc_fork"
 display_name = "Arc Fork"
-description = "An attack (pick it with < > or the mouse wheel): an arc to the monster you click that splits in two at each monster it hits, jumping on to the nearest ones. Each jump does a little less damage."
+description = "An attack (pick it with Tab): an arc to the monster you click that splits in two at each monster it hits, jumping on to the nearest ones. Each jump does a little less damage."
 tab = &"lightning"
 tier = 2
 sort_order = 3

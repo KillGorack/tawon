@@ -24,6 +24,7 @@ const FIND_PX := 48  # a thing to find, under the minimap and in the talk box
 const QUEST_TRACK := preload("res://ui/quest_track.tscn")
 const SILHOUETTE := preload("res://ui/shaders/silhouette.gdshader")
 const SKILL_TABS := [&"attributes", &"core", &"frost", &"fire", &"lightning"]
+const SHIFT_POINTS := 10  # attribute points a Shift+click spends
 const TAB_TITLES := {&"attributes": "Attributes", &"core": "Passive", &"frost": "Frost", &"fire": "Fire", &"lightning": "Lightning"}
 const TAB_COLORS := {&"attributes": Color("cfbda8"), &"core": Color("9f7649"), &"frost": Color("3fa0ff"), &"fire": Color("ff3b2f"), &"lightning": Color("ffd630")}  # the element colours, as their affixes
 const FADE_SECONDS := 0.35  # to and from black, between screens
@@ -409,6 +410,20 @@ func show_attack(weapon: WeaponSettings, can_cycle: bool) -> void:
 	if can_cycle:
 		%Attack.tooltip_text += "\n%s or click to switch" % Controls.key_text(&"cycle_attack")
 
+var _charge_square := SkillSquare.new()  # the last of the abilities' squares
+var _charge_shown: WeaponSettings
+
+# The learned charged weapon (null = none): the dark sweep unwinds as it fills (1 = full)
+func update_charge(weapon: WeaponSettings, charge: float) -> void:
+	_charge_square.visible = weapon != null
+	if weapon == null:
+		return
+	%Abilities.visible = true
+	if weapon != _charge_shown:
+		_charge_shown = weapon
+		_charge_square.show_skill(weapon.display_name, weapon.icon)
+	_charge_square.set_cooldown(1.0 - charge)
+
 # One square per ability (buffs, Dash); update_abilities shows the learned ones and their cooldowns
 func set_abilities(buffs: Array[BuffSettings]) -> void:
 	_buffs = buffs
@@ -417,6 +432,8 @@ func set_abilities(buffs: Array[BuffSettings]) -> void:
 		square.visible = false
 		square.pressed.connect(ability_pressed.emit.bind(i))
 		%Abilities.add_child(square)
+	_charge_square.visible = false
+	%Abilities.add_child(_charge_square)
 	_show_keys()
 
 var _buffs: Array[BuffSettings] = []
@@ -523,7 +540,7 @@ func _fill_scratch() -> void:
 	_fill_slots(%ScratchGrid, Inventory.SCRATCH)
 	var item := Inventory.item_in(Inventory.SCRATCH, 0)
 	if item == null:
-		%ScratchInfo.add_child(_scratch_note("Drag a body part or Depth Map here from the inventory, or right-click one in the chest: To Scratch."))
+		%ScratchInfo.add_child(_scratch_note("Click a body part or Depth Map in the inventory to work on it here, or right-click one in the chest: To Scratch."))
 		return
 	%ScratchInfo.add_child(_info_card(item, Inventory.rolls_at(Inventory.SCRATCH, 0), true))
 	for tool: ItemData in Inventory.all_items():
@@ -609,7 +626,8 @@ func _chest_tab_of(item: ItemData) -> int:
 	return MAPS_TAB if item.opens_map else ITEMS_TAB
 
 # Belt or belly slots. Belt: numbered for keys 1-4, a click uses it, an item at 0 keeps its slot dimmed.
-# Belly: at the home chest a click moves one to the chest, with the Transmuter, Map Table or shop open one
+# Belly: at the home chest a click moves one to the chest (on its Scratch tab a part or map that can be worked on goes
+# there, if it is empty), with the Transmuter, Map Table or shop open one
 # into its cells, and back (Shift+click: the whole stack).
 func _fill_slots(container: Container, where: StringName) -> void:
 	for child in container.get_children():
@@ -641,6 +659,10 @@ func _fill_slots(container: Container, where: StringName) -> void:
 				button.pressed.connect(func():
 					var amount := -1 if Input.is_key_pressed(KEY_SHIFT) else 1
 					if %Chest.visible:
+						if where == Inventory.BELLY and _chest_tab == SCRATCH_TAB and Inventory.item_in(Inventory.SCRATCH, 0) == null \
+								and Inventory.fits(Inventory.SCRATCH, 0, item, Inventory.rolls_at(where, i)):
+							_play_sounds({item: Inventory.move(where, i, Inventory.SCRATCH, 0)})
+							return
 						if where != Inventory.SCRATCH:
 							_chest_tab = _chest_tab_of(item)  # show where it went
 						_play_sounds({item: Inventory.move(where, i, Inventory.CHEST, null, amount)})
@@ -726,9 +748,11 @@ func _refresh_stats() -> void:
 	for element in n.added:
 		offense.append(["Added %s damage" % {&"physical": "physical", &"fire": "fire", &"frost": "frost", &"lightning": "lightning"}[element], "%.1f" % n.added[element]])
 		per_hit += n.added[element]
+	if w.kind != WeaponSettings.Kind.CHARGE:
+		offense.append_array([
+			["Attacks per second", "%.2f" % (1.0 / n.cooldown)],
+			["Damage per second", "%.1f" % (per_hit / n.cooldown)]])
 	offense.append_array([
-		["Attacks per second", "%.2f" % (1.0 / n.cooldown)],
-		["Damage per second", "%.1f" % (per_hit / n.cooldown)],
 		["Life steal", "%d%%" % roundi(Stats.value(&"life_steal"))]])
 	_stats_section("Offense", offense)
 	_stats_section("Defense", [
@@ -776,7 +800,7 @@ func _right_click_menu(slot: Control, where: StringName, key: Variant) -> void:
 enum PartMenu { RECOLOR, PLAIN, PREFIX_COLOR, DESTROY, TO_SCRATCH, PICK_UP, SELL }
 
 # An item's right-click menu, at the mouse. With the shop or Games open: Sell first.
-# A part or map in the chest: To Scratch. A body part: Recolor...
+# A part or map in the chest that can be worked on: To Scratch. A body part: Recolor...
 # (a colour picker), Plain (its own metal), Prefix colour (back to it); a shattered one can't be painted.
 # Every item: Don't pick up, or Pick up again if the loot filter skips it. A part or map: Destroy... (asks first).
 func _open_item_menu(where: StringName, key: Variant) -> void:
@@ -788,7 +812,7 @@ func _open_item_menu(where: StringName, key: Variant) -> void:
 	if (shop_open() or games_open()) and price > 0:  # sell (the whole stack) to the shop
 		popup.add_item(("Sell (%d)" if item.keeps_rolls() else "Sell all (%d each)") % price, PartMenu.SELL)
 		popup.add_separator()
-	if where == Inventory.CHEST and item.keeps_rolls():
+	if where == Inventory.CHEST and item.keeps_rolls() and Inventory.fits(Inventory.SCRATCH, 0, item, rolls):
 		popup.add_item("To Scratch", PartMenu.TO_SCRATCH)
 		popup.add_separator()
 	if item is PartData:
@@ -890,24 +914,30 @@ func _slot_drag(_at: Vector2, where: StringName, key: Variant) -> Variant:
 func _can_drop(_at: Vector2, data: Variant, where: StringName, key: Variant) -> bool:
 	if not (data is Dictionary and data.has("where")):
 		return false
-	if _is_reroll(data, where, key) or _modifies_map(data, where, key) or _sockets(data, where, key) or _copies(data, where, key):
+	if _is_reroll(data, where, key) or _heats(data, where, key) or _polishes(data, where, key) \
+			or _modifies_map(data, where, key) or _sockets(data, where, key) or _copies(data, where, key):
 		return true
 	if where == Inventory.CHEST:
 		return data.where != Inventory.CHEST
 	var item: ItemData = Inventory.item_at(data.where, data.key)
-	return Inventory.fits(where, key, item)
+	if where == Inventory.SCRATCH and data.where != Inventory.CHEST and item.keeps_rolls():
+		return true  # one that can't be worked on goes to its own tab (_drop)
+	return Inventory.fits(where, key, item, Inventory.rolls_at(data.where, data.key))
 
 func _drop(_at: Vector2, data: Variant, where: StringName, key: Variant) -> void:
 	if _use_on(data, where, key):
 		return
 	var item: ItemData = Inventory.item_at(data.where, data.key)
+	if where == Inventory.SCRATCH and not Inventory.fits(where, key, item, Inventory.rolls_at(data.where, data.key)):
+		where = Inventory.CHEST
+		key = null
 	if where == Inventory.CHEST:
 		_chest_tab = _chest_tab_of(item)  # show where it went
 	var moved := Inventory.move(data.where, data.key, where, key)
 	if Inventory.CHEST in [where, data.where]:
 		_play_sounds({item: moved})
 
-# The item at data's place used on the item at where/key, if it does something there: a reroll, a map
+# The item at data's place used on the item at where/key, if it does something there: a reroll, coal, chromium, a map
 # modifier, a gem socketed or an Echostone's copies; false if it does nothing there
 func _use_on(data: Dictionary, where: StringName, key: Variant) -> bool:
 	var item: ItemData = Inventory.item_at(data.where, data.key)
@@ -917,6 +947,12 @@ func _use_on(data: Dictionary, where: StringName, key: Variant) -> bool:
 				_play_sounds({item: 1})  # the die's sound
 			&"shattered":
 				_play_stream(SHATTER_SOUND)
+	elif _heats(data, where, key):
+		if Inventory.heat(data.where, data.key, where, key):
+			_play_sounds({item: 1})
+	elif _polishes(data, where, key):
+		if Inventory.polish(data.where, data.key, where, key):
+			_play_sounds({item: 1})
 	elif _modifies_map(data, where, key):
 		if Inventory.modify_map(data.where, data.key, where, key):
 			_play_sounds({item: 1})
@@ -931,6 +967,14 @@ func _use_on(data: Dictionary, where: StringName, key: Variant) -> bool:
 	else:
 		return false
 	return true
+
+# Coal dragged onto a body part it can raise
+func _heats(data: Dictionary, where: StringName, key: Variant) -> bool:
+	return key != null and Inventory.can_heat(Inventory.item_at(data.where, data.key), where, key)
+
+# Chromium dragged onto a body part it can improve
+func _polishes(data: Dictionary, where: StringName, key: Variant) -> bool:
+	return key != null and Inventory.can_polish(Inventory.item_at(data.where, data.key), where, key)
 
 # A Reroll Die or Map Modifier dragged onto a Depth Map
 func _modifies_map(data: Dictionary, where: StringName, key: Variant) -> bool:
@@ -1625,10 +1669,14 @@ func _refresh_attack_info() -> void:
 	card.add_child(row)
 	row.add_child(_stat_tile(w.display_name, "Selected attack"))
 	row.get_child(0).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(_stat_tile(_number(n.damage), "damage"))
-	row.add_child(_stat_tile(_number(n.damage / n.cooldown), "damage / s"))
-	row.add_child(_stat_tile("%.2f s" % n.cooldown, "cooldown"))
-	row.add_child(_stat_tile(_number(n.energy) if n.energy > 0 else "free", "energy"))
+	if w.kind == WeaponSettings.Kind.CHARGE:
+		row.add_child(_stat_tile(_number(n.damage + n.added.values().reduce(func(a, b): return a + b, 0.0)), "damage"))
+		row.add_child(_stat_tile("%d%%" % floori(Stats.charge * 100), "charged"))
+	else:
+		row.add_child(_stat_tile(_number(n.damage), "damage"))
+		row.add_child(_stat_tile(_number(n.damage / n.cooldown), "damage / s"))
+		row.add_child(_stat_tile("%.2f s" % n.cooldown, "cooldown"))
+		row.add_child(_stat_tile(_number(n.energy) if n.energy > 0 else "free", "energy"))
 	if w.kind in [WeaponSettings.Kind.RING, WeaponSettings.Kind.NAPALM]:
 		row.add_child(_stat_tile("%d px" % roundi(n.radius), "radius"))
 	if n.chill > 0:
@@ -1661,12 +1709,15 @@ func _unspent_text() -> String:
 			parts.append("%d %s point%s" % [pair[0], pair[1], "" if pair[0] == 1 else "s"])
 	return ", ".join(parts)
 
-# "Tier 2", plus "- opens at level 10" until it is open
+# "Tier 2", plus "- opens at level 10" (or "at depth 200") until it is open
 func _tier_header(tier: int) -> Label:
 	var label := Label.new()
 	label.text = "Tier %d" % tier
 	if Stats.level < Stats.TIER_LEVEL[tier]:
 		label.text += "  -  opens at level %d" % Stats.TIER_LEVEL[tier]
+		label.modulate = Color(1, 1, 1, 0.6)
+	elif Stats.max_depth < Stats.TIER_DEPTH.get(tier, 1):
+		label.text += "  -  opens at depth %d" % Stats.TIER_DEPTH[tier]
 		label.modulate = Color(1, 1, 1, 0.6)
 	return label
 
@@ -1745,7 +1796,10 @@ func _skill_card(skill: SkillData, accent: Color) -> PanelContainer:
 	plus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	plus.focus_mode = Control.FOCUS_NONE
 	plus.disabled = not Stats.can_spend(skill)
-	plus.pressed.connect(Stats.spend.bind(skill))
+	if skill.tab == Stats.ATTRIBUTES:
+		plus.tooltip_text = "Shift+click: %d points" % SHIFT_POINTS
+	plus.pressed.connect(func():
+		Stats.spend(skill, SHIFT_POINTS if skill.tab == Stats.ATTRIBUTES and Input.is_key_pressed(KEY_SHIFT) else 1))
 	row.add_child(plus)
 	return card
 

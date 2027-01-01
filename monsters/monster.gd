@@ -15,6 +15,7 @@ signal bit(from: Vector3)
 @export var middle := 0.35      # metres up: where it is aimed at
 @export var seen := AABB(Vector3(-1.5, 0, -1.5), Vector3(3, 2, 3))  # animated only while this much around it is on the screen
 @export var radius := 0.6       # metres from its middle a shot still hits: its body and most of its legs
+@export var extra_loot: LootTable  # what only its kind drops, rolled once more when it dies; empty = none
 
 # Elements a monster can be (almost) immune to, each with its line under the name and its colour.
 # An immune monster takes IMMUNE_DAMAGE of that element's damage (a frost-immune one isn't chilled)
@@ -28,6 +29,10 @@ const IMMUNITIES := {
 const IMMUNE_DAMAGE := 0.2
 const IMMUNE_LOOT_ROLLS := 2
 const CHILLED := Color(0.3, 0.65, 1.0, 0.4)
+const SHOCKED := Color(1.0, 0.85, 0.2, 0.4)
+const BURNING := Color(1.0, 0.35, 0.05, 0.45)
+const LEAST_SHOCK := 0.33  # the share of an EMP's stun even the toughest grade takes
+const BURN_TICK := 0.5  # seconds
 const TINT_STRENGTH := 0.18  # of a grade's tint over the whole model
 const AURA_RANGE := 4.0      # metres, times the grade's aura_size
 const FADE_SECONDS := 0.5
@@ -43,6 +48,7 @@ var immune: Array[StringName] = []  # keys of IMMUNITIES
 var bite: Array[StringName] = []  # elements its bite is split between, evenly: its immunities, a minion its boss's; empty = physical
 var pack := []  # its pack (some may be freed by now), boss first, itself included; empty = on its own
 var speed_scale := 1.0  # times its own speed (depth, a Depth Map's Frenzied)
+var blasted := false  # dying of a charged weapon: adds nothing to the next charge
 var health := 3.0
 var max_health := 3.0
 var _own_speed := 0.0
@@ -50,6 +56,10 @@ var _own_wash := Color.TRANSPARENT
 var _chill_left := 0.0
 var _slow := 0.0  # 0..1 while chilled
 var _stun_left := 0.0
+var _shock_left := 0.0  # stunned by an EMP: hits don't shorten it
+var _burn_left := 0.0
+var _burn_damage := 0.0  # a tick
+var _burn_wait := 0.0
 
 func _ready() -> void:
 	health *= grade.health
@@ -112,22 +122,56 @@ func hit(damage: float, slow_percent := 0.0, chill_seconds := 0.0, element := &"
 	health -= damage
 	health_bar.fraction = health / max_health
 	_stun_left = hit_stun * grade.hit_stun
-	if slow_percent > 0.0:
+	if slow_percent > 0.0 and (_chill_left <= 0.0 or slow_percent / 100.0 >= _slow):  # a weaker chill leaves a stronger one be
 		_slow = clampf(slow_percent, 0.0, Stats.MAX_CHILL_SLOW) / 100.0
 		_chill_left = chill_seconds
 	flash(Color(1, 1, 1, 0.7), 0.2)
 	if not alive():
 		_die()
 
-## Counts down a chill and a stun. Call every physics frame.
+## Each element's part of a charged weapon ({element: damage}) and its effect, less for a smaller part (ChargeSettings).
+## The elements it is immune to do IMMUNE_DAMAGE and no effect
+func blast(damages: Dictionary) -> void:
+	var total: float = damages.values().reduce(func(a, b): return a + b)
+	for element: StringName in damages:
+		var charge: ChargeSettings = Stats.charges.get(element)
+		if charge and not element in immune:
+			var share: float = damages[element] / total
+			_shock_left = maxf(_shock_left, charge.stun_seconds * share * maxf(grade.hit_stun, LEAST_SHOCK))
+			if charge.burn_share > 0.0:
+				_burn_left = charge.burn_seconds
+				_burn_wait = BURN_TICK
+				_burn_damage = damages[element] * charge.burn_share * BURN_TICK / charge.burn_seconds
+			if charge.slow_percent > 0.0:
+				_slow = minf(charge.slow_percent, Stats.MAX_CHILL_SLOW) / 100.0
+				_chill_left = charge.slow_seconds * share
+	hit(0.0, 0.0, 0.0, &"physical", damages)
+
+func _burn(delta: float) -> void:
+	if _burn_left <= 0.0:
+		return
+	_burn_left -= delta
+	_burn_wait -= delta
+	if _burn_wait <= 0.0:
+		_burn_wait += BURN_TICK
+		hit(_burn_damage, 0.0, 0.0, &"fire")
+
+## Counts down a chill, a stun and a burn. Call every physics frame.
 func recover(delta: float) -> void:
+	_burn(delta)
 	_stun_left -= delta
+	_shock_left -= delta
 	_chill_left -= delta
 	speed = _own_speed * (1.0 - _slow if _chill_left > 0.0 else 1.0)
-	set_wash(CHILLED if _chill_left > 0.0 else _own_wash)
+	if _shock_left > 0.0:
+		set_wash(SHOCKED)
+	elif _burn_left > 0.0:
+		set_wash(BURNING)
+	else:
+		set_wash(CHILLED if _chill_left > 0.0 else _own_wash)
 
 func stunned() -> bool:
-	return _stun_left > 0.0
+	return _stun_left > 0.0 or _shock_left > 0.0
 
 func _die() -> void:
 	died.emit()
@@ -136,6 +180,8 @@ func _die() -> void:
 			$LootDrop.drop(null, 0.0, grade.part_chance, grade.item_level_bonus, grade.procured_chance)
 		else:
 			$LootDrop.drop()
+	if extra_loot:
+		$LootDrop.drop(extra_loot)
 	if skin and skin.extra_loot:
 		$LootDrop.drop(skin.extra_loot)
 	remove_from_group(&"monsters")

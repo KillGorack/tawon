@@ -12,12 +12,12 @@ region = Rect2(256, 0, 128, 128)
 script = ExtResource("1_item")
 id = &"pearl_orchid"
 display_name = "Front End Pearl"
-min_depth = 100
 about = "Drop it on a body part to reroll its first stat.
 Works on any part."
 texture = SubResource("Icon")
 columns = 1
 rows = 1
+min_depth = 100
 sort_order = 36
 stack_size = 9999
 rerolls_line = "prefix"

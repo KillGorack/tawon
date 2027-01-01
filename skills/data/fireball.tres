@@ -6,7 +6,7 @@
 script = ExtResource("1_skill")
 id = &"fireball"
 display_name = "Fireball"
-description = "An attack (pick it with < > or the mouse wheel): a molten rock falls from the sky onto the monster you click, if it is in reach. It follows the monster as it falls, so it never misses."
+description = "An attack (pick it with Tab): a molten rock falls from the sky onto the monster you click, if it is in reach. It follows the monster as it falls, so it never misses."
 tab = &"fire"
 tier = 1
 sort_order = 0

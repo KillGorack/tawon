@@ -14,3 +14,4 @@ kind = 0
 damage = 3.0
 cooldown = 0.25
 attack_speed_applies = true
+added_share = 0.25

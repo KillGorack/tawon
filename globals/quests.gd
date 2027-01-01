@@ -60,6 +60,9 @@ func got(quest: QuestData) -> Dictionary:
 func is_done(quest: QuestData) -> bool:
 	return quest in under_way and quest.goal.is_done(under_way[quest])
 
+func is_finished(id: String) -> bool:
+	return id in _finished
+
 ## Those with a reward waiting
 func done() -> Array:
 	return under_way.keys().filter(is_done)

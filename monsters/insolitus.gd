@@ -80,6 +80,10 @@ func _physics_process(delta: float) -> void:
 	if _striking >= 0.0:
 		_strike(delta)
 		return
+	if stunned():  # hits never stop him, only an EMP
+		walk(Vector3.ZERO, delta)
+		animate(&"idle", 1.0, BLEND_SLOW)
+		return
 	var target := world.player.position
 	var distance := position.distance_to(target)
 	_strike_wait -= delta

@@ -21,7 +21,7 @@ Unless stated otherwise below, all audio is by the author.
 | File | Pack | Author | Source |
 |---|---|---|---|
 | `Graphics/icons/skill_icons.png` (cut into `Graphics/icons/*.tres`) | Free Fantasy Spell Icons | Bosshogge | [itch.io](https://bosshogge.itch.io/free-fantasy-spell-icons) |
-| `Graphics/icons/skill_icons_elements.png` (nine of them, recoloured) | Free Fantasy Spell Icons | Bosshogge | [itch.io](https://bosshogge.itch.io/free-fantasy-spell-icons) |
+| `Graphics/icons/skill_icons_elements.png` (eleven of them, recoloured) | Free Fantasy Spell Icons | Bosshogge | [itch.io](https://bosshogge.itch.io/free-fantasy-spell-icons) |
 
 Free with credit (the author's condition: "Just give credit when using them").
 

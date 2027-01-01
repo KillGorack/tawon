@@ -179,9 +179,13 @@ func _set_rolls(where: StringName, key, rolls: Dictionary) -> void:
 	else:
 		_slots[where][key].rolls = rolls
 
-# A part a reroll broke (SHATTER_CHANCE): no stats, can't be rerolled again
+# A part a reroll broke (SHATTER_CHANCE): no stats, can't be rerolled again until borax repairs it
 func is_shattered(rolls: Dictionary) -> bool:
 	return rolls.get("shattered", false)
+
+# Whether borax can mend a part with these rolls
+func can_repair(rolls: Dictionary) -> bool:
+	return is_shattered(rolls) and rolls.grade != PROCURED
 
 # A body part's full name ("Robust Weapon Arm of Longevity"); other items: their name
 func full_name(item: ItemData, rolls: Dictionary) -> String:
@@ -250,15 +254,20 @@ func roll_ranges(part: PartData, rolls: Dictionary) -> PackedStringArray:
 		return ranges
 	for key in ["prefix", "suffix", "inherent"]:
 		if rolls.has(key):
-			var affix: AffixData = _affixes[rolls[key]]
-			var ends := []
-			for end in ["_min", "_max"]:
-				ends.append(snappedf(part.get(key + end), affix.step) if key == "inherent" \
-					else _held(part, affix, affix.grown(affix.get(key + end), rolls.level, _boost(rolls))))
-			if absf(ends[0]) > absf(ends[1]):  # one that lowers its stat: -30% is the best
-				ends.reverse()
-			ranges.append(affix.range_text(ends[0], ends[1]))
+			var ends := _roll_ends(part, rolls, key)
+			ranges.append(_affixes[rolls[key]].range_text(ends[0], ends[1]))
 	return ranges
+
+# The worst and the best one of its stats ("prefix", "suffix" or "inherent") could have rolled
+func _roll_ends(part: PartData, rolls: Dictionary, key: String) -> Array:
+	var affix: AffixData = _affixes[rolls[key]]
+	var ends := []
+	for end in ["_min", "_max"]:
+		ends.append(snappedf(part.get(key + end), affix.step) if key == "inherent" \
+			else _held(part, affix, affix.grown(affix.get(key + end), rolls.level, _boost(rolls))))
+	if absf(ends[0]) > absf(ends[1]):  # one that lowers its stat: -30% is the best
+		ends.reverse()
+	return ends
 
 # A new body part's grade and stats, each rolled in its range and grown by its item level (the depth
 # it was found at, more from a big monster: MonsterGrade.item_level_bonus)
@@ -321,6 +330,7 @@ func _roll_line(rolls: Dictionary, part: PartData, line: String) -> void:
 		and stat != rolls.get(other) and (line == "prefix" or _affixes[stat].suffix != ""))
 	rolls[line] = _pick_affix(stats)
 	rolls[line + "_value"] = _part_roll(part, rolls[line], line == "prefix", rolls.level, _boost(rolls))
+	rolls.erase(line + "_base")  # the old stat's (heat)
 
 # How much bigger its grade rolls a prefix or suffix
 func _boost(rolls: Dictionary) -> float:
@@ -588,13 +598,19 @@ func remove_from_belt(index: int) -> bool:
 # Whether `item` rerolls the body part at where/key: a Reroll Die any part that isn't shattered, a pearl
 # (ItemData.rerolls_line) only a part that has its line (a Stock part has no suffix, only a Bespoke an inherent)
 func can_reroll(item: ItemData, where: StringName, key) -> bool:
-	if item == null or not item_at(where, key) is PartData or not can_change(rolls_at(where, key)):
+	if item == null or not item_at(where, key) is PartData:
 		return false
-	return item.rerolls_parts or (item.rerolls_line != "" and rolls_at(where, key).has(item.rerolls_line))
+	var rolls := rolls_at(where, key)
+	if item.repairs:
+		return can_repair(rolls)
+	if not can_change(rolls):
+		return false
+	return item.rerolls_parts or (item.rerolls_line != "" and rolls.has(item.rerolls_line))
 
 # A Reroll Die (ItemData.rerolls_parts) at from/from_key dropped on the body part at where/key (places as
 # item_at): spends the die and rolls all the part's stats anew, keeping its grade and item level.
 # A pearl (ItemData.rerolls_line) rolls only its line anew, and never shatters.
+# Borax (ItemData.repairs) does what the die does, but only to a shattered part, and never shatters it.
 # returns &"rerolled", &"shattered" (SHATTER_CHANCE) or &"" (nothing done: not one on a part it rerolls)
 func reroll(from: StringName, from_key, where: StringName, key) -> StringName:
 	var die := item_at(from, from_key)
@@ -612,7 +628,7 @@ func reroll(from: StringName, from_key, where: StringName, key) -> StringName:
 		_spend(from, from_key, die)
 		_changed()
 		return &"rerolled"
-	var shatters := randf() < SHATTER_CHANCE
+	var shatters := not die.repairs and randf() < SHATTER_CHANCE
 	var grade: int = -1 if die.rerolls_grade else old.grade  # -1: a new grade too
 	var rolls := {grade = old.grade, level = old.level, shattered = true} if shatters else roll_part(part, old.level, grade)
 	if die.rerolls_grade and not shatters and randf() < CRACK_CHANCE:
@@ -625,6 +641,74 @@ func reroll(from: StringName, from_key, where: StringName, key) -> StringName:
 	_spend(from, from_key, die)
 	_changed()
 	return &"shattered" if shatters else &"rerolled"
+
+# Whether `item` (coal: ItemData.raises_level) raises the item level of the body part at where/key: one that can
+# be changed, below the deepest depth reached
+func can_heat(item: ItemData, where: StringName, key) -> bool:
+	return item != null and item.raises_level > 0 and item_at(where, key) is PartData \
+		and can_change(rolls_at(where, key)) and rolls_at(where, key).get("level", Stats.max_depth) < Stats.max_depth
+
+# Spends the coal at from/from_key to raise the item level of the body part at where/key (as can_heat), no
+# higher than the deepest depth. Its prefix and suffix grow as if they had been rolled there; never lower.
+func heat(from: StringName, from_key, where: StringName, key) -> bool:
+	var coal := item_at(from, from_key)
+	if not can_heat(coal, where, key):
+		return false
+	var part := item_at(where, key) as PartData
+	var rolls := rolls_at(where, key).duplicate()
+	var level: int = mini(rolls.level + coal.raises_level, Stats.max_depth)
+	for line in ["prefix", "suffix"]:
+		if rolls.has(line):
+			var affix: AffixData = _affixes[rolls[line]]
+			var old: float = rolls[line + "_value"]
+			if not rolls.has(line + "_base"):  # the roll before it grew, kept so that rounding doesn't add up lump by lump
+				var ends := [affix.get(line + "_min"), affix.get(line + "_max")]
+				rolls[line + "_base"] = clampf(old / (affix.growth(rolls.level) * _boost(rolls)), ends.min(), ends.max())
+			var grown := _held(part, affix, affix.grown(rolls[line + "_base"], level, _boost(rolls)))
+			if absf(grown) > absf(old):  # a doubled stat can be past its cap already
+				rolls[line + "_value"] = grown
+	rolls.level = level
+	_set_rolls(where, key, rolls)
+	_spend(from, from_key, coal)
+	_changed()
+	return true
+
+# The stat of a body part furthest from its best roll ("prefix", "suffix" or "inherent"); "" if all are there
+func _weakest(part: PartData, rolls: Dictionary) -> String:
+	var weakest := ""
+	var least := 1.0 - 0.001
+	for key in ["prefix", "suffix", "inherent"]:
+		if rolls.has(key):
+			var ends := _roll_ends(part, rolls, key)
+			var share := 1.0 if is_equal_approx(ends[0], ends[1]) else inverse_lerp(ends[0], ends[1], rolls[key + "_value"])
+			if share < least:
+				least = share
+				weakest = key
+	return weakest
+
+# Whether `item` (chromium: ItemData.polishes) improves the body part at where/key: one that can be changed,
+# with a stat short of its best roll
+func can_polish(item: ItemData, where: StringName, key) -> bool:
+	return item != null and item.polishes and item_at(where, key) is PartData and can_change(rolls_at(where, key)) \
+		and procured(rolls_at(where, key)) == null and _weakest(item_at(where, key), rolls_at(where, key)) != ""
+
+# Spends the chromium at from/from_key to move the weakest stat of the body part at where/key (as can_polish)
+# halfway to its best roll, by at least one step
+func polish(from: StringName, from_key, where: StringName, key) -> bool:
+	var chromium := item_at(from, from_key)
+	if not can_polish(chromium, where, key):
+		return false
+	var part := item_at(where, key) as PartData
+	var rolls := rolls_at(where, key).duplicate()
+	var line := _weakest(part, rolls)
+	var best: float = _roll_ends(part, rolls, line)[1]
+	var value: float = rolls[line + "_value"]
+	rolls[line + "_value"] = snappedf(move_toward(value, best, maxf(absf(best - value) / 2.0, _affixes[rolls[line]].step)), _affixes[rolls[line]].step)
+	rolls.erase(line + "_base")  # coal grows it from here (heat)
+	_set_rolls(where, key, rolls)
+	_spend(from, from_key, chromium)
+	_changed()
+	return true
 
 # The gems socketed in a body part (ids, in socket order); its other sockets are empty
 func gems(rolls: Dictionary) -> Array:
@@ -764,9 +848,10 @@ func copy_item(from: StringName, from_key, where: StringName, key: int) -> int:
 	_changed()
 	return copies
 
-# Whether `item` does something used on the item at where/key: a reroll, a map modifier or a copy
+# Whether `item` does something used on the item at where/key: a reroll, coal, chromium, a map modifier or a copy
 func can_use_on(item: ItemData, where: StringName, key) -> bool:
-	return can_reroll(item, where, key) or can_modify_map(item, where, key) or can_copy(item, where, key)
+	return can_reroll(item, where, key) or can_heat(item, where, key) or can_polish(item, where, key) \
+		or can_modify_map(item, where, key) or can_copy(item, where, key)
 
 # One of `item` used up from where it lies
 func _spend(from: StringName, from_key, item: ItemData) -> void:
@@ -815,8 +900,9 @@ func destroy_maps(first: int, last: int) -> int:
 		_changed()
 	return before - _stash_parts.size()
 
-# Whether item may go in that slot: the belt takes usable items, a body slot only its own part
-func fits(where: StringName, index: int, item: ItemData) -> bool:
+# Whether item (with these rolls) may go in that slot: the belt takes usable items, a body slot only its own part,
+# Scratch only what can be worked on
+func fits(where: StringName, index: int, item: ItemData, rolls := {}) -> bool:
 	match where:
 		BELT:
 			return item.is_usable()
@@ -825,7 +911,7 @@ func fits(where: StringName, index: int, item: ItemData) -> bool:
 		MAP:
 			return item.opens_map
 		SCRATCH:
-			return item.keeps_rolls()
+			return item.opens_map or (item is PartData and (can_change(rolls) or can_repair(rolls)))
 		SELLING:  # only what the shop buys
 			return not item.currency and (item is PartData or item.sell_price > 0)
 	return true
@@ -935,7 +1021,7 @@ func move(from: StringName, from_key, to: StringName, to_key, amount := -1) -> i
 		src.n -= n
 	else:
 		var dst: Stack = _slots[to][to_key]
-		if not fits(to, to_key, item):
+		if not fits(to, to_key, item, src.rolls):
 			return 0
 		if dst.id == src.id and item.stack_size > 1:  # top up
 			n = mini(n, item.stack_size - dst.n)
@@ -949,7 +1035,7 @@ func move(from: StringName, from_key, to: StringName, to_key, amount := -1) -> i
 			src.n -= n
 			if from == BELT and src.n == 0:  # the belt slot itself moved
 				src.id = &""
-		elif from != CHEST and n == src.n and fits(from, from_key, _items[dst.id]):  # swap
+		elif from != CHEST and n == src.n and fits(from, from_key, _items[dst.id], dst.rolls):  # swap
 			var other := [dst.id, dst.n, dst.rolls]
 			dst.id = src.id
 			dst.n = src.n

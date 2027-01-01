@@ -14,6 +14,7 @@ extends Resource
 @export var rows := 8
 @export var row := 0
 @export_range(1, 1000) var min_depth := 1  # nothing drops it shallower than this (LootEntry.chance_at)
+@export var after_quest := ""  # nor before this quest is finished: its file name in quests/data/, without .tres; empty = no wait
 @export var sort_order := 0  # position in the home chest, lowest first
 @export var stack_size := 50  # most in one belt or belly slot
 @export var currency := false  # coins: money (value), counted as coins found in a world
@@ -26,6 +27,9 @@ extends Resource
 @export var rerolls_parts := false  # a Reroll Die: one is spent dropped on a body part, rolling its stats anew (Inventory.reroll)
 @export var rerolls_grade := false  # with rerolls_parts: the part's grade (Stock/Tuned/Bespoke) is rolled anew too
 @export var rerolls_line := ""  # a pearl: "prefix", "suffix" or "inherent"; dropped on a body part that has that line of stats, rolls it alone anew (Inventory.reroll)
+@export var repairs := false  # borax: dropped on a shattered body part, gives it new stats at its grade and item level (Inventory.reroll)
+@export var polishes := false  # chromium: dropped on a body part, moves its weakest stat halfway to its best roll (Inventory.polish)
+@export var raises_level := 0  # coal: dropped on a body part, raises its item level by this, its stats growing along (Inventory.heat)
 @export var copy_odds := PackedFloat32Array()  # an Echostone: the chances of 1, 2, 3... copies of the item it is dropped on in the belly (Inventory.copy_item); empty = not one
 @export var adds_map_mod := false  # dropped on a Depth Map: adds one modifier it lacks (Inventory.modify_map)
 @export var socketable := false  # a gem: dropped on a body part, it fills one of its empty sockets (Inventory.socket)

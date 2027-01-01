@@ -6,7 +6,7 @@
 script = ExtResource("1_skill")
 id = &"lightning_strike"
 display_name = "Lightning Strike"
-description = "An attack (pick it with < > or the mouse wheel): a bolt drops from the sky onto the monster you click, if it is in reach. It never misses: walls and trees don't stop it."
+description = "An attack (pick it with Tab): a bolt drops from the sky onto the monster you click, if it is in reach. It never misses: walls and trees don't stop it."
 tab = &"lightning"
 tier = 1
 sort_order = 0

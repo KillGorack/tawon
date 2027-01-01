@@ -81,6 +81,8 @@ const FIREBALL_BLAST := 0.6  # its explosion's size, of a barrel's
 const FIREBALL_BURN := 0.8  # m: the mark it leaves
 const BLAST_SOUND := preload("res://audio/sfx/napalm.ogg")
 const BLAST_RADIUS := 200.0 / PX  # a barrel's or crate's
+const CHARGE_REACH := 14.0  # m: a charged weapon's, about the whole screen at the usual zoom
+const CHARGE_WAVE_SECONDS := 0.9  # to get there
 const BLAST_DAMAGE := 2.0  # times that of the attack that set it off
 
 @export var size := Vector2i(80, 80)
@@ -893,6 +895,33 @@ func ring(element: StringName, at: Vector3, radius: float, damage: float, slow_p
 		wave.knockback = FIRE_KNOCKBACK
 		wave.seconds = FIRE_BURST_SECONDS
 	_things.add_child(wave)
+
+## A charged weapon let go: a wave of `element` from the player over the whole screen, doing `damages` ({element: damage}) to
+## every monster it passes. What dies of it adds nothing to the next charge (Monster.blasted)
+func discharge(element: StringName, damages: Dictionary) -> void:
+	player.cast()
+	var wave := RingWave.new()
+	wave.element = element
+	wave.position = player.position
+	wave.radius = CHARGE_REACH
+	wave.seconds = CHARGE_WAVE_SECONDS
+	wave.hits = &"monsters"
+	wave.strike = func(monster: Monster):
+		var at := body(monster)
+		for part: StringName in damages:
+			if part == &"lightning":
+				arc(monster.position + Vector3.UP * SKY, at)
+			Puff.burst(_things, at, Puff.SHARDS if part == &"frost" else Puff.SPARKS, part)
+		monster.blasted = true
+		monster.blast(damages)
+		monster.blasted = not monster.alive()
+	_things.add_child(wave)
+	var dome := ShockDome.new()
+	dome.element = element
+	dome.position = player.position + Vector3.UP * CHEST_HEIGHT
+	dome.radius = CHARGE_REACH
+	dome.seconds = CHARGE_WAVE_SECONDS
+	_things.add_child(dome)
 
 ## A molten rock falls from the sky onto `victim`, following it as it falls, and hits it on landing, with `sound`
 func fireball(victim: Node3D, damage: float, element: StringName, added: Dictionary, sound: AudioStream) -> void:

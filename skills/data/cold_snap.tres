@@ -6,7 +6,7 @@
 script = ExtResource("1_skill")
 id = &"cold_snap"
 display_name = "Cold Snap"
-description = "An attack (pick it with < > or the mouse wheel): shots that pierce through monsters, chilling (slowing) each they hit, and hit harder. Each costs 15 energy."
+description = "An attack (pick it with Tab): shots that pierce through monsters, chilling (slowing) each they hit, and hit harder. Each costs 15 energy."
 tab = &"frost"
 tier = 1
 sort_order = 0

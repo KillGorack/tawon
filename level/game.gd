@@ -75,6 +75,7 @@ func _ready() -> void:
 		w.stash_opened.connect(ui.show_inventory.bind(true))
 		w.stash_closed.connect(ui.chest_closed)
 		w.monster_damaged.connect(_steal_life)
+		w.monster_killed.connect(_charge_up)  # before the XP, which saves it
 		w.monster_killed.connect(func(monster: Monster): _gain_xp(Stats.XP_MONSTER * monster.level() * monster.xp_multiplier * DifficultyRamp.current().xp(Stats.world_depth()), monster.position))
 		w.monster_killed.connect(Quests.on_kill)
 		w.npc_talked.connect(_talk)
@@ -460,12 +461,15 @@ func _on_player_bitten(from: Vector3, attacker, elements: Array) -> void:
 		_leave.call_deferred("Play to return to depth %d." % Stats.depth,
 			"Depth %d  -  %d coins found" % [Stats.depth, coins_this_world] + _pay_for_death())
 
-# What dying costs (DifficultyRamp's Death): some XP, never a level, and each worn gem may break (more
+# What dying costs (DifficultyRamp's Death): the charge, some XP, never a level, and each worn gem may break (more
 # likely when there was no XP into the level left to lose); the death screen's lines for it ("" for nothing lost)
 func _pay_for_death() -> String:
 	var ramp := DifficultyRamp.current()
 	var lines := PackedStringArray()
 	var gem_break := ramp.death_gem_break_at_zero if Stats.xp == 0 else ramp.death_gem_break
+	if Stats.charge > 0.0:
+		lines.append("Charge lost")
+		Stats.empty_charge()
 	var lost := Stats.lose_xp(ramp.death_xp_loss)
 	if lost > 0:
 		lines.append("%d XP lost" % lost)
@@ -572,6 +576,8 @@ func _process(delta: float) -> void:
 			cooldown_ms = Stats.value(b.stat(&"cooldown")) * 1000.0,
 			enough_energy = energy >= Stats.cost(b)})
 	ui.update_abilities(states)
+	var charged := range(Stats.weapons.size()).filter(func(i): return _is_charged(i) and Stats.knows(Stats.weapons[i].id))
+	ui.update_charge(null if charged.is_empty() else Stats.weapons[_attack if _attack in charged else charged[0]], Stats.charge)
 
 # True (and takes it) if there is enough energy
 func _spend_energy(cost: float) -> bool:
@@ -583,10 +589,17 @@ func _spend_energy(cost: float) -> bool:
 # ------------------------------------------------------------------ attacks and abilities
 
 # The attacks Tab cycles through: the skill attacks learned, or the plain Shot until there are any
-# (after that the Shot only fires on its own, when the selected attack lacks the energy: attack())
+# (after that the Shot only fires on its own, when the selected attack lacks the energy: attack()),
+# and the charged weapons only while they are full
 func _learned_attacks() -> Array:
 	var skills := range(Stats.weapons.size()).filter(func(i): return Stats.weapons[i].id != &"" and Stats.knows(Stats.weapons[i].id))
-	return skills if not skills.is_empty() else [_shot()]
+	var usual := skills.filter(func(i): return not _is_charged(i))
+	if usual.is_empty():
+		usual = [_shot()]
+	return usual + (skills.filter(_is_charged) if Stats.charge >= 1.0 else [])
+
+func _is_charged(i: int) -> bool:
+	return Stats.weapons[i].kind == WeaponSettings.Kind.CHARGE
 
 # The plain Shot's index in Stats.weapons: free, always there
 func _shot() -> int:
@@ -598,15 +611,20 @@ func cycle_attack() -> void:
 	var at := learned.find(_attack)
 	Stats.select_attack(Stats.weapons[learned[(at + 1) % learned.size()]].id)  # -> _check_attack
 
-# The saved attack, or the first one learned if it is no longer one Tab offers (after a reset, or the
-# saved Shot once a skill attack is learned)
+var _usual_attack := -1  # the last one selected that isn't a charged weapon: back to it once that is let go
+
+# The saved attack. If Tab no longer offers it (a charged weapon let go, a reset, or the saved Shot once
+# a skill attack is learned): the usual one, or the first one learned
 func _check_attack() -> void:
 	var saved := Stats.weapons.find_custom(func(w): return w.id == Stats.attack)
-	_attack = saved if saved in _learned_attacks() else _learned_attacks()[0]
+	var learned := _learned_attacks()
+	_attack = saved if saved in learned else (_usual_attack if _usual_attack in learned else learned[0])
+	if not _is_charged(_attack):
+		_usual_attack = _attack
 	if Stats.weapons[_attack].id != Stats.attack:
 		Stats.select_attack(Stats.weapons[_attack].id)  # calls back here once, then matches
 		return
-	ui.show_attack(Stats.weapons[_attack], _learned_attacks().size() > 1)
+	ui.show_attack(Stats.weapons[_attack], learned.size() > 1)
 
 # The buffs learned (not Dash), in their order
 func _learned_buffs() -> Array:
@@ -635,7 +653,7 @@ func attack(target: Vector3) -> void:
 		return
 	var w := Stats.weapons[_attack]
 	var n := Stats.attack_numbers(w)
-	if energy < n.energy:  # not enough for the selected attack: the free Shot fires instead
+	if energy < n.energy or (w.kind == WeaponSettings.Kind.CHARGE and at_home):  # not enough for the selected attack (or a charged one, at home): the free Shot fires instead
 		w = Stats.weapons[_shot()]
 		n = Stats.attack_numbers(w)
 	var reach: float = n.radius / World.PX  # metres
@@ -663,6 +681,9 @@ func attack(target: Vector3) -> void:
 			world.arc_fork(struck, n.damage, n.jumps, reach, element, n.added)
 		WeaponSettings.Kind.NAPALM:
 			world.shoot(target, n.damage, 0.0, 0.0, element, n.added, reach, false, w.sound)
+		WeaponSettings.Kind.CHARGE:
+			Stats.empty_charge()
+			world.discharge(element, {element: n.damage}.merged(n.added))
 		WeaponSettings.Kind.METEOR:
 			world.fireball(struck, n.damage, element, n.added, w.sound)
 		_:
@@ -680,6 +701,15 @@ func cast(buff: BuffSettings) -> void:
 	else:
 		world.player.cast()
 		world.player.buff(buff.id, Bolt.COLORS[buff.element], Stats.value(buff.stat(&"seconds")))
+
+# A kill's part of the charge (none for what the charged weapon itself killed)
+func _charge_up(monster: Monster) -> void:
+	var was := Stats.charge
+	if not monster.blasted:
+		Stats.add_charge(monster.grade.xp)
+	if was < 1.0 and Stats.charge >= 1.0:
+		world.float_text(world.player.position, "Charge ready")
+		_check_attack()  # Tab offers it now
 
 # Spends one Reset Token to get every skill point back
 func _reset_skills() -> void:

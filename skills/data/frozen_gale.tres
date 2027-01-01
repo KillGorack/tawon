@@ -6,7 +6,7 @@
 script = ExtResource("1_skill")
 id = &"frozen_gale"
 display_name = "Frozen Gale"
-description = "An attack (pick it with < > or the mouse wheel): a ring of frost bursts out from you, damaging and chilling everything it passes. Costs 15 energy."
+description = "An attack (pick it with Tab): a ring of frost bursts out from you, damaging and chilling everything it passes. Costs 15 energy."
 tab = &"frost"
 tier = 2
 sort_order = 3

@@ -6,6 +6,8 @@
 # Exported builds (Project > Tools > Publish...)
 /binaries/
 
+# Made by _dev/perfect_gear.gd
+/_dev/perfect_gear.html
 # Blender's own backups (the .blend files in _dev/ are kept)
 *.blend[0-9]*
 

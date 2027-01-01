@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://skills/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = &"emp"
+display_name = "EMP"
+description = "Kills charge it up. Once it is full, pick it with Tab and fire: it bursts out of you over the whole screen, hitting every monster with the strength of many blows. Whatever survives is stunned. The charge keeps between worlds; dying loses it. Until it is full, the plain Shot fires instead."
+tab = &"lightning"
+tier = 3
+sort_order = 4
+stat = &"emp_blows"
+stat_label = "EMP damage"
+per_level = 0.15
+percent = true

@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="QuestData" format=3 uid="uid://buspvgvu8sjac"]
+
+[ext_resource type="Script" uid="uid://cls8k1wvc7mqc" path="res://quests/quest_data.gd" id="1"]
+[ext_resource type="Script" uid="uid://ddqnlpq0a7e8p" path="res://quests/collect_goal.gd" id="2"]
+[ext_resource type="Script" uid="uid://ck8h4nlo0yr1v" path="res://quests/quest_find.gd" id="3"]
+[ext_resource type="Resource" path="res://items/data/coal.tres" id="coal"]
+
+[sub_resource type="Resource" id="find_coal"]
+script = ExtResource("3")
+item = ExtResource("coal")
+amount = 10
+one_in = 20
+
+[sub_resource type="Resource" id="goal"]
+script = ExtResource("2")
+things = Array[ExtResource("3")]([SubResource("find_coal")])
+
+[resource]
+script = ExtResource("1")
+title = "The Cold Forge"
+first_depth = 30
+goal = SubResource("goal")
+offer = "Well met, my metal friend! Now there's a fine bit of craftsmanship you've got there. I dabble in forgework myself, though I must admit, my forge has been cold for far too long.
+---
+Bring me a good supply of coal, and I reckon we can put that old furnace back to work. With a little heat and some proper steel, we might finally have what it takes to rid these depths of the critters who've made themselves at home.
+---
+What do you say? Care to help an old smith get back to work?\""
+underway = "Still cold. I've started keeping my lunch in it."
+done = "Listen to her roar! Now that's a forge with some life left in her. Here, I saved you a few lumps of coal for your troubles.
+---
+Put them to good use. Apply them to any piece of your gear you're particularly fond of, and you'll find it coming out stronger than before. The critters will be dropping more coal now, so keep your eyes peeled.
+---
+And one last bit of advice: if you ever manage to shatter something, don't go tossing the pieces aside. Those crystal bugs leave behind some rather useful shiny fragments. That's borax, my friend, and with a little know-how, it'll mend just about anything."
+item = ExtResource("coal")
+item_amount = 5

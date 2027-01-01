@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ChargeSettings" format=3]
+
+[ext_resource type="Script" path="res://weapons/charge_settings.gd" id="1_charge"]
+[ext_resource type="Texture2D" path="res://graphics/icons/nuclear_winter.tres" id="9_icon"]
+[ext_resource type="AudioStream" path="res://audio/sfx/frozen_gale.ogg" id="10_sound"]
+
+[resource]
+script = ExtResource("1_charge")
+slow_percent = 75.0
+slow_seconds = 10.0
+id = &"nuclear_winter"
+display_name = "Nuclear Winter"
+icon = ExtResource("9_icon")
+sort_order = 8
+element = &"frost"
+stat_prefix = &"nuclear_winter"
+kind = 6
+damage = 8.0
+cooldown = 0.5
+blows = 9.0
+sound = ExtResource("10_sound")

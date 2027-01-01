@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://items/loot/monster_loot.tres" id="5"]
 
 [ext_resource type="Shader" path="res://monsters/wing.gdshader" id="6"]
+[ext_resource type="Resource" path="res://items/loot/crystal_bug_loot.tres" id="borax_loot"]
 
 [sub_resource type="ShaderMaterial" id="wing"]
 shader = ExtResource("6")
@@ -18,6 +19,7 @@ height = 1.0
 [node name="CrystalBug" type="CharacterBody3D" groups=["monsters", "targets"]]
 collision_layer = 2
 script = ExtResource("1")
+extra_loot = ExtResource("borax_loot")
 display_name = "Crystal Bug"
 speed = 2.3
 walk_clip_speed = 1.9

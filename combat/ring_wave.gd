@@ -1,10 +1,11 @@
 class_name RingWave
 extends MeshInstance3D
-## A ring that grows out from where it starts, flat on the floor: frost (Frozen Gale) or fire (Napalm's burst, or a
-## barrel's). Every
+## A ring that grows out from where it starts, flat on the floor: frost (Frozen Gale), fire (Napalm's burst, or a
+## barrel's), or a charged weapon's element, lightning included. Every
 ## target it passes is hit once (damage, and a chill if it has one) and pushed outward. Frees itself when done.
 
-const LOOKS := {&"frost": preload("res://combat/frost_wave.gdshader"), &"fire": preload("res://combat/fire_wave.gdshader")}
+const LOOKS := {&"frost": preload("res://combat/frost_wave.gdshader"), &"fire": preload("res://combat/fire_wave.gdshader"),
+	&"lightning": preload("res://combat/lightning_wave.gdshader")}
 const ROOM := 1.25  # the drawn square reaches this far past `radius`, for the ice spikes
 
 var element := &"frost"
@@ -16,6 +17,7 @@ var added := {}
 var slow_percent := 0.0
 var chill_seconds := 0.0
 var hits := &"targets"  # the group it hits
+var strike: Callable  # (target) -> void: what it does to each instead of `damage` and the rest (a charged weapon)
 
 
 var _grown := 0.0
@@ -49,4 +51,7 @@ func _process(_delta: float) -> void:
 			_hit[target] = true
 			if target is Monster:
 				target.push = offset.normalized() * knockback
-			target.hit(damage, slow_percent, chill_seconds, element, added)
+			if strike.is_valid():
+				strike.call(target)
+			else:
+				target.hit(damage, slow_percent, chill_seconds, element, added)

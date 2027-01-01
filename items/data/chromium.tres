@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://graphics/drops/chromium.png" id="2_tex"]
+[ext_resource type="AudioStream" path="res://items/sounds/clink.ogg" id="3_sound"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"chromium"
+display_name = "Chromium"
+min_depth = 100
+about = "Plating off a tank. Drop it on a body part to move its weakest stat halfway to the best it could have rolled."
+texture = ExtResource("2_tex")
+rows = 1
+sort_order = 18
+polishes = true
+beams = true
+glints = true
+light_color = Color(0.8, 0.9, 1, 1)
+sound = ExtResource("3_sound")

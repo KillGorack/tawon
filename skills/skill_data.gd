@@ -8,7 +8,7 @@ extends Resource
 @export var display_name := ""
 @export_multiline var description := ""  # one line: what it does (shown on its card)
 @export var tab: StringName = &"core"  # which tab of the skill window it sits in; "attributes" spends attribute points
-@export var tier := 1  # 1-3; tiers open by level (Stats.TIER_LEVEL)
+@export var tier := 1  # 1-3; tiers open by level (Stats.TIER_LEVEL), the last by depth too (TIER_DEPTH)
 @export var sort_order := 0
 @export var stat: StringName           # a key of Stats.BASE, or a weapon or buff stat (e.g. wave_damage)
 @export var stat_label := ""           # how the stat reads in the window, e.g. "max life"

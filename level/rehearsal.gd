@@ -74,6 +74,7 @@ static func play(world: World, normal: MonsterGrade, skin: MonsterSkin) -> void:
 		var wave := RingWave.new()
 		wave.element = element
 		still.add_child(wave)
+	still.add_child(ShockDome.new())
 	for element: StringName in FloorMark.GLOWS:
 		FloorMark.leave(still, Vector3.ZERO, 1.0, element)
 	StrikeMark.warn(still, Vector3.ZERO, 1.0, 1.0)

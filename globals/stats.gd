@@ -8,6 +8,7 @@ extends Node
 ## (e.g. skills_frost) and "skills_all" (every tab but attributes), for skills with at least one point,
 ## also past max_level. Gems socketed in them add their stats the same way (GemData), and "skill_<id>"
 ## adds levels to that one skill.
+## The charge of the charged weapons (ChargeSettings) is kept here as well.
 ## The current depth is kept too, so a run picks up where it was (also after dying), and the selected attack.
 ## Saved to save_path on every change.
 
@@ -45,6 +46,7 @@ const BASE := {
 const SKILLS_DIR := "res://skills/data/"
 const WEAPONS_DIR := "res://weapons/settings/"
 const BUFFS_DIR := "res://buffs/settings/"
+const CHARGE_KILLS := 150  # normal monsters that fill the charge; bigger ones count as many times as their XP (MonsterGrade.xp)
 const ATTRIBUTES := &"attributes"  # the tab whose points come from ATTRIBUTE_POINTS_PER_LEVEL
 const ATTRIBUTE_POINTS_PER_LEVEL := 5
 const TAB_UNLOCK_LEVEL := {ATTRIBUTES: 1, &"core": 2, &"frost": 5, &"fire": 5, &"lightning": 5}  # all elements open together: pick one
@@ -58,6 +60,7 @@ const MIN_COOLDOWN := 0.1  # s between two uses of an attack, at the fastest
 const MINIMUMS := {&"dash_cooldown": 0.5, &"dash_energy": 5.0, &"potion_cooldown": 0.5}  # stats bonuses can't lower past this (s, energy, s)
 const MAXIMUMS := {&"speed": 600.0}  # nor raise past this (px/s: much faster, and click-to-walk overshoots its path)
 const TIER_LEVEL := {1: 1, 2: 10, 3: 20}  # level a tier of skills opens at (once its tab is open)
+const TIER_DEPTH := {3: 200}  # and the depth that must have been reached, for those that ask one
 const XP_FIRST_LEVEL := 100
 const XP_GROWTH := 1.25  # each level needs this much more XP than the last
 const XP_MONSTER := 10  # times the monster's level (Monster.level), its xp_multiplier and DifficultyRamp.xp; the only XP
@@ -80,6 +83,8 @@ var attack: StringName = &""  # id of the selected weapon; "" = the plain Shot
 var buff: StringName = &""    # id of the selected buff (E); "" = none learned yet
 var weapons: Array[WeaponSettings] = []  # by sort_order
 var buffs: Array[BuffSettings] = []
+var charges := {}  # element -> ChargeSettings
+var charge := 0.0  # of the charged weapons: 1 = full
 
 var _skills := {}  # id -> SkillData
 var _levels := {}  # id -> int
@@ -93,6 +98,9 @@ func _ready() -> void:
 	buffs.assign(load_all(BUFFS_DIR))
 	for list in [weapons, buffs]:
 		list.sort_custom(func(a, b): return a.sort_order < b.sort_order)
+	for w in weapons:
+		if w is ChargeSettings:
+			charges[w.element] = w
 	_base = BASE.duplicate()
 	for entry in weapons + buffs:
 		for field in entry.STATS:
@@ -208,7 +216,7 @@ func points_in(tab: StringName) -> int:
 	return total
 
 func tier_open(data: SkillData) -> bool:
-	return level >= TIER_LEVEL[data.tier]
+	return level >= TIER_LEVEL[data.tier] and max_depth >= TIER_DEPTH.get(data.tier, 1)
 
 # Unspent attribute points: earned by level, less those spent
 func attribute_points() -> int:
@@ -225,12 +233,16 @@ func can_spend(data: SkillData) -> bool:
 	var capped := data.max_level > 0 and skill_level(data) >= data.max_level
 	return unspent > 0 and tab_unlocked(data.tab) and tier_open(data) and not capped
 
-func spend(data: SkillData) -> void:
-	if can_spend(data):
+# amount: fewer if there aren't that many points left
+func spend(data: SkillData, amount := 1) -> void:
+	if not can_spend(data):
+		return
+	while amount > 0 and can_spend(data):
 		_levels[data.id] = skill_level(data) + 1
 		if data.tab != ATTRIBUTES:
 			points -= 1
-		_changed()
+		amount -= 1
+	_changed()
 
 # Energy a weapon or buff costs. A Genius data divides the cost of its element's skills by its bonus.
 func cost(entry: Resource) -> float:
@@ -253,15 +265,18 @@ func attack_numbers(w: WeaponSettings) -> Dictionary:
 		cooldown /= value(&"attack_speed")
 	var damage := value(w.stat(&"damage")) * power(w) * value(&"damage")
 	var added := added_damage()
+	for element in added:
+		added[element] *= w.added_share
 	var own := w.element if w.element != &"" else &"physical"
-	var left := 1.0  # of the hit still its own element: gems in the arms turn shares into theirs
-	for element in CONVERTS:
-		var share := minf(value(StringName("convert_" + element)), left) if element != own else 0.0  # into its own: nothing
-		if share > 0.0:
-			added[element] = added.get(element, 0.0) + damage * share
-			left -= share
+	if w.kind == WeaponSettings.Kind.CHARGE:  # many blows at once, all in its own element
+		damage = (damage + added.values().reduce(func(a, b): return a + b, 0.0)) * value(w.stat(&"blows"))
+		added.clear()
+	var shares := _shares(own)
+	for element in shares:
+		if element != own:
+			added[element] = added.get(element, 0.0) + damage * shares[element]
 	return {
-		damage = damage * left,
+		damage = damage * shares[own],
 		added = added,
 		cooldown = maxf(cooldown, MIN_COOLDOWN),
 		energy = cost(w),
@@ -271,7 +286,26 @@ func attack_numbers(w: WeaponSettings) -> Dictionary:
 		chill = value(&"chill_seconds") * power(w) if w.chills else 0.0,
 	}
 
-# The parts' added elemental damage on each hit: {element: damage}, only those above 0
+# What a hit of this element becomes: {element: share}, its own first. Gems in the arms turn shares into theirs
+func _shares(own: StringName) -> Dictionary:
+	var shares := {own: 1.0}
+	for element in CONVERTS:
+		var share := minf(value(StringName("convert_" + element)), shares[own]) if element != own else 0.0  # into its own: nothing
+		if share > 0.0:
+			shares[element] = share
+			shares[own] -= share
+	return shares
+
+# A kill's part of the charge, once a charged weapon is learned. Not saved here: the kill's XP saves right after
+func add_charge(kills: float) -> void:
+	if charges.values().any(func(w): return knows(w.id)):
+		charge = minf(1.0, charge + kills / CHARGE_KILLS)
+
+func empty_charge() -> void:
+	charge = 0.0
+	_changed()
+
+# The parts' added elemental damage on each hit, before the attack's own added_share: {element: damage}, only those above 0
 # (each Genius skill boosts its element's, as it does its skills)
 func added_damage() -> Dictionary:
 	var added := {}
@@ -316,6 +350,7 @@ func load_saved() -> void:
 	seeds = {}
 	attack = &""
 	buff = &""
+	charge = 0.0
 	_levels.clear()
 	var file := ConfigFile.new()
 	if file.load(save_path) == OK:
@@ -328,6 +363,7 @@ func load_saved() -> void:
 		seeds = file.get_value("progress", "seeds", {})
 		attack = StringName(file.get_value("progress", "attack", ""))
 		buff = StringName(file.get_value("progress", "buff", ""))
+		charge = file.get_value("progress", "charge", 0.0)
 		for id in file.get_section_keys("skills") if file.has_section("skills") else PackedStringArray():
 			if _skills.has(StringName(id)):
 				_levels[StringName(id)] = int(file.get_value("skills", id))
@@ -373,6 +409,7 @@ func _changed() -> void:
 	file.set_value("progress", "seeds", seeds)
 	file.set_value("progress", "attack", attack)
 	file.set_value("progress", "buff", buff)
+	file.set_value("progress", "charge", charge)
 	for id in _levels:
 		file.set_value("skills", id, _levels[id])
 	if save_path != "":
