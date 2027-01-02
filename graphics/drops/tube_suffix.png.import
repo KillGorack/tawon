@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d4ja1b7c1afy"
-path="res://.godot/imported/pearls.png-ea107b105860108a734952e12b8619af.ctex"
+uid="uid://bxgk4n4fcd7j1"
+path="res://.godot/imported/tube_suffix.png-865328c5306d2b19d9833ab0f1f0f1ef.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://graphics/drops/pearls.png"
-dest_files=["res://.godot/imported/pearls.png-ea107b105860108a734952e12b8619af.ctex"]
+source_file="res://graphics/drops/tube_suffix.png"
+dest_files=["res://.godot/imported/tube_suffix.png-865328c5306d2b19d9833ab0f1f0f1ef.ctex"]
 
 [params]
 

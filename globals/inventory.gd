@@ -168,7 +168,7 @@ func random_procured() -> ProcuredData:
 func procured_rolls(p: ProcuredData, level: int) -> Dictionary:
 	return {grade = PROCURED, level = level, procured = p.id, gems = []}
 
-# Whether dice, pearls and paint may change the part with these rolls (a Procured part only if it allows it)
+# Whether dice, tubes and paint may change the part with these rolls (a Procured part only if it allows it)
 func can_change(rolls: Dictionary) -> bool:
 	return not is_shattered(rolls) and (procured(rolls) == null or procured(rolls).can_change)
 
@@ -595,7 +595,7 @@ func remove_from_belt(index: int) -> bool:
 	_changed()
 	return true
 
-# Whether `item` rerolls the body part at where/key: a Reroll Die any part that isn't shattered, a pearl
+# Whether `item` rerolls the body part at where/key: a Reroll Die any part that isn't shattered, a tube
 # (ItemData.rerolls_line) only a part that has its line (a Stock part has no suffix, only a Bespoke an inherent)
 func can_reroll(item: ItemData, where: StringName, key) -> bool:
 	if item == null or not item_at(where, key) is PartData:
@@ -609,7 +609,7 @@ func can_reroll(item: ItemData, where: StringName, key) -> bool:
 
 # A Reroll Die (ItemData.rerolls_parts) at from/from_key dropped on the body part at where/key (places as
 # item_at): spends the die and rolls all the part's stats anew, keeping its grade and item level.
-# A pearl (ItemData.rerolls_line) rolls only its line anew, and never shatters.
+# A tube (ItemData.rerolls_line) rolls only its line anew, and never shatters.
 # Borax (ItemData.repairs) does what the die does, but only to a shattered part, and never shatters it.
 # returns &"rerolled", &"shattered" (SHATTER_CHANCE) or &"" (nothing done: not one on a part it rerolls)
 func reroll(from: StringName, from_key, where: StringName, key) -> StringName:

@@ -20,10 +20,10 @@
 [ext_resource type="Resource" uid="uid://d05jjrb6ou6y3" path="res://items/data/depth_map.tres" id="54_map"]
 [ext_resource type="Resource" uid="uid://dry5m83o54mww" path="res://items/data/map_modifier.tres" id="55_map_mod"]
 [ext_resource type="Resource" uid="uid://dm6po0yanq1mq" path="res://items/data/echostone.tres" id="56_echostone"]
-[ext_resource type="Resource" uid="uid://dx7qbfxkcwmj5" path="res://items/data/pearl_golden.tres" id="57_pearl_golden"]
-[ext_resource type="Resource" uid="uid://cu6k6niewnpdy" path="res://items/data/pearl_lagoon.tres" id="57_pearl_lagoon"]
-[ext_resource type="Resource" uid="uid://c12klpvv2dovq" path="res://items/data/pearl_orchid.tres" id="57_pearl_orchid"]
-[ext_resource type="Resource" path="res://items/data/coal.tres" id="60_coal"]
+[ext_resource type="Resource" uid="uid://dx7qbfxkcwmj5" path="res://items/data/tube_middle.tres" id="57_tube_middle"]
+[ext_resource type="Resource" uid="uid://cu6k6niewnpdy" path="res://items/data/tube_suffix.tres" id="57_tube_suffix"]
+[ext_resource type="Resource" uid="uid://c12klpvv2dovq" path="res://items/data/tube_prefix.tres" id="57_tube_prefix"]
+[ext_resource type="Resource" uid="uid://cdg8y2a0cfmff" path="res://items/data/coal.tres" id="60_coal"]
 [ext_resource type="Resource" uid="uid://b7iy67isiyubv" path="res://items/data/potion_pink.tres" id="90_potion_pink"]
 [ext_resource type="Resource" uid="uid://bi42g7wdl6evo" path="res://items/data/potion_pink_medium.tres" id="90_potion_pink_medium"]
 [ext_resource type="Resource" uid="uid://bsbu4bux2p0da" path="res://items/data/potion_pink_mega.tres" id="90_potion_pink_mega"]
@@ -146,19 +146,19 @@ script = ExtResource("2_entry")
 item = ExtResource("56_echostone")
 chance = 0.0002
 
-[sub_resource type="Resource" id="Entry_pearl_golden"]
+[sub_resource type="Resource" id="Entry_tube_middle"]
 script = ExtResource("2_entry")
-item = ExtResource("57_pearl_golden")
+item = ExtResource("57_tube_middle")
 chance = 0.00019999999999999
 
-[sub_resource type="Resource" id="Entry_pearl_lagoon"]
+[sub_resource type="Resource" id="Entry_tube_suffix"]
 script = ExtResource("2_entry")
-item = ExtResource("57_pearl_lagoon")
+item = ExtResource("57_tube_suffix")
 chance = 0.0003
 
-[sub_resource type="Resource" id="Entry_pearl_orchid"]
+[sub_resource type="Resource" id="Entry_tube_prefix"]
 script = ExtResource("2_entry")
-item = ExtResource("57_pearl_orchid")
+item = ExtResource("57_tube_prefix")
 chance = 0.0001
 
 [sub_resource type="Resource" id="Entry_coal"]
@@ -168,4 +168,4 @@ chance = 0.03
 
 [resource]
 script = ExtResource("1_table")
-entries = Array[ExtResource("2_entry")]([SubResource("Entry_bronze"), SubResource("Entry_silver"), SubResource("Entry_potion"), SubResource("Entry_potion_pink"), SubResource("Entry_widget"), SubResource("Entry_blue"), SubResource("Entry_token"), SubResource("Entry_potion_red_medium"), SubResource("Entry_potion_pink_medium"), SubResource("Entry_potion_blue_medium"), SubResource("Entry_potion_red_mega"), SubResource("Entry_potion_pink_mega"), SubResource("Entry_potion_blue_mega"), SubResource("Entry_key"), SubResource("Entry_die"), SubResource("Entry_cog"), SubResource("Entry_sprocket"), SubResource("Entry_karma"), SubResource("Entry_map"), SubResource("Entry_map_mod"), SubResource("Entry_echostone"), SubResource("Entry_pearl_golden"), SubResource("Entry_pearl_lagoon"), SubResource("Entry_pearl_orchid"), SubResource("Entry_coal")])
+entries = Array[ExtResource("2_entry")]([SubResource("Entry_bronze"), SubResource("Entry_silver"), SubResource("Entry_potion"), SubResource("Entry_potion_pink"), SubResource("Entry_widget"), SubResource("Entry_blue"), SubResource("Entry_token"), SubResource("Entry_potion_red_medium"), SubResource("Entry_potion_pink_medium"), SubResource("Entry_potion_blue_medium"), SubResource("Entry_potion_red_mega"), SubResource("Entry_potion_pink_mega"), SubResource("Entry_potion_blue_mega"), SubResource("Entry_key"), SubResource("Entry_die"), SubResource("Entry_cog"), SubResource("Entry_sprocket"), SubResource("Entry_karma"), SubResource("Entry_map"), SubResource("Entry_map_mod"), SubResource("Entry_echostone"), SubResource("Entry_tube_middle"), SubResource("Entry_tube_suffix"), SubResource("Entry_tube_prefix"), SubResource("Entry_coal")])

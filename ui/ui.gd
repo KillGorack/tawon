@@ -988,7 +988,7 @@ func _copies(data: Dictionary, where: StringName, key: Variant) -> bool:
 func _sockets(data: Dictionary, where: StringName, key: Variant) -> bool:
 	return key != null and Inventory.can_socket(Inventory.item_at(data.where, data.key), where, key)
 
-# A Reroll Die or pearl dragged onto a body part it rerolls (a chest slot with no key is the chest itself)
+# A Reroll Die or tube dragged onto a body part it rerolls (a chest slot with no key is the chest itself)
 func _is_reroll(data: Dictionary, where: StringName, key: Variant) -> bool:
 	return key != null and Inventory.can_reroll(Inventory.item_at(data.where, data.key), where, key)
 

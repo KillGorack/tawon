@@ -13,5 +13,5 @@ extends Resource
                                                        # it (a percent affix: 0.15 = 15%)
 @export var min_depth := 1  # dropped no shallower than this
 @export_multiline var about := ""  # a line under its stats
-@export var can_change := false  # dice, pearls and paint may change it
+@export var can_change := false  # dice, tubes and paint may change it
 @export var can_copy := false  # an Echostone may copy it

@@ -571,8 +571,8 @@ func spot(cell: Vector2i) -> Vector3:
 ## where something is in the way. Ends as near as it can get if `to` can't be reached.
 func path_between(from: Vector3, to: Vector3, clearance: float) -> PackedVector3Array:
 	var cells := layout.path_between(cell_at(from), cell_at(to))
-	if cells.is_empty():  # in this very cell, or no way there
-		return PackedVector3Array([_off_the_walls(to, clearance)] if cell_at(from) == cell_at(to) else [])
+	if cells.is_empty():  # in this very cell, or no cell nearer to it: as far over in this one as he fits
+		return PackedVector3Array([_off_the_walls(to, clearance) if cell_at(from) == cell_at(to) else _within_cell(cell_at(from), to, clearance)])
 	var points := PackedVector3Array()
 	for i in cells.size():  # only where it turns
 		if i == 0 or i == cells.size() - 1 or cells[i + 1] - cells[i] != cells[i] - cells[i - 1]:
@@ -612,8 +612,12 @@ func _fits(at: Vector3, clearance: float) -> bool:
 func _off_the_walls(at: Vector3, clearance: float) -> Vector3:
 	if _fits(at, clearance):
 		return at
-	var room := Vector3.ONE * (Tiles.CELL / 2 - clearance)
-	var middle := spot(cell_at(at))
+	return _within_cell(cell_at(at), at, clearance)
+
+# The place in the cell nearest `at` where something that wide stays inside it
+func _within_cell(cell: Vector2i, at: Vector3, clearance: float) -> Vector3:
+	var room := Vector3.ONE * maxf(Tiles.CELL / 2 - clearance, 0.0)  # wider than a cell: its middle
+	var middle := spot(cell)
 	return middle + (at - middle).clamp(-room, room)
 
 ## The middle of an open cell at most `cells` away (`at` itself if there is none)

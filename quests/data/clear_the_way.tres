@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://cls8k1wvc7mqc" path="res://quests/quest_data.gd" id="1_5wx8k"]
 [ext_resource type="Script" uid="uid://bpmm1i828kc7g" path="res://quests/kill_goal.gd" id="1_j6854"]
-[ext_resource type="Resource" uid="uid://dx7qbfxkcwmj5" path="res://items/data/pearl_golden.tres" id="2_onbo4"]
+[ext_resource type="Resource" uid="uid://dx7qbfxkcwmj5" path="res://items/data/tube_middle.tres" id="2_onbo4"]
 
 [sub_resource type="Resource" id="Resource_nmbiy"]
 script = ExtResource("1_j6854")

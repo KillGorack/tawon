@@ -3,7 +3,7 @@ extends Resource
 ## One file per item in res://items/data/. Sprite sheets are spin sheets: `columns` frames
 ## per row, one variant per row; `row` picks this item's variant.
 
-@export var id: StringName
+@export var id: StringName  # saved with the player's things: never change one (the tubes keep their old pearl ones)
 @export var display_name := ""
 @export_multiline var about := ""  # a line under its name in the hover popup
 @export var texture: Texture2D
@@ -26,7 +26,7 @@ extends Resource
 @export var opens_locks := false  # a key: one is spent opening a locked chest (chest.gd)
 @export var rerolls_parts := false  # a Reroll Die: one is spent dropped on a body part, rolling its stats anew (Inventory.reroll)
 @export var rerolls_grade := false  # with rerolls_parts: the part's grade (Stock/Tuned/Bespoke) is rolled anew too
-@export var rerolls_line := ""  # a pearl: "prefix", "suffix" or "inherent"; dropped on a body part that has that line of stats, rolls it alone anew (Inventory.reroll)
+@export var rerolls_line := ""  # a tube: "prefix", "suffix" or "inherent"; dropped on a body part that has that line of stats, rolls it alone anew (Inventory.reroll)
 @export var repairs := false  # borax: dropped on a shattered body part, gives it new stats at its grade and item level (Inventory.reroll)
 @export var polishes := false  # chromium: dropped on a body part, moves its weakest stat halfway to its best roll (Inventory.polish)
 @export var raises_level := 0  # coal: dropped on a body part, raises its item level by this, its stats growing along (Inventory.heat)

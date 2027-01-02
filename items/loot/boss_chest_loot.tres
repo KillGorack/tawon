@@ -16,9 +16,9 @@
 [ext_resource type="Resource" uid="uid://cj055jcgqtm8x" path="res://items/data/gem_topaz.tres" id="gem_topaz"]
 [ext_resource type="Resource" uid="uid://dcou2n5b5etvt" path="res://items/data/key.tres" id="key"]
 [ext_resource type="Resource" uid="uid://dry5m83o54mww" path="res://items/data/map_modifier.tres" id="map_modifier"]
-[ext_resource type="Resource" uid="uid://dx7qbfxkcwmj5" path="res://items/data/pearl_golden.tres" id="pearl_golden"]
-[ext_resource type="Resource" uid="uid://cu6k6niewnpdy" path="res://items/data/pearl_lagoon.tres" id="pearl_lagoon"]
-[ext_resource type="Resource" uid="uid://c12klpvv2dovq" path="res://items/data/pearl_orchid.tres" id="pearl_orchid"]
+[ext_resource type="Resource" uid="uid://dx7qbfxkcwmj5" path="res://items/data/tube_middle.tres" id="tube_middle"]
+[ext_resource type="Resource" uid="uid://cu6k6niewnpdy" path="res://items/data/tube_suffix.tres" id="tube_suffix"]
+[ext_resource type="Resource" uid="uid://c12klpvv2dovq" path="res://items/data/tube_prefix.tres" id="tube_prefix"]
 [ext_resource type="Resource" uid="uid://b7iy67isiyubv" path="res://items/data/potion_pink.tres" id="potion_pink"]
 [ext_resource type="Resource" uid="uid://d22xn8wyw6mr7" path="res://items/data/reroll_die.tres" id="reroll_die"]
 [ext_resource type="Resource" uid="uid://g1ocpb6qf0l" path="res://items/data/reset_token.tres" id="reset_token"]
@@ -125,21 +125,21 @@ script = ExtResource("2_entry")
 item = ExtResource("echostone")
 chance = 0.02
 
-[sub_resource type="Resource" id="Entry_pearl_golden"]
+[sub_resource type="Resource" id="Entry_tube_middle"]
 script = ExtResource("2_entry")
-item = ExtResource("pearl_golden")
+item = ExtResource("tube_middle")
 chance = 0.02
 
-[sub_resource type="Resource" id="Entry_pearl_lagoon"]
+[sub_resource type="Resource" id="Entry_tube_suffix"]
 script = ExtResource("2_entry")
-item = ExtResource("pearl_lagoon")
+item = ExtResource("tube_suffix")
 chance = 0.03
 
-[sub_resource type="Resource" id="Entry_pearl_orchid"]
+[sub_resource type="Resource" id="Entry_tube_prefix"]
 script = ExtResource("2_entry")
-item = ExtResource("pearl_orchid")
+item = ExtResource("tube_prefix")
 chance = 0.01
 
 [resource]
 script = ExtResource("1_table")
-entries = Array[ExtResource("2_entry")]([SubResource("Entry_coin_gold"), SubResource("Entry_coin_crown"), SubResource("Entry_gem_amethyst"), SubResource("Entry_gem_topaz"), SubResource("Entry_gem_emerald"), SubResource("Entry_gem_sapphire"), SubResource("Entry_gem_ruby"), SubResource("Entry_gem_diamond"), SubResource("Entry_gem_citrine"), SubResource("Entry_potion_pink"), SubResource("Entry_key"), SubResource("Entry_reroll_die"), SubResource("Entry_cogpiece"), SubResource("Entry_sprocket"), SubResource("Entry_reset_token"), SubResource("Entry_depth_map"), SubResource("Entry_map_modifier"), SubResource("Entry_whippoorwills_karma"), SubResource("Entry_echostone"), SubResource("Entry_pearl_golden"), SubResource("Entry_pearl_lagoon"), SubResource("Entry_pearl_orchid")])
+entries = Array[ExtResource("2_entry")]([SubResource("Entry_coin_gold"), SubResource("Entry_coin_crown"), SubResource("Entry_gem_amethyst"), SubResource("Entry_gem_topaz"), SubResource("Entry_gem_emerald"), SubResource("Entry_gem_sapphire"), SubResource("Entry_gem_ruby"), SubResource("Entry_gem_diamond"), SubResource("Entry_gem_citrine"), SubResource("Entry_potion_pink"), SubResource("Entry_key"), SubResource("Entry_reroll_die"), SubResource("Entry_cogpiece"), SubResource("Entry_sprocket"), SubResource("Entry_reset_token"), SubResource("Entry_depth_map"), SubResource("Entry_map_modifier"), SubResource("Entry_whippoorwills_karma"), SubResource("Entry_echostone"), SubResource("Entry_tube_middle"), SubResource("Entry_tube_suffix"), SubResource("Entry_tube_prefix")])
